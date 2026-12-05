@@ -5,6 +5,7 @@ Editor local de jogos baseado no editor do Three.js. O usuário escreve em portu
 - Antes de mudar código, consulte `MAPA.md`.
 - Ações da IA são declaradas só em `compartilhado/acoes.mjs`; MCP e CLI são gerados a partir dele.
 - Depois de mudar código: `node verificar.mjs` (use `--atualizar-mapa` se criou ou mudou ação).
+- Mudou ação, MCP ou algo do jogo que a IA usa: rode também `node testes/mcp.mjs` (editor de teste num Edge sem janela).
 - Código novo fica fora de `vendor/`. Se precisar alterar o original, anote na tabela do `MAPA.md`.
 - `projetos/` são os jogos do usuário (um por pasta): para alterá-los, prefira as ferramentas do MCP, que têm desfazer. Testes usam outra pasta: `MEU_EDITOR_DADOS` e `MEU_EDITOR_PORTA`.
 - Nome do editor e extensões dos arquivos ficam só em `compartilhado/marca.mjs`.

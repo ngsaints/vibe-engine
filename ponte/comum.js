@@ -88,8 +88,9 @@ export function descrever(objeto, nivel = 0) {
 	if (objeto.animations?.length) info.animacoes = objeto.animations.map((a) => a.name);
 	if (objeto.userData.fisica) info.fisica = objeto.userData.fisica;
 	if (objeto.userData.sprite) info.sprite = objeto.userData.sprite;
-	for (const chave of ['textura', 'controle', 'animacao', 'movimento', 'particulas']) if (objeto.userData[chave]) info[chave] = objeto.userData[chave];
+	for (const chave of ['textura', 'controle', 'animacao', 'movimento', 'particulas', 'agua']) if (objeto.userData[chave]) info[chave] = objeto.userData[chave];
 	if (objeto.geometry?.type === 'TerrenoGeometry') { const { largura, profundidade } = objeto.geometry.dados; info.terreno = { largura, profundidade }; }
+	if (objeto.userData.vegetacao) info.vegetacao = true;
 	if (objeto.geometry?.type === 'PlanetaGeometry') info.planeta = { raio: objeto.geometry.dados.raio };
 	if (objeto.children.length) {
 		if (nivel < 1) info.filhos = objeto.children.map((f) => descrever(f, nivel + 1));

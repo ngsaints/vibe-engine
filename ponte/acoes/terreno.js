@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AddObjectCommand } from '../../editor/js/commands/AddObjectCommand.js';
 import { SetGeometryCommand } from '../../editor/js/commands/SetGeometryCommand.js';
 import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
+import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, achar, descrever, executar, mesclar, definirDado } from '../comum.js';
 import { vestirTerreno } from '../runtime/camadas.js';
 import { TerrenoGeometry, novosDados, gerarRelevo, pincelar, ampliar, refinar, copiar, ehTerreno } from '../runtime/terreno.js';
@@ -78,7 +79,11 @@ export function ampliarTerreno(terreno, lado, metros, daIA = true) {
 	if (ehPlaneta(terreno)) throw new Error('Para aumentar um planeta, mude o raio (configurar_terreno).');
 	const r = ampliar(terreno.geometry.dados, lado, metros);
 	const posicao = terreno.position.clone().add(new THREE.Vector3(r.deslocar.x * terreno.scale.x, 0, r.deslocar.z * terreno.scale.z).applyQuaternion(terreno.quaternion));
-	trocarGeometria(terreno, r.dados, `ampliar ${terreno.name}`, daIA, [new SetPositionCommand(estado.editor, terreno, posicao)]);
+	const extras = [new SetPositionCommand(estado.editor, terreno, posicao)];
+	// O centro andou: o mapa da vegetação anda ao contrário, para os tufos ficarem onde estavam.
+	const mapa = terreno.userData.vegetacao?.mapa;
+	if (mapa) extras.push(new SetValueCommand(estado.editor, terreno, 'userData', { ...terreno.userData, vegetacao: { ...terreno.userData.vegetacao, mapa: { ...mapa, x0: mapa.x0 - r.deslocar.x, z0: mapa.z0 - r.deslocar.z } } }));
+	trocarGeometria(terreno, r.dados, `ampliar ${terreno.name}`, daIA, extras);
 }
 
 const resumo = (t) => ({ nome: t.name, id: t.uuid, ...(ehPlaneta(t) ? { raio: t.geometry.dados.raio } : { largura: t.geometry.dados.largura, profundidade: t.geometry.dados.profundidade }), posicao: descrever(t).posicao });

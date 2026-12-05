@@ -1,14 +1,19 @@
 // Construtor de terrenos: criar, esculpir com pincel, pintar e ampliar.
 import * as THREE from 'three';
-import { estado, avisar, elemento, botao, aoMudarFases, chamar, enviarAsset } from '../comum.js';
+import { estado, avisar, elemento, botao, aoMudarFases, chamar, enviarAsset, definirDado } from '../comum.js';
 import { TerrenoGeometry, MATERIAIS, LADOS, RELEVOS, gerarRelevo, pincelar, copiar, ehTerreno } from '../runtime/terreno.js';
 import { criarTerreno, ampliarTerreno, trocarGeometria, configurarTerreno, detalharTerreno, criarPlaneta, redimensionarPlaneta } from '../acoes/terreno.js';
 import { RELEVOS_DE_PLANETA, PINCEIS_DE_PLANETA, gerarPlaneta, pincelarPlaneta, ehPlaneta } from '../runtime/planeta.js';
 import { criar as criarFase, listar as listarFases } from '../acoes/fases.js';
 import { CAMADAS, desenhoDaCamada, vestirTerreno } from '../runtime/camadas.js';
 import { icone, nomeDe } from './tema.js';
+import { criarAguaNaCena } from '../acoes/agua.js';
+import { mudarVegetacao } from '../acoes/vegetacao.js';
+import { abrirMapa, fecharMapa, pincelarVegetacao, completarVegetacao } from '../runtime/vegetacao.js';
 
 const NOMES = { subir: 'Subir', descer: 'Descer', suavizar: 'Suavizar', aplanar: 'Aplanar', pintar: 'Pintar', furar: 'Furar', tapar: 'Tapar' };
+const PINCEIS_DE_PLANTA = { plantar: ['Grama', 'grama'], florir: ['Flores', 'flor'], arrancar: ['Arrancar', 'arrancar'] };
+const tituloDoPincel = (f) => NOMES[f] ?? { plantar: 'Plantar grama em', florir: 'Plantar flores em', arrancar: 'Arrancar plantas de' }[f] ?? 'Subir';
 const ICONE_DA_FERRAMENTA = { subir: 'cima', descer: 'baixo', suavizar: 'suavizar', aplanar: 'aplanar', pintar: 'pintar', furar: 'furo', tapar: 'tapar' };
 const ICONE_DO_LADO = { norte: 'cima', sul: 'baixo', leste: 'direita', oeste: 'esquerda' };
 const pincel = { ferramenta: null, raio: 3, forca: 4, material: 'terra', ampliarMetros: 10, relevo: 'colinas', tamanho: 40, relevoDePlaneta: 'colinas', raioDePlaneta: 12 };
@@ -87,6 +92,46 @@ function paleta(terreno) {
 		itens.push(botao(`Usar minha imagem em ${nomeDe(camada)}`, () => seletor.click(), { classe: 'me-largo', icone: 'imagem' }), seletor);
 	}
 	itens.push(linha('Tamanho da textura (m)', deslizante(dados.escala ?? 4, 1, 20, 0.5, (v) => { clearTimeout(paleta.espera); paleta.espera = setTimeout(() => tentar(() => configurarTerreno(terreno, { escala: v }, false)), 300); })));
+	return itens;
+}
+
+/** Grama e flores: pincéis, preenchimento automático e aparência. */
+function secaoDaVegetacao(terreno) {
+	const d = completarVegetacao(terreno.userData.vegetacao);
+	const mudar = (mudancas) => tentar(() => mudarVegetacao(terreno, mudancas, false));
+	const grade = elemento('div', 'me-ferramentas');
+	for (const [id, [nome, desenho]] of Object.entries(PINCEIS_DE_PLANTA)) grade.append(botao(nome, () => escolher(id), { classe: 'me-bloco' + (pincel.ferramenta === id ? ' me-destaque' : ''), icone: desenho }));
+	const prontos = elemento('div', 'me-lados');
+	prontos.append(
+		botao('Cobrir de grama', () => mudar({ modo: 'cobrir', tipo: 'grama' }), { icone: 'grama' }),
+		botao('Espalhar flores', () => mudar({ modo: 'cobrir', tipo: 'flores' }), { icone: 'flor' }));
+	const itens = [elemento('div', 'me-subtitulo', 'Vegetação'), grade, prontos];
+	if (!terreno.userData.vegetacao) return itens;
+	const ajuste = (chave, min, max, passo) => deslizante(d[chave], min, max, passo, (v) => { clearTimeout(secaoDaVegetacao.espera); secaoDaVegetacao.espera = setTimeout(() => mudar({ [chave]: v }), 300); });
+	const cor = (chave) => { const i = elemento('input', 'me-campo'); i.type = 'color'; i.value = d[chave]; i.addEventListener('change', () => mudar({ [chave]: i.value })); return i; };
+	const seletor = elemento('input');
+	seletor.type = 'file';
+	seletor.hidden = true;
+	seletor.accept = '.png,.webp';
+	seletor.addEventListener('change', async () => {
+		if (!seletor.files[0]) return;
+		try {
+			const textura = await enviarAsset(seletor.files[0]);
+			await buscarImagens();
+			mudar({ textura });
+		} catch (e) {
+			avisar(e.message, true);
+		}
+	});
+	itens.push(
+		linha('Altura (m)', ajuste('altura', 0.15, 1.5, 0.05)),
+		linha('Densidade', ajuste('densidade', 0.2, 2.5, 0.1)),
+		linha('Vento', ajuste('vento', 0, 3, 0.1)),
+		linha('Cor da ponta', cor('cor')),
+		linha('Cor da base', cor('corBase')),
+		linha('Desenho da grama', selecao([['', 'Pronto'], ...imagens.map((n) => [n, n])], d.textura ?? '', (textura) => mudar({ textura }))),
+		botao('Usar minha imagem de tufo', () => seletor.click(), { classe: 'me-largo', icone: 'imagem' }), seletor,
+		botao('Remover a vegetação', () => mudar({ modo: 'limpar' }), { classe: 'me-largo', icone: 'lixeira' }));
 	return itens;
 }
 
@@ -177,6 +222,7 @@ function desenhar() {
 	atualId = terreno?.uuid ?? null;
 	const redondo = ehPlaneta(terreno);
 	if (redondo && pincel.ferramenta && !PINCEIS_DE_PLANETA.includes(pincel.ferramenta)) pincel.ferramenta = 'subir';
+	if (redondo === false && !terreno) pincel.ferramenta = null;
 	const cabecalho = elemento('div', 'me-cabecalho');
 	const titulo = elemento('div', 'me-titulo me-com-icone');
 	titulo.append(icone(redondo ? 'planeta' : 'terreno'), elemento('span', '', redondo ? 'Planeta' : 'Terreno'));
@@ -191,6 +237,7 @@ function desenhar() {
 			linha('Força', deslizante(pincel.forca, 0.5, 15, 0.5, (v) => (pincel.forca = v))));
 		itens.push(elemento('div', 'me-texto', pincel.ferramenta ? `Passe o mouse no ${redondo ? 'planeta' : 'terreno'} e segure o botão esquerdo. O círculo azul é o pincel.` : 'Escolha uma ferramenta ou uma camada para começar.'));
 		itens.push(...paleta(terreno));
+		if (!redondo) itens.push(...secaoDaVegetacao(terreno));
 	}
 	if (redondo) {
 		itens.push(...secaoDoPlaneta(terreno), elemento('div', 'me-subtitulo', 'Outro planeta'),
@@ -225,6 +272,12 @@ function desenhar() {
 		pincel.ferramenta = 'subir'; // o pincel já fica na mão
 		estado.editor.deselect();
 	}), { classe: 'me-destaque', icone: 'mais' }));
+	itens.push(elemento('div', 'me-subtitulo', 'Água'), elemento('div', 'me-texto', 'Aparece no centro da vista, um pouco acima do chão. Cave o terreno para formar o lago e ajuste o nível movendo o objeto para cima ou para baixo.'),
+		botao('Adicionar água', () => tentar(() => {
+			const nova = criarAguaNaCena({ nome: 'agua', largura: terreno ? Math.min(60, Math.round(terreno.geometry.dados.largura)) : 20, profundidade: terreno ? Math.min(60, Math.round(terreno.geometry.dados.profundidade)) : 20 }, false);
+			alternarTerreno(); // o painel do objeto aparece, com os ajustes da água
+			estado.editor.select(nova);
+		}), { classe: 'me-largo', icone: 'agua' }));
 	itens.push(elemento('div', 'me-subtitulo', 'Planeta'), elemento('div', 'me-texto', 'Uma fase nova, já jogável, em que se anda em volta de uma bola.'),
 		botao('Nova fase de planeta', faseDePlaneta, { classe: 'me-largo', icone: 'planeta' }));
 	painel.replaceChildren(...itens);
@@ -241,6 +294,8 @@ export function alternarTerreno() {
 	}
 	desenhar();
 }
+
+const mudarPlantas = (terreno, vegetacao) => definirDado(terreno, 'vegetacao', vegetacao, false);
 
 function montarPincel() {
 	const { editor } = estado;
@@ -315,7 +370,17 @@ function montarPincel() {
 		const agora = performance.now();
 		const dt = Math.min((agora - traco.antes) / 1000, 0.1);
 		traco.antes = agora;
-		if (traco.alvo) {
+		if (traco.alvo && traco.grade) {
+			// Plantas: o mapa vai direto no terreno enquanto o traço dura; o desfazer é gravado ao soltar.
+			const arrancando = pincel.ferramenta === 'arrancar';
+			pincelarVegetacao(traco.grade, { camada: arrancando ? 'tudo' : pincel.ferramenta === 'florir' ? 'flores' : 'grama', x: traco.alvo.x, z: traco.alvo.z, raio: pincel.raio / traco.terreno.scale.x, quanto: arrancando ? -Math.min(1, pincel.forca * dt) : Math.min(1, pincel.forca / 8) });
+			if (agora - traco.gravado > 120) {
+				traco.gravado = agora;
+				traco.terreno.userData = { ...traco.terreno.userData, vegetacao: { ...traco.base, mapa: fecharMapa(traco.grade) } };
+			}
+			traco.mudou = true;
+			redesenhar();
+		} else if (traco.alvo) {
 			const geometria = traco.terreno.geometry;
 			const passada = { acao: pincel.ferramenta, raio: pincel.raio / traco.terreno.scale.x, intensidade: pincel.forca * dt * (pincel.ferramenta === 'suavizar' || pincel.ferramenta === 'aplanar' ? 1.5 : 1), altura: traco.altura, material: pincel.material };
 			if (ehPlaneta(traco.terreno)) pincelarPlaneta(geometria.dados, { ...passada, ponto: traco.alvo });
@@ -330,13 +395,19 @@ function montarPincel() {
 	function terminar() {
 		if (!traco) return;
 		const { terreno, antesDoTraco, mudou } = traco;
+		const { grade, base, original } = traco;
 		traco = null;
 		if (!mudou) return;
+		if (grade) {
+			terreno.userData = original; // o "desfazer" volta a este estado
+			mudarPlantas(terreno, { ...base, mapa: fecharMapa(grade) });
+			return desenhar();
+		}
 		const depois = copiar(terreno.geometry.dados);
 		terreno.geometry.dados.alturas.set(antesDoTraco.alturas); // o "desfazer" volta a este estado
 		terreno.geometry.dados.pintura.set(antesDoTraco.pintura);
 		terreno.geometry.atualizar();
-		trocarGeometria(terreno, depois, `${NOMES[pincel.ferramenta ?? 'subir'].toLowerCase()} ${terreno.name}`, false);
+		trocarGeometria(terreno, depois, `${tituloDoPincel(pincel.ferramenta).toLowerCase()} ${terreno.name}`, false);
 		redesenhar();
 	}
 
@@ -349,6 +420,10 @@ function montarPincel() {
 		e.stopPropagation();
 		e.target.setPointerCapture(e.pointerId);
 		traco = { terreno: t.terreno, alvo: t.local, altura: ehPlaneta(t.terreno) ? t.local.length() - t.terreno.geometry.dados.raio : t.local.y, antes: performance.now() - 33, antesDoTraco: copiar(t.terreno.geometry.dados), mudou: false };
+		if (PINCEIS_DE_PLANTA[pincel.ferramenta]) {
+			const base = completarVegetacao(t.terreno.userData.vegetacao);
+			Object.assign(traco, { base, original: t.terreno.userData, grade: abrirMapa(base, t.terreno.geometry.dados), gravado: 0 });
+		}
 		aplicar();
 	}, true);
 	area.addEventListener('pointermove', (e) => {

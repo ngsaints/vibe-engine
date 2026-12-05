@@ -1,11 +1,12 @@
 // Servidor MCP. As ferramentas são geradas a partir de compartilhado/acoes.mjs: não declare nada aqui.
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { z } from 'zod';
-import { ACOES } from '../compartilhado/acoes.mjs';
+import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { GUIA } from '../compartilhado/acoes.mjs';
+import { ferramentas, validar } from '../lib/esquema.mjs';
 import { agir } from '../lib/cliente.mjs';
 
-const mcp = new McpServer({ name: 'vibe-engine', version: '0.2.0' });
+const mcp = new Server({ name: 'vibe-engine', version: '0.3.0' }, { capabilities: { tools: {} }, instructions: GUIA });
 
 function conteudo(resultado) {
 	const lista = Array.isArray(resultado);
@@ -15,14 +16,14 @@ function conteudo(resultado) {
 	return { content: partes };
 }
 
-for (const acao of ACOES) {
-	mcp.registerTool(acao.nome, { description: acao.descricao, inputSchema: acao.params?.(z) ?? {} }, async (args) => {
-		try {
-			return conteudo(await agir(acao.nome, args));
-		} catch (e) {
-			return { content: [{ type: 'text', text: e.message }], isError: true };
-		}
-	});
-}
+const lista = ferramentas();
+mcp.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: lista }));
+mcp.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+	try {
+		return conteudo(await agir(params.name, validar(params.name, params.arguments)));
+	} catch (e) {
+		return { content: [{ type: 'text', text: e.message }], isError: true };
+	}
+});
 
 await mcp.connect(new StdioServerTransport());

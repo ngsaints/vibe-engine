@@ -11,6 +11,9 @@ import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { SetMaterialColorCommand } from '../../editor/js/commands/SetMaterialColorCommand.js';
 import { estado, comandosDaIA, achar, descrever, executar, mesclar, graus } from '../comum.js';
 import { fotografar } from '../runtime/foto.js';
+import { criarSuperficie } from '../runtime/agua.js';
+import { criarVegetacao } from '../runtime/vegetacao.js';
+import { luzesDaCena } from '../runtime/iluminacao.js';
 import { ehPlaneta, planetaDe, direcaoDe, emPeNoPlaneta } from '../runtime/planeta.js';
 
 const FORMAS = {
@@ -49,10 +52,32 @@ export function duplicar(objeto, { nome, posicao, daIA = true } = {}) {
 	return copia;
 }
 
+/** Uma linha por objeto: o bastante para escolher em qual mexer, gastando poucos tokens. */
+function resumir(o, precisaDeId) {
+	const d = o.userData;
+	const tipo = o.geometry?.type === 'TerrenoGeometry' ? 'terreno' : o.geometry?.type === 'PlanetaGeometry' ? 'planeta' : d.agua ? 'agua' : d.particulas ? 'particulas ' + d.particulas.tipo : o.isLight ? 'luz' : o.isSprite ? 'sprite' : o.isMesh ? 'malha' : o.children.length ? 'modelo' : 'grupo';
+	const r = { nome: o.name, tipo, pos: o.position.toArray().map((v) => Math.round(v * 100) / 100) };
+	if (precisaDeId) r.id = o.uuid;
+	if (!o.visible) r.visivel = false;
+	if (d.fisica) r.fisica = d.fisica.tipo;
+	if (d.vegetacao) r.vegetacao = true;
+	const scripts = estado.editor.scripts[o.uuid];
+	if (scripts?.length) r.scripts = scripts.map((s) => s.name);
+	return r;
+}
+
 export default {
-	ver_cena() {
+	ver_cena({ objeto, detalhes } = {}) {
 		const { editor } = estado;
-		return { fase: estado.fase.id, principal: editor.scene.getObjectByProperty('uuid', editor.scene.userData.principal)?.name, selecionado: editor.selected?.uuid ?? null, objetos: editor.scene.children.map((o) => descrever(o)) };
+		if (objeto) return descrever(achar(objeto));
+		const filhos = editor.scene.children;
+		const nomes = filhos.map((o) => o.name);
+		return {
+			fase: estado.fase.id,
+			principal: editor.scene.getObjectByProperty('uuid', editor.scene.userData.principal)?.name,
+			selecionado: editor.selected?.name,
+			objetos: filhos.map((o, i) => (detalhes ? descrever(o) : resumir(o, nomes.indexOf(o.name) !== nomes.lastIndexOf(o.name) || !nomes[i]))),
+		};
 	},
 
 	ver_tela({ largura = 960, altura = 600 }) {
@@ -65,7 +90,38 @@ export default {
 			const cena = editor.scene;
 			const fundo = cena.background;
 			if (fundo === null) cena.background = new THREE.Color('#9a9a9a');
-			try { return { imagem: fotografar(() => renderer.render(cena, camera), renderer.domElement) }; } finally { cena.background = fundo; }
+			// A água e a vegetação da prévia moram fora da cena: entram só para a foto.
+			const aguas = [];
+			cena.traverse((o) => { if (o.userData.agua && o.visible) aguas.push(o); });
+			const superficies = aguas.map((o) => {
+				const s = criarSuperficie(o.userData.agua);
+				o.updateWorldMatrix(true, false);
+				s.atualizar(cena, o.matrixWorld, 1);
+				s.malha.matrixAutoUpdate = false;
+				s.malha.matrix.copy(o.matrixWorld);
+				s.malha.matrixWorld.copy(o.matrixWorld);
+				return s;
+			});
+			const soDaFoto = new THREE.Scene();
+			const plantas = [];
+			for (const terreno of cena.children) {
+				if (!terreno.userData.vegetacao || !terreno.visible || terreno.geometry?.type !== 'TerrenoGeometry') continue;
+				const v = criarVegetacao(terreno.geometry, terreno.userData.vegetacao);
+				terreno.updateWorldMatrix(true, false);
+				v.grupo.matrixAutoUpdate = false;
+				v.grupo.matrix.copy(terreno.matrixWorld);
+				v.grupo.matrixWorldNeedsUpdate = true;
+				plantas.push(v);
+				soDaFoto.add(v.grupo);
+			}
+			if (plantas.length) {
+				const { sol, ambiente } = luzesDaCena(cena);
+				if (sol) { const copia = new THREE.DirectionalLight(sol.color, sol.intensity); sol.getWorldPosition(copia.position); sol.target.getWorldPosition(copia.target.position); soDaFoto.add(copia, copia.target); }
+				if (ambiente) soDaFoto.add(new THREE.HemisphereLight(ambiente.color, ambiente.groundColor, ambiente.intensity));
+			}
+			for (const s of superficies) soDaFoto.add(s.malha);
+			const tirar = () => { renderer.render(cena, camera); if (superficies.length || plantas.length) { renderer.autoClear = false; renderer.render(soDaFoto, camera); renderer.autoClear = true; } };
+			try { return { imagem: fotografar(tirar, renderer.domElement) }; } finally { cena.background = fundo; superficies.forEach((s) => s.descartar()); plantas.forEach((v) => v.descartar()); }
 		} finally {
 			renderer.dispose();
 			renderer.forceContextLoss();

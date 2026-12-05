@@ -12,12 +12,12 @@ O motor deve entregar tudo mastigado. O modelo se conecta por **MCP (preferido)*
 
 Ainda a fazer:
 
-- [ ] Respostas curtas: `ver_cena` resumida por padrão, com detalhe sob pedido.
-- [ ] Ações em lote: montar vários objetos em uma chamada.
+- [x] Respostas curtas: `ver_cena` resumida por padrão, com detalhe sob pedido.
+- [x] Ações em lote: montar vários objetos em uma chamada (`executar_lote`).
 - [x] Modelos de script (girar, coletável, porta, inimigo, tecla) no painel e no MCP.
 - [ ] Comportamentos prontos, sem escrever script: personagem em terceira pessoa, câmera que segue, coletável, porta, inimigo, placar.
 - [ ] Modelos de jogo prontos para começar.
-- [ ] Guia curto para a IA, consultado uma vez.
+- [x] Guia curto para a IA, entregue na conexão; campos explicados, leitura e remoção marcadas, teste de ponta a ponta (`testes/mcp.mjs`).
 - [ ] Poucas ferramentas: a própria lista do MCP também custa tokens.
 - [ ] Medir os tokens de uma tarefa padrão antes e depois.
 
@@ -42,7 +42,7 @@ Ainda a fazer:
 - [x] Planeta em que se anda em volta (gravidade para o centro).
 - [x] Arquivo de projeto (.meu3d): exportar e abrir o jogo inteiro, pela interface e pela IA.
 - [ ] Publicar o jogo para o jogador: ver "Exportação para plataformas".
-- [ ] Partículas com visual caprichado e importar efeitos prontos (folhas de quadros, texturas próprias; avaliar formatos abertos).
+- [x] Partículas com visual caprichado e importar efeitos prontos (folhas de quadros, texturas próprias).
 - [x] Iluminação pronta: climas, sombras, neblina, lâmpada e tocha, no painel e no MCP.
 - [ ] Sons na cena (música e efeitos).
 

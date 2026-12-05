@@ -15,6 +15,8 @@ Terminal (cli.mjs) ─┘
 | O quê | Mexa em |
 |---|---|
 | **Criar ou mudar uma ação da IA** | `compartilhado/acoes.mjs` + o arquivo da coluna "Implementada em" abaixo. **MCP e CLI se atualizam sozinhos** |
+| O que a IA recebe: guia, dicas dos campos, marcas de leitura/destrutiva | `GUIA` e `DICAS` em `compartilhado/acoes.mjs`; formato e mensagens de erro em `lib/esquema.mjs`; o `verificar.mjs` cobra campo explicado e orçamento de tokens |
+| **Teste de ponta a ponta do MCP** | `node testes/mcp.mjs` |
 | **Aparência: cores, vidro, tamanhos, ícones** | `ponte/interface/tema.css` e `ponte/interface/tema.js` |
 | Botões do topo (Jogar, Conteúdo, Atalhos, MCP) | `ponte/interface/barra.js` |
 | **Fases**: painel | `ponte/interface/fases.js` |
@@ -35,6 +37,8 @@ Terminal (cli.mjs) ─┘
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
 | Texturas do terreno em camadas | `ponte/runtime/camadas.js` (paleta em `interface/terreno.js`) |
 | Terreno: geometria, relevo e pincéis | `ponte/runtime/terreno.js` (ações em `ponte/acoes/terreno.js`) |
+| **Vegetação** (grama e flores pintadas no terreno, com vento) | `ponte/runtime/vegetacao.js`; prévia em `interface/vegetacao.js`, ação em `acoes/vegetacao.js`, pincéis em `interface/terreno.js` |
+| **Água** (ondas, reflexo do céu, espuma na beira do terreno) | `ponte/runtime/agua.js`; prévia em `interface/agua.js`, ação em `acoes/agua.js`, ajustes em `interface/propriedades.js`, botão no painel de terreno |
 | Partículas | motor em `ponte/runtime/particulas.js`; efeitos prontos (camadas) em `particulas-tipos.js`; imagens desenhadas em `particulas-texturas.js`; menu e prévia em `ponte/interface/efeitos.js`, ajustes em `interface/propriedades.js` |
 | Animação automática de modelos e sprites | `ponte/runtime/animacoes.js` |
 | Movimentos prontos (girar, flutuar...) | `ponte/runtime/movimento.js` |
@@ -75,6 +79,8 @@ Terminal (cli.mjs) ─┘
 | Animação automática | `objeto.userData.animacao` = `{ parado, andando, correndo, pulando, tocar }` |
 | Controle pronto | `objeto.userData.controle` = `{ velocidade, pulo }` |
 | Movimentos | `objeto.userData.movimento` = `[{ tipo, eixo, velocidade, distancia }]` |
+| Vegetação | `terreno.userData.vegetacao` = `{ altura, densidade, vento, cor, corBase, textura, mapa }`; o mapa é uma grade de 50 cm; os tufos nascem dele |
+| Água | `objeto.userData.agua` = `{ estilo, largura, profundidade, cor, corFunda, ondas, velocidade, espuma, clareza }`; o nível é a posição Y |
 | Partículas | `objeto.userData.particulas` = `{ tipo, quantidade, cor, tamanho, velocidade, brilho, luz, textura, colunas, linhas, mistura, ativo }` |
 | Fase 2D e gravidade | `cena.userData.modo` e `cena.userData.gravidade` |
 | Câmera do jogo | `cena.userData.camera` = `{ tipo, alvo, distancia, altura, suavidade, vista }` |
@@ -109,6 +115,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | Ação (MCP e CLI) | O que faz | Implementada em |
 |---|---|---|
 | `situacao` | Endereço do editor, pasta do projeto, se há editor aberto e se a ligação com a IA está ligada | `lib/cliente.mjs` |
+| `executar_lote` | Executa várias ações em ordem numa só chamada e para no primeiro erro | `lib/cliente.mjs` |
 | `historico` | Últimas mudanças feitas pela IA ou pela linha de comando | `servidor/ia.mjs` |
 | `listar_projetos` | Projetos (jogos) do usuário, com nome, número de fases e qual está aberto | `servidor/ia.mjs` |
 | `criar_projeto` | Cria um jogo novo, em pasta própria, e abre no editor | `ponte/acoes/projeto.js` |
@@ -122,7 +129,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `abrir_fase` | Salva a fase atual e abre outra no editor | `ponte/acoes/fases.js` |
 | `organizar_fase` | Renomeia, muda de pasta ou de posição, ou define a fase inicial | `ponte/acoes/fases.js` |
 | `remover_fase` | Tira uma fase do jogo; uma cópia fica nos backups | `ponte/acoes/fases.js` |
-| `ver_cena` | Lista os objetos da cena: posição, rotação, escala, scripts, animações, física e sprite | `ponte/acoes/cena.js` |
+| `ver_cena` | Resumo dos objetos da fase aberta (nome, tipo, posição, física, scripts) | `ponte/acoes/cena.js` |
 | `ver_tela` | Captura a cena vista pela câmera do editor | `ponte/acoes/cena.js` |
 | `adicionar_objeto` | Adiciona forma, luz ou grupo | `ponte/acoes/cena.js` |
 | `alterar_objeto` | Altera só os campos informados; o restante fica como o usuário deixou | `ponte/acoes/cena.js` |
@@ -150,5 +157,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `configurar_animacao` | Define qual animação o modelo usa parado, andando, correndo e pulando (troca sozinho) | `ponte/acoes/efeitos.js` |
 | `adicionar_animacoes` | Junta a um personagem as animações de um FBX/GLB da pasta assets (Mixamo, mesmo esqueleto) | `ponte/acoes/efeitos.js` |
 | `configurar_movimento` | Animação pronta sem script (2D ou 3D) | `ponte/acoes/efeitos.js` |
+| `plantar_vegetacao` | Grama e flores em um terreno | `ponte/acoes/vegetacao.js` |
+| `criar_agua` | Cria uma superfície de água (ondas, reflexo, refração, espuma) ou, com objeto, ajusta uma existente | `ponte/acoes/agua.js` |
 | `criar_particulas` | Cria um efeito de partículas em camadas ou, com objeto, liga/ajusta partículas nele | `ponte/acoes/efeitos.js` |
 <!-- acoes:fim -->

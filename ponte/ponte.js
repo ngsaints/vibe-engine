@@ -32,8 +32,12 @@ import { montarNavegador } from './interface/navegador-assets.js';
 import { montarPropriedades } from './interface/propriedades.js';
 import { montarProjeto } from './interface/projeto.js';
 import projeto from './acoes/projeto.js';
+import agua from './acoes/agua.js';
+import { montarAgua } from './interface/agua.js';
+import vegetacao from './acoes/vegetacao.js';
+import { montarVegetacao } from './interface/vegetacao.js';
 
-const ACOES = { ...cena, ...scripts, ...jogo, ...assets, ...sprites, ...fisica, ...fases, ...terreno, ...efeitos, ...texturas, ...camera, ...iluminacao, ...projeto, salvar_antes: () => ({}) }; // salvar_antes: interno (o salvamento vem em seguida)
+const ACOES = { ...cena, ...scripts, ...jogo, ...assets, ...sprites, ...fisica, ...fases, ...terreno, ...efeitos, ...texturas, ...camera, ...iluminacao, ...projeto, ...agua, ...vegetacao, salvar_antes: () => ({}) }; // salvar_antes: interno (o salvamento vem em seguida)
 const cliente = crypto.randomUUID();
 
 // Física e animação de sprites passam a rodar sempre que o jogo roda.
@@ -130,6 +134,8 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		montarScripts();
 		montarMenus();
 		montarEfeitos();
+		montarAgua();
+		montarVegetacao();
 		montarAtalhos();
 		montarNavegador();
 		montarPropriedades();

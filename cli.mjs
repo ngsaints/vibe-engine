@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { ACOES } from './compartilhado/acoes.mjs';
+import { validar } from './lib/esquema.mjs';
 import { agir } from './lib/cliente.mjs';
 
 const [nome, bruto] = process.argv.slice(2);
@@ -25,7 +26,7 @@ try {
 	else {
 		const texto = bruto?.startsWith('@') ? await readFile(bruto.slice(1), 'utf8') : bruto;
 		// Mesma conferência de campos que o MCP faz.
-		const args = z.object(acao.params?.(z) ?? {}).strict().parse(texto ? JSON.parse(texto) : {});
+		const args = validar(nome, texto ? JSON.parse(texto) : {});
 		const resultado = await agir(nome, args);
 		if (resultado?.imagem) {
 			await writeFile('tela.jpg', Buffer.from(resultado.imagem.split(',')[1], 'base64'));

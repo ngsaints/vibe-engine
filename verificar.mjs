@@ -5,7 +5,8 @@ import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACOES } from './compartilhado/acoes.mjs';
+import { ACOES, GUIA } from './compartilhado/acoes.mjs';
+import { ferramentas } from './lib/esquema.mjs';
 import { ACOES_DO_SERVIDOR } from './servidor/ia.mjs';
 import { ACOES_DO_CLIENTE } from './lib/cliente.mjs';
 
@@ -35,6 +36,24 @@ for (const nome of [...noEditor.keys(), ...Object.keys(ACOES_DO_SERVIDOR), ...Ob
 	if (!nomes.includes(nome)) problemas.push(`${nome} está implementada mas não declarada em compartilhado/acoes.mjs`);
 }
 
+// Qualidade do que a IA recebe: campos explicados, descrições curtas e a lista dentro do orçamento de tokens.
+const SE_EXPLICAM = new Set(['nome', 'cor', 'visivel', 'sombras', 'posicao']);
+const ORCAMENTO = 8000; // tokens estimados da lista de ferramentas inteira
+function conferirCampos(esquema, acao) {
+	for (const [campo, c] of Object.entries(esquema.properties ?? {})) {
+		if (!c.description && !c.enum && c.type !== 'object' && c.type !== 'array' && !SE_EXPLICAM.has(campo)) problemas.push(`Campo sem explicação: ${acao}.${campo} (use .describe() ou DICAS em compartilhado/acoes.mjs)`);
+		if (c.items?.properties) conferirCampos(c.items, acao);
+	}
+}
+const lista = ferramentas();
+for (const f of lista) {
+	conferirCampos(f.inputSchema, f.name);
+	if (f.description.length > 420) problemas.push(`Descrição longa demais em ${f.name} (${f.description.length} letras; máximo 420)`);
+}
+const tokens = Math.round(JSON.stringify(lista.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))).length / 3.6);
+if (tokens > ORCAMENTO) problemas.push(`A lista de ferramentas passou do orçamento: cerca de ${tokens} tokens (máximo ${ORCAMENTO}).`);
+if (GUIA.length > 1200) problemas.push('O GUIA da IA passou de 1200 letras.');
+
 // Sintaxe de todos os arquivos nossos.
 for (const pasta of ['compartilhado', 'servidor', 'lib', 'mcp', 'ponte', 'ponte/acoes', 'ponte/interface', 'ponte/runtime']) {
 	for (const arquivo of (await readdir(join(RAIZ, pasta))).filter((n) => /\.m?js$/.test(n))) {
@@ -56,4 +75,4 @@ if (novo !== mapa) {
 if (problemas.length) {
 	console.error(problemas.map((p) => '✗ ' + p).join('\n'));
 	process.exitCode = 1;
-} else console.log(`✓ ${ACOES.length} ações conferidas, sintaxe e mapa em dia.`);
+} else console.log(`✓ ${ACOES.length} ações conferidas, sintaxe e mapa em dia. Lista para a IA: cerca de ${tokens} tokens.`);

@@ -12,9 +12,11 @@ import { criarParticulas } from './particulas.js';
 import { criarCamera } from './camera.js';
 import { criarIluminacao } from './iluminacao.js';
 import { criarVisual } from './visual.js';
+import { criarAgua } from './agua.js';
+import { criarSistemaDeVegetacao } from './vegetacao.js';
 
 // A ordem é a ordem de atualização: primeiro quem move, depois a física, por fim o que só aparece.
-const CRIADORES = [criarControle, criarMovimento, criarFisica, criarAnimacoes, criarSprites, criarParticulas, criarIluminacao, criarCamera, criarVisual];
+const CRIADORES = [criarControle, criarMovimento, criarFisica, criarAnimacoes, criarSprites, criarSistemaDeVegetacao, criarAgua, criarParticulas, criarIluminacao, criarCamera, criarVisual];
 
 export async function criarSistemas(cena, camera, renderer) {
 	// A cópia do jogo não pode alterar os dados da cena aberta no editor.

@@ -7,9 +7,12 @@ import { ESTADOS } from '../runtime/animacoes.js';
 import { aplicarTextura, USOS } from '../acoes/texturas.js';
 import { definirPrincipal } from '../acoes/camera.js';
 import { icone, nomeDe } from './tema.js';
+import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
 import { EFEITOS } from '../runtime/movimento.js';
 import { TIPOS } from '../runtime/particulas.js';
 import { ehPlaneta } from '../runtime/planeta.js';
+import { mudarAgua } from '../acoes/agua.js';
+import { ESTILOS, completarAgua } from '../runtime/agua.js';
 
 let painel;
 const campo = 'me-campo';
@@ -188,6 +191,28 @@ function secaoParticulas(objeto) {
 
 const SEM_AJUSTES = Object.fromEntries(['quantidade', 'cor', 'tamanho', 'velocidade', 'brilho', 'luz', 'textura', 'colunas', 'linhas', 'mistura'].map((chave) => [chave, undefined]));
 
+function secaoAgua(objeto) {
+	const d = completarAgua(objeto.userData.agua);
+	const mudar = (mudancas) => mudarAgua(objeto, mudancas, false);
+	const limitado = (chave, min, max) => numero(d[chave], (n) => mudar({ [chave]: Math.min(max, Math.max(min, n)) }));
+	const cor = (chave) => { const i = entrada('', (v) => mudar({ [chave]: v })); i.type = 'color'; i.value = d[chave]; return i; };
+	return [
+		subtitulo('Água', 'agua'),
+		linha('Estilo', selecao(Object.keys(ESTILOS).map((e) => [e, nomeDe(e)]), d.estilo ?? 'lago', (estilo) => mudar({ estilo }))),
+		linha('Largura (m)', limitado('largura', 1, 300)),
+		linha('Comprimento (m)', limitado('profundidade', 1, 300)),
+		linha('Nível (altura)', numero(Math.round(objeto.position.y * 100) / 100, (y) => estado.editor.execute(new SetPositionCommand(estado.editor, objeto, objeto.position.clone().setY(y))))),
+		linha('Cor no raso', cor('cor')),
+		linha('Cor no fundo', cor('corFunda')),
+		linha('Ondas', limitado('ondas', 0, 2)),
+		linha('Velocidade', limitado('velocidade', 0, 3)),
+		linha('Espuma na beira', limitado('espuma', 0, 1)),
+		linha('Transparência (m)', limitado('clareza', 0.1, 10)),
+		linha('Qualidade', selecao([['alta', 'Alta (reflete tudo)'], ['leve', 'Leve (só o céu)']], d.qualidade, (qualidade) => mudar({ qualidade }))),
+		elemento('div', 'me-texto', 'Ainda não há nado: o personagem anda pelo fundo.'),
+	];
+}
+
 // Animações em texto: "andar:0-3, pular:4-5"
 const paraTexto = (animacoes) => Object.entries(animacoes ?? {}).map(([n, [a, b]]) => `${n}:${a}-${b}`).join(', ');
 function deTexto(texto) {
@@ -209,7 +234,7 @@ function desenhar() {
 	painel.hidden = !serve || estado.jogando;
 	if (painel.hidden) return;
 	const titulo = elemento('div', 'me-titulo me-com-icone');
-	titulo.append(icone(objeto.isSprite ? 'imagem' : ehPlaneta(objeto) ? 'planeta' : ehRelevo(objeto) ? 'terreno' : objeto.userData.particulas ? 'efeitos' : 'objeto'), elemento('span', '', objeto.name || objeto.type));
+	titulo.append(icone(objeto.isSprite ? 'imagem' : ehPlaneta(objeto) ? 'planeta' : ehRelevo(objeto) ? 'terreno' : objeto.userData.particulas ? 'efeitos' : objeto.userData.agua ? 'agua' : 'objeto'), elemento('span', '', objeto.name || objeto.type));
 	const itens = [titulo];
 	if (!ehRelevo(objeto)) {
 		if (editor.scene.userData.principal === objeto.uuid) {
@@ -236,7 +261,8 @@ function desenhar() {
 		const nomes = Object.keys(d.animacoes);
 		if (nomes.length) itens.push(linha('Começa em', selecao(nomes.map((n) => [n, n]), d.atual, (atual) => mudarSprite(objeto, { atual }, false))));
 	}
-	if (!ehRelevo(objeto)) itens.push(...secaoMovimento(objeto), ...secaoParticulas(objeto));
+	if (objeto.userData.agua) itens.push(...secaoAgua(objeto));
+	else if (!ehRelevo(objeto)) itens.push(...secaoMovimento(objeto), ...secaoParticulas(objeto));
 	painel.replaceChildren(...itens);
 }
 

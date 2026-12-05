@@ -162,6 +162,18 @@ Cada efeito pronto soma camadas (o fogo, por exemplo, tem chamas, brasas, clarã
 
 Explosão e confete disparam uma vez ao começar; para repetir, num script: `this.userData.particulas.estourar = true`. Precisam do renderizador WebGL (o padrão).
 
+## Grama e flores
+
+No painel **Terreno**, em **Vegetação**: **Cobrir de grama** planta onde a textura é grama (fora da terra, das encostas e da água) e **Espalhar flores** faz manchas coloridas. Com os pincéis **Grama**, **Flores** e **Arrancar** você pinta à mão, como o *Paint Details* da Unity. Ajuste altura, densidade, vento e cores. **Usar minha imagem de tufo** troca o desenho da grama por um PNG de fundo transparente.
+
+A vegetação recebe a luz, a sombra e a neblina da fase (a sombra só aparece ao Jogar), balança ao vento e some depois de 70 m. Não tem colisão e ainda não se curva quando o personagem passa. Só em terreno, não em planeta. A IA usa a ação `plantar_vegetacao`.
+
+## Água
+
+No painel **Terreno**, botão **Adicionar água** (a IA usa a ação `criar_agua`). Para fazer um lago, cave o terreno e ajuste o **nível** da água. Estilos prontos: **Lago, Mar, Tropical** e **Pântano**; no painel do objeto você muda tamanho, cores, ondas, velocidade, espuma e transparência. Em **Qualidade: Alta** (o padrão) ela reflete o céu, o sol e a paisagem, distorce o que está embaixo, desenha fios de luz no fundo e faz espuma em volta de qualquer coisa. Para isso a cena é desenhada mais duas vezes: em máquina fraca use **Leve**, que reflete só o céu e tira a profundidade das alturas do terreno.
+
+Limites: ainda não há nado nem objetos boiando (o personagem anda pelo fundo), não há vista de baixo d'água, e na vista 2D vale a versão leve. Na lista de objetos é onde se seleciona a água (o clique na vista atravessa). Precisa do renderizador WebGL.
+
 ## Mixamo
 
 1. No Mixamo, baixe o personagem em **FBX, With Skin**, e arraste para o **Conteúdo** e depois para a cena.
@@ -200,6 +212,8 @@ A IA precisa do editor aberto. Só uma aba fica ativa por vez (a última aberta)
 node cli.mjs ajuda
 node cli.mjs ver_cena
 ```
+
+Ao conectar, a IA recebe um guia curto de como trabalhar. `ver_cena` responde um resumo (detalhe de um objeto sob pedido), `executar_lote` faz várias mudanças numa chamada e campo errado volta com a lista do que é aceito. Quem mexe no código confere com `node testes/mcp.mjs`, que monta uma fase pelo MCP num editor de teste.
 
 ## Mudar o editor
 

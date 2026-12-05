@@ -42,7 +42,7 @@ As principais operações da interface também estão disponíveis por **MCP** (
 | Área | O que inclui |
 |---|---|
 | **Projetos** | Vários projetos (`.vibeproj`), cada um com fases organizadas em pastas; pacote único (`.vibe`) para backup e transferência |
-| **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; modo 2D |
+| **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; grama e flores pintadas com pincel; água com ondas, reflexo, refração e espuma; modo 2D |
 | **Renderização** | Predefinições de iluminação com sombras e neblina, céu HDRI, bloom, oclusão de ambiente e profundidade de campo, materiais PBR, partículas em camadas com suporte a folhas de quadros |
 | **Gameplay** | Física [Rapier](https://rapier.rs), controlador de personagem, câmera em primeira pessoa, terceira, superior e lateral |
 | **Animação** | Clipes de modelos GLB e FBX (inclusive Mixamo), sprites e movimentos procedurais |
@@ -91,7 +91,7 @@ O editor abre em `http://127.0.0.1:5178/editor/`, já com um jogo de exemplo: ap
 
 ## Integração com IA
 
-As ações do editor são declaradas em um registro único, que gera o servidor MCP e a linha de comando. Há mais de 40, cobrindo cena, fases, terreno, física, câmera, scripts, testes automáticos e publicação.
+As ações do editor são declaradas em um registro único, que gera o servidor MCP e a linha de comando. Há mais de 40, cobrindo cena, fases, terreno, água, vegetação, física, câmera, scripts, testes automáticos e publicação. A IA recebe um guia curto ao conectar, lê a cena em formato resumido e faz várias mudanças numa chamada.
 
 1. Copie `.mcp.exemplo.json` para `.mcp.json` e ajuste o caminho, ou use a configuração exibida no botão **MCP** do editor.
 2. Abra um assistente compatível com MCP, como o Claude Code, na pasta do projeto.

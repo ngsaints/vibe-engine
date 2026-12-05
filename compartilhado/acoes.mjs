@@ -5,11 +5,47 @@
 //          'servidor' -> implementada em servidor/ia.mjs
 //          'cliente'  -> implementada em lib/cliente.mjs
 // leitura: true quando não altera o projeto (não entra no histórico da IA)
+// grava:   é leitura para o projeto, mas escreve arquivos (não é anunciada à IA como só leitura)
+// apaga:   remove algo (anunciada como destrutiva)
 // params:  recebe o zod. Este arquivo não importa nada porque também é carregado no navegador.
+// Campo que não se explica sozinho precisa de .describe() ou de uma entrada em DICAS (o verificar.mjs cobra).
+
+/** Entregue à IA quando ela se conecta pelo MCP. Curto de propósito. */
+export const GUIA = `Vibe Engine: editor de jogos local. Um projeto é um jogo; fases são os níveis.
+1. Comece por situacao e ver_cena (resumo; peça objeto="nome" para ver tudo de um).
+2. Metros, Y para cima, ângulos em graus. Objetos pelo nome (único) ou id.
+3. Prefira ações prontas (criar_fase com base, criar_terreno, configurar_iluminacao, plantar_vegetacao, criar_agua, criar_particulas, configurar_fisica, salvar_script com modelo) a escrever código.
+4. Várias mudanças seguidas: uma chamada a executar_lote.
+5. Confira a aparência com ver_tela e o comportamento com testar_jogo; se falhar, ler_console.
+6. Mude só o que foi pedido. Remover, importar e publicar: só a pedido do usuário. desfazer só desfaz mudanças da IA.`;
+
+/** Explicação dos campos, por "acao.campo" ou só "campo". */
+export const DICAS = {
+	'ver_tela.largura': 'pixels', 'ver_tela.altura': 'pixels',
+	'criar_terreno.altura': 'amplitude do relevo em metros', 'criar_planeta.altura': 'amplitude do relevo em metros',
+	'criar_sprite.altura': 'metros', 'configurar_camera.altura': 'metros acima do alvo', 'configurar_iluminacao.altura': 'altura do sol em graus',
+	'esculpir_terreno.altura': 'alvo de aplanar', 'plantar_vegetacao.altura': 'metros',
+	largura: 'metros', profundidade: 'metros, no eixo z', metros: 'quanto aumentar',
+	semente: 'número que repete o mesmo relevo', raio: 'metros',
+	direcao: 'direção do sol em graus; 0 = +z', forca: 'intensidade da luz; 1 = normal', neblina: '0 nenhuma, 1 densa', giroCeu: 'graus',
+	'configurar_fase.gravidade': 'm/s²', massa: 'kg', atrito: '0 escorrega', quique: '0 a 1', pulo: 'velocidade do pulo', 'configurar_fisica.velocidade': 'metros por segundo',
+	'configurar_camera.distancia': 'metros até o alvo', suavidade: 'maior = segue mais rápido',
+	'configurar_movimento.distancia': 'metros (flutuar, vaivem) ou fração (pulsar)', 'configurar_movimento.velocidade': 'graus/s em girar; ciclos nos demais',
+	'criar_particulas.velocidade': 'multiplicador', 'criar_agua.velocidade': 'das ondas; 1 = normal', 'criar_agua.ondas': '0 lisa, 2 mar agitado', espuma: '0 a 1',
+	'criar_particulas.quantidade': 'partículas do efeito', tamanho: 'metros por partícula', brilho: 'multiplicador', ativo: 'false pausa',
+	colunas: 'quadros por linha da imagem', linhas: 'linhas de quadros', fps: 'quadros por segundo', pixelArt: 'sem suavizar a imagem',
+	arquivo: 'nome nos assets do projeto', repetir: 'vezes que a imagem se repete', remover: 'true tira a textura', texturas: 'false volta a cores lisas', 'configurar_terreno.escala': 'tamanho da textura em metros',
+	corBase: 'cor da folha junto ao chão', 'criar_agua.corFunda': 'cor no fundo', densidade: '1 = normal', vento: '0 parada, 1 normal',
+	'criar_agua.objeto': 'água a ajustar', 'criar_particulas.objeto': 'recebe o efeito',
+	parado: 'nome da animação', andando: 'nome da animação', correndo: 'nome da animação', pulando: 'nome da animação', tocar: 'nome da animação a forçar', noLugar: 'ignora o deslocamento da animação',
+	abrir: 'false cria sem abrir', antesDe: 'id ou nome de outra fase', pasta: 'mundo ou capítulo', inicial: 'true: o jogo começa por ela', confirmar: 'obrigatório: true',
+	codigo: 'JavaScript do script', versao: 'obtida em ler_script', teclas: 'códigos do teclado', segundos: 'duração do teste',
+	latitude: '90 = polo de cima', longitude: 'graus', x: 'posição na cena', z: 'posição na cena', y: 'só em planeta',
+};
 
 const eixos = (z) => z.object({ x: z.number().optional(), y: z.number().optional(), z: z.number().optional() });
-const objeto = (z) => z.string().describe('id (uuid) ou nome único do objeto');
-const fase = (z) => z.string().describe('id ou nome da fase');
+const objeto = (z) => z.string().describe('nome ou id');
+const fase = (z) => z.string().describe('nome ou id');
 const animacoes = (z) => z.record(z.string(), z.array(z.number().int().min(0))).describe('nome -> [primeiro quadro, último quadro]');
 const camposDeSprite = (z) => ({
 	colunas: z.number().int().min(1).max(64).optional(),
@@ -22,16 +58,17 @@ const camposDeSprite = (z) => ({
 export const ACOES = [
 	// geral
 	{ nome: 'situacao', grupo: 'geral', onde: 'cliente', leitura: true, descricao: 'Endereço do editor, pasta do projeto, se há editor aberto e se a ligação com a IA está ligada. Inicia o servidor se preciso.' },
+	{ nome: 'executar_lote', grupo: 'geral', onde: 'cliente', descricao: 'Executa várias ações em ordem numa só chamada e para no primeiro erro. Cada uma entra no histórico e pode ser desfeita.', params: (z) => ({ passos: z.array(z.object({ acao: z.string().describe('nome de outra ação'), args: z.record(z.string(), z.any()).optional() })).min(1).max(40) }) },
 	{ nome: 'historico', grupo: 'geral', onde: 'servidor', leitura: true, descricao: 'Últimas mudanças feitas pela IA ou pela linha de comando.' },
 
 	// projeto (um jogo cada; as demais ações valem para o projeto aberto)
 	{ nome: 'listar_projetos', grupo: 'projeto', onde: 'servidor', leitura: true, descricao: 'Projetos (jogos) do usuário, com nome, número de fases e qual está aberto. Cada projeto tem fases, scripts e assets próprios.' },
 	{ nome: 'criar_projeto', grupo: 'projeto', onde: 'editor', descricao: 'Cria um jogo novo, em pasta própria, e abre no editor. Não altera os outros. Para um nível do jogo aberto use criar_fase.', params: (z) => ({ nome: z.string(), base: z.enum(['basica', '2d', 'planeta', 'vazia']).optional(), copiarArquivos: z.boolean().optional().describe('leva os assets do projeto aberto') }) },
 	{ nome: 'abrir_projeto', grupo: 'projeto', onde: 'servidor', descricao: 'Salva e abre outro projeto no editor.', params: (z) => ({ projeto: z.string().describe('id ou nome') }) },
-	{ nome: 'exportar_projeto', grupo: 'projeto', onde: 'servidor', leitura: true, descricao: 'Empacota o projeto aberto inteiro (fases, scripts e assets) num arquivo único na pasta exportados dele e devolve o caminho.', params: (z) => ({ nome: z.string().optional().describe('nome gravado no pacote') }) },
+	{ nome: 'exportar_projeto', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Empacota o projeto aberto inteiro (fases, scripts e assets) num arquivo único na pasta exportados dele e devolve o caminho.', params: (z) => ({ nome: z.string().optional().describe('nome gravado no pacote') }) },
 	{ nome: 'importar_projeto', grupo: 'projeto', onde: 'servidor', descricao: 'Cria um projeto novo a partir de um pacote exportado e abre. Os scripts dele rodam no editor: só de fonte confiável e a pedido do usuário.', params: (z) => ({ arquivo: z.string().describe('caminho do pacote') }) },
 
-	{ nome: 'publicar', grupo: 'projeto', onde: 'servidor', leitura: true, descricao: 'Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe). Devolve o caminho.', params: (z) => ({ plataforma: z.enum(['web', 'windows']) }) },
+	{ nome: 'publicar', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe). Devolve o caminho.', params: (z) => ({ plataforma: z.enum(['web', 'windows']) }) },
 
 	// fases
 	{ nome: 'listar_fases', grupo: 'fases', onde: 'servidor', leitura: true, descricao: 'Fases do jogo na ordem, com pasta, a inicial e a aberta no editor. Cada fase tem cena e scripts próprios; as outras ações valem para a fase aberta.' },
@@ -39,21 +76,21 @@ export const ACOES = [
 	{ nome: 'configurar_fase', grupo: 'fases', onde: 'editor', descricao: 'Modo 2D ou 3D e gravidade (Terra = 9.81) da fase aberta.', params: (z) => ({ modo: z.enum(['2d', '3d']).optional(), gravidade: z.number().min(0).max(100).optional() }) },
 	{ nome: 'abrir_fase', grupo: 'fases', onde: 'editor', descricao: 'Salva a fase atual e abre outra no editor.', params: (z) => ({ fase: fase(z) }) },
 	{ nome: 'organizar_fase', grupo: 'fases', onde: 'editor', descricao: 'Renomeia, muda de pasta ou de posição, ou define a fase inicial. Em scripts: jogo.irPara(fase), jogo.proxima(), jogo.reiniciar(), jogo.dados.', params: (z) => ({ fase: fase(z), nome: z.string().optional(), pasta: z.string().optional(), antesDe: z.string().optional(), inicial: z.boolean().optional() }) },
-	{ nome: 'remover_fase', grupo: 'fases', onde: 'editor', descricao: 'Tira uma fase do jogo; uma cópia fica nos backups.', params: (z) => ({ fase: fase(z), confirmar: z.literal(true) }) },
+	{ nome: 'remover_fase', grupo: 'fases', onde: 'editor', apaga: true, descricao: 'Tira uma fase do jogo; uma cópia fica nos backups.', params: (z) => ({ fase: fase(z), confirmar: z.literal(true) }) },
 
 	// cena
-	{ nome: 'ver_cena', grupo: 'cena', onde: 'editor', leitura: true, descricao: 'Lista os objetos da cena: posição, rotação, escala, scripts, animações, física e sprite. Leia antes de alterar.' },
+	{ nome: 'ver_cena', grupo: 'cena', onde: 'editor', leitura: true, descricao: 'Resumo dos objetos da fase aberta (nome, tipo, posição, física, scripts). Com objeto, tudo sobre um deles. Leia antes de alterar.', params: (z) => ({ objeto: z.string().optional().describe('id ou nome: detalha só este'), detalhes: z.boolean().optional().describe('true traz tudo de todos (caro)') }) },
 	{ nome: 'ver_tela', grupo: 'cena', onde: 'editor', leitura: true, descricao: 'Captura a cena vista pela câmera do editor.', params: (z) => ({ largura: z.number().int().max(1920).optional(), altura: z.number().int().max(1080).optional() }) },
 	{ nome: 'adicionar_objeto', grupo: 'cena', onde: 'editor', descricao: 'Adiciona forma, luz ou grupo.', params: (z) => ({ tipo: z.enum(['cubo', 'esfera', 'plano', 'cilindro', 'luz_direcional', 'luz_ambiente', 'luz_ponto', 'grupo']), nome: z.string().optional(), posicao: eixos(z).optional(), escala: eixos(z).optional(), cor: z.string().optional() }) },
 	{ nome: 'alterar_objeto', grupo: 'cena', onde: 'editor', descricao: 'Altera só os campos informados; o restante fica como o usuário deixou.', params: (z) => ({ objeto: objeto(z), posicao: eixos(z).optional(), rotacaoGraus: eixos(z).optional(), escala: eixos(z).optional(), nome: z.string().optional(), visivel: z.boolean().optional(), cor: z.string().optional(), noPlaneta: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number(), altura: z.number().optional() }).optional().describe('põe em pé sobre o planeta; latitude 90 = alto') }) },
 	{ nome: 'duplicar_objeto', grupo: 'cena', onde: 'editor', descricao: 'Duplica um objeto com seus scripts.', params: (z) => ({ objeto: objeto(z), nome: z.string().optional(), posicao: eixos(z).optional() }) },
-	{ nome: 'remover_objeto', grupo: 'cena', onde: 'editor', descricao: 'Remove um objeto da cena (dá para desfazer).', params: (z) => ({ objeto: objeto(z) }) },
+	{ nome: 'remover_objeto', grupo: 'cena', onde: 'editor', apaga: true, descricao: 'Remove um objeto da cena (dá para desfazer).', params: (z) => ({ objeto: objeto(z) }) },
 	{ nome: 'desfazer', grupo: 'cena', onde: 'editor', descricao: 'Desfaz a última mudança, somente se ela foi feita pela IA.' },
 
 	// scripts
 	{ nome: 'ler_script', grupo: 'scripts', onde: 'editor', leitura: true, descricao: 'Lê os scripts de um objeto, com a versão de cada um.', params: (z) => ({ objeto: objeto(z) }) },
 	{ nome: 'salvar_script', grupo: 'scripts', onde: 'editor', descricao: 'Cria ou substitui um script. Para substituir, envie a versao obtida em ler_script. Formato: funções init, update(event), keydown(event), keyup(event); "this" é o objeto; event.delta em milissegundos. Física: this.userData.fisica.noChao e this.userData.fisica.pular = velocidade. Sprite: this.userData.sprite.atual = "nome".', params: (z) => ({ objeto: objeto(z), nome: z.string(), codigo: z.string().optional(), modelo: z.enum(['vazio', 'girar', 'coletavel', 'porta', 'inimigo', 'tecla']).optional().describe('comportamento pronto, no lugar de codigo'), versao: z.string().optional() }) },
-	{ nome: 'remover_script', grupo: 'scripts', onde: 'editor', descricao: 'Remove um script de um objeto.', params: (z) => ({ objeto: objeto(z), nome: z.string() }) },
+	{ nome: 'remover_script', grupo: 'scripts', onde: 'editor', apaga: true, descricao: 'Remove um script de um objeto.', params: (z) => ({ objeto: objeto(z), nome: z.string() }) },
 
 	// jogo
 	{ nome: 'testar_jogo', grupo: 'jogo', onde: 'editor', leitura: true, descricao: 'Roda o jogo numa cópia segurando teclas (ArrowUp, KeyW, Space...) e informa posições antes e depois, erros e uma imagem. Não altera a cena.', params: (z) => ({ teclas: z.array(z.string()).optional(), segundos: z.number().max(20).optional() }) },
@@ -91,5 +128,7 @@ export const ACOES = [
 	{ nome: 'configurar_animacao', grupo: 'efeitos', onde: 'editor', descricao: 'Define qual animação o modelo usa parado, andando, correndo e pulando (troca sozinho). tocar força uma. Texto vazio remove.', params: (z) => ({ objeto: objeto(z), parado: z.string().optional(), andando: z.string().optional(), correndo: z.string().optional(), pulando: z.string().optional(), tocar: z.string().optional() }) },
 	{ nome: 'adicionar_animacoes', grupo: 'efeitos', onde: 'editor', descricao: 'Junta a um personagem as animações de um FBX/GLB da pasta assets (Mixamo, mesmo esqueleto). noLugar (padrão) remove o deslocamento.', params: (z) => ({ objeto: objeto(z), arquivo: z.string(), nome: z.string().optional(), noLugar: z.boolean().optional() }) },
 	{ nome: 'configurar_movimento', grupo: 'efeitos', onde: 'editor', descricao: 'Animação pronta sem script (2D ou 3D). Substitui a lista; vazia remove.', params: (z) => ({ objeto: objeto(z), efeitos: z.array(z.object({ tipo: z.enum(['girar', 'flutuar', 'vaivem', 'pulsar']), eixo: z.enum(['x', 'y', 'z']).optional(), velocidade: z.number().optional(), distancia: z.number().optional() })).max(6) }) },
+	{ nome: 'plantar_vegetacao', grupo: 'vegetacao', onde: 'editor', descricao: 'Grama e flores em um terreno. modo cobrir planta onde a textura é grama (fora d\'água); pincel/arrancar usam pontos x, z da cena; limpar remove tudo. Ajustes valem para o terreno.', params: (z) => ({ objeto: objeto(z), modo: z.enum(['cobrir', 'pincel', 'arrancar', 'limpar']).optional(), tipo: z.enum(['grama', 'flores']).optional(), pontos: z.array(z.object({ x: z.number(), z: z.number(), raio: z.number().positive().optional() })).max(200).optional(), altura: z.number().min(0.1).max(2).optional().describe('metros'), densidade: z.number().min(0.1).max(2.5).optional(), vento: z.number().min(0).max(3).optional(), cor: z.string().optional().describe('ponta da folha'), corBase: z.string().optional(), textura: z.string().optional().describe('PNG de um tufo (fundo transparente) nos assets; texto vazio volta ao desenho pronto') }) },
+	{ nome: 'criar_agua', grupo: 'agua', onde: 'editor', descricao: 'Cria uma superfície de água (ondas, reflexo, refração, espuma) ou, com objeto, ajusta uma existente. posicao.y é o nível da água.', params: (z) => ({ objeto: z.string().optional(), nome: z.string().optional(), posicao: eixos(z).optional(), estilo: z.enum(['lago', 'mar', 'tropical', 'pantano']).optional(), largura: z.number().min(1).max(300).optional(), profundidade: z.number().min(1).max(300).optional(), cor: z.string().optional().describe('cor no raso'), corFunda: z.string().optional(), ondas: z.number().min(0).max(2).optional(), velocidade: z.number().min(0).max(3).optional(), espuma: z.number().min(0).max(1).optional(), clareza: z.number().min(0.1).max(10).optional().describe('metros até ficar da cor funda'), qualidade: z.enum(['alta', 'leve']).optional().describe('alta reflete a paisagem e distorce o fundo (padrão); leve é mais rápida') }) },
 	{ nome: 'criar_particulas', grupo: 'efeitos', onde: 'editor', descricao: 'Cria um efeito de partículas em camadas ou, com objeto, liga/ajusta partículas nele. textura: imagem própria dos assets (folha de quadros).', params: (z) => ({ tipo: z.enum(['fogo', 'fumaca', 'chuva', 'neve', 'faisca', 'magia', 'poeira', 'explosao', 'confete']).optional(), objeto: z.string().optional(), nome: z.string().optional(), posicao: eixos(z).optional(), quantidade: z.number().int().min(1).max(3000).optional(), cor: z.string().optional(), tamanho: z.number().positive().optional(), velocidade: z.number().min(0.1).max(3).optional(), brilho: z.number().min(0).max(3).optional(), luz: z.boolean().optional().describe('luz própria de fogo, magia e explosão'), textura: z.string().optional().describe('PNG da pasta assets; texto vazio volta ao desenho pronto'), colunas: z.number().int().min(1).max(16).optional(), linhas: z.number().int().min(1).max(16).optional(), mistura: z.enum(['normal', 'brilho']).optional(), ativo: z.boolean().optional() }) },
 ];
