@@ -37,6 +37,7 @@ function montarPrevia() {
 				if (TIPOS[dados.tipo]?.estouro && (vivo.desdeEstouro += dt) > 2) { vivo.desdeEstouro = 0; vivo.emissor.estourar(); }
 				objeto.updateWorldMatrix(true, false);
 				vivo.emissor.pontos.matrix.copy(objeto.matrixWorld);
+				vivo.emissor.pontos.matrixWorldNeedsUpdate = true;
 				vivo.emissor.atualizar(dt, dados.ativo !== false);
 			});
 		}
@@ -57,7 +58,7 @@ export function montarEfeitos() {
 			try { estado.editor.select(criarParticulasNaCena({ tipo }, false)); } catch (e) { avisar(e.message, true); }
 		}, { classe: 'me-bloco me-cor-' + tipo, icone: tipo }));
 	}
-	menu.append(grade, elemento('div', 'me-texto', 'Aparece no centro da vista. Mova e ajuste no painel do objeto.'));
+	menu.append(grade, elemento('div', 'me-texto', 'Aparece no centro da vista. No painel do objeto você muda cor, tamanho e velocidade, ou usa uma imagem sua. A luz do efeito aparece ao Jogar.'));
 	document.body.appendChild(menu);
 	estado.editor.signals.startPlayer.add(() => (menu.hidden = true));
 	montarPrevia();

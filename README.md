@@ -41,7 +41,7 @@ As principais operações da interface também estão disponíveis por **MCP** (
 |---|---|
 | **Projetos** | Vários projetos (`.vibeproj`), cada um com fases organizadas em pastas; pacote único (`.vibe`) para backup e transferência |
 | **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; modo 2D |
-| **Renderização** | Predefinições de iluminação com sombras e neblina, céu HDRI, bloom, oclusão de ambiente e profundidade de campo, materiais PBR, partículas |
+| **Renderização** | Predefinições de iluminação com sombras e neblina, céu HDRI, bloom, oclusão de ambiente e profundidade de campo, materiais PBR, partículas em camadas com suporte a folhas de quadros |
 | **Gameplay** | Física [Rapier](https://rapier.rs), controlador de personagem, câmera em primeira pessoa, terceira, superior e lateral |
 | **Animação** | Clipes de modelos GLB e FBX (inclusive Mixamo), sprites e movimentos procedurais |
 | **Scripts** | JavaScript por objeto, com modelos iniciais e edição dentro ou fora do editor |

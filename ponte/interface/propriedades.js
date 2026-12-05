@@ -1,5 +1,5 @@
 // Painel flutuante do objeto selecionado: física, controle, animações, movimento, sprite e partículas.
-import { estado, avisar, elemento, botao, definirDado, chamar } from '../comum.js';
+import { estado, avisar, elemento, botao, definirDado, chamar, enviarAsset } from '../comum.js';
 import { mudarFisica } from '../acoes/fisica.js';
 import { mudarSprite } from '../acoes/sprites.js';
 import { mudarAnimacao, mudarMovimento, mudarParticulas } from '../acoes/efeitos.js';
@@ -141,7 +141,7 @@ function secaoParticulas(objeto) {
 	const d = objeto.userData.particulas;
 	const itens = [subtitulo('Partículas', 'efeitos')];
 	itens.push(linha('Tipo', selecao([['', 'Nenhuma'], ...Object.keys(TIPOS).map((p) => [p, nomeDe(p)])], d?.tipo ?? '', (tipo) => {
-		if (tipo) mudarParticulas(objeto, { tipo, quantidade: undefined, cor: undefined, tamanho: undefined }, false);
+		if (tipo) mudarParticulas(objeto, { tipo, ...SEM_AJUSTES }, false);
 		else definirDado(objeto, 'particulas', undefined, false);
 	})));
 	if (!d) return itens;
@@ -149,12 +149,44 @@ function secaoParticulas(objeto) {
 	const cor = entrada('', (v) => mudarParticulas(objeto, { cor: v }, false));
 	cor.type = 'color';
 	cor.value = d.cor ?? padrao.cor;
+	const mudar = (mudancas) => mudarParticulas(objeto, mudancas, false);
+	const limitado = (chave, atual, min, max, inteiro) => numero(atual, (n) => mudar({ [chave]: Math.min(max, Math.max(min, inteiro ? Math.round(n) : n)) }));
 	itens.push(
-		linha('Quantidade', numero(d.quantidade ?? padrao.quantidade, (n) => mudarParticulas(objeto, { quantidade: Math.min(3000, Math.max(1, Math.round(n))) }, false))),
-		linha('Tamanho', numero(d.tamanho ?? padrao.tamanho, (n) => mudarParticulas(objeto, { tamanho: Math.max(0.01, n) }, false))),
+		linha('Quantidade', limitado('quantidade', d.quantidade ?? padrao.quantidade, 1, 3000, true)),
+		linha('Tamanho', limitado('tamanho', d.tamanho ?? padrao.tamanho, 0.01, 20)),
+		linha('Velocidade (x)', limitado('velocidade', d.velocidade ?? 1, 0.1, 3)),
+		linha('Brilho (x)', limitado('brilho', d.brilho ?? 1, 0, 3)),
 		linha('Cor', cor));
+	if (padrao.luz) itens.push(linha('Luz do efeito', selecao([['sim', 'Ligada'], ['nao', 'Desligada']], d.luz === false ? 'nao' : 'sim', (v) => mudar({ luz: v === 'sim' ? undefined : false }))));
+
+	// Efeito próprio: uma imagem PNG, ou uma folha de quadros (sprite sheet / flipbook).
+	const nomes = [...new Set([...imagens, ...(d.textura ? [d.textura] : [])])];
+	itens.push(linha('Imagem', selecao([['', 'Pronta'], ...nomes.map((n) => [n, n])], d.textura ?? '', (textura) => mudar(textura ? { textura } : { textura: undefined, colunas: undefined, linhas: undefined, mistura: undefined }))));
+	if (d.textura) itens.push(
+		linha('Colunas', limitado('colunas', d.colunas ?? 1, 1, 16, true)),
+		linha('Linhas', limitado('linhas', d.linhas ?? 1, 1, 16, true)),
+		linha('Mistura', selecao([['', 'Do efeito'], ['normal', 'Normal'], ['brilho', 'Brilho (soma luz)']], d.mistura ?? '', (mistura) => mudar({ mistura: mistura || undefined }))));
+	const seletor = elemento('input');
+	seletor.type = 'file';
+	seletor.hidden = true;
+	seletor.accept = '.png,.jpg,.jpeg,.webp';
+	seletor.addEventListener('change', async () => {
+		if (!seletor.files[0]) return;
+		try {
+			const textura = await enviarAsset(seletor.files[0]);
+			await buscarImagens();
+			tentar(() => mudar({ textura }));
+		} catch (e) {
+			avisar(e.message, true);
+		}
+	});
+	itens.push(
+		botao('Importar imagem do efeito', () => seletor.click(), { classe: 'me-largo', icone: 'imagem' }), seletor,
+		botao('Voltar ao padrão', () => tentar(() => mudar(SEM_AJUSTES)), { classe: 'me-largo', icone: 'desfazer' }));
 	return itens;
 }
+
+const SEM_AJUSTES = Object.fromEntries(['quantidade', 'cor', 'tamanho', 'velocidade', 'brilho', 'luz', 'textura', 'colunas', 'linhas', 'mistura'].map((chave) => [chave, undefined]));
 
 // Animações em texto: "andar:0-3, pular:4-5"
 const paraTexto = (animacoes) => Object.entries(animacoes ?? {}).map(([n, [a, b]]) => `${n}:${a}-${b}`).join(', ');

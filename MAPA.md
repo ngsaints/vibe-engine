@@ -35,7 +35,7 @@ Terminal (cli.mjs) ─┘
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
 | Texturas do terreno em camadas | `ponte/runtime/camadas.js` (paleta em `interface/terreno.js`) |
 | Terreno: geometria, relevo e pincéis | `ponte/runtime/terreno.js` (ações em `ponte/acoes/terreno.js`) |
-| Partículas (tipos prontos) | `ponte/runtime/particulas.js`; menu e prévia em `ponte/interface/efeitos.js` |
+| Partículas | motor em `ponte/runtime/particulas.js`; efeitos prontos (camadas) em `particulas-tipos.js`; imagens desenhadas em `particulas-texturas.js`; menu e prévia em `ponte/interface/efeitos.js`, ajustes em `interface/propriedades.js` |
 | Animação automática de modelos e sprites | `ponte/runtime/animacoes.js` |
 | Movimentos prontos (girar, flutuar...) | `ponte/runtime/movimento.js` |
 | Controle pronto por teclado | `ponte/runtime/controle.js` |
@@ -74,7 +74,7 @@ Terminal (cli.mjs) ─┘
 | Animação automática | `objeto.userData.animacao` = `{ parado, andando, correndo, pulando, tocar }` |
 | Controle pronto | `objeto.userData.controle` = `{ velocidade, pulo }` |
 | Movimentos | `objeto.userData.movimento` = `[{ tipo, eixo, velocidade, distancia }]` |
-| Partículas | `objeto.userData.particulas` = `{ tipo, quantidade, cor, tamanho, ativo }` |
+| Partículas | `objeto.userData.particulas` = `{ tipo, quantidade, cor, tamanho, velocidade, brilho, luz, textura, colunas, linhas, mistura, ativo }` |
 | Fase 2D e gravidade | `cena.userData.modo` e `cena.userData.gravidade` |
 | Câmera do jogo | `cena.userData.camera` = `{ tipo, alvo, distancia, altura, suavidade, vista }` |
 | Personagem principal | `cena.userData.principal` (uuid) |
@@ -149,5 +149,5 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `configurar_animacao` | Define qual animação o modelo usa parado, andando, correndo e pulando (troca sozinho) | `ponte/acoes/efeitos.js` |
 | `adicionar_animacoes` | Junta a um personagem as animações de um FBX/GLB da pasta assets (Mixamo, mesmo esqueleto) | `ponte/acoes/efeitos.js` |
 | `configurar_movimento` | Animação pronta sem script (2D ou 3D) | `ponte/acoes/efeitos.js` |
-| `criar_particulas` | Cria um emissor de partículas ou, com objeto, liga/ajusta partículas nele | `ponte/acoes/efeitos.js` |
+| `criar_particulas` | Cria um efeito de partículas em camadas ou, com objeto, liga/ajusta partículas nele | `ponte/acoes/efeitos.js` |
 <!-- acoes:fim -->

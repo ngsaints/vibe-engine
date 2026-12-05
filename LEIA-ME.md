@@ -151,8 +151,16 @@ Tudo no painel do objeto selecionado:
 | **Animações do modelo** | Escolha qual toca parado, andando, correndo e pulando: a troca é automática |
 | **Sprite com controle** | Usa sozinho as animações chamadas parado, andando, correndo e pulando |
 | **Movimento pronto** | Girar, flutuar, ir e voltar, pulsar. Objeto fixo que se move vira plataforma móvel |
-| **Partículas** | Menu **Efeitos**: fogo, fumaça, chuva, neve, faísca, magia, poeira, explosão, confete |
+| **Partículas** | Menu **Efeitos**: fogo, fumaça, chuva, neve, faísca, magia, poeira, explosão, confete (ver abaixo) |
 | **Gravidade** | Da fase: **Fases > Ajustes desta fase**. De um objeto: campo **Gravidade (x)** |
+
+## Partículas
+
+Cada efeito pronto soma camadas (o fogo, por exemplo, tem chamas, brasas, clarão e fumaça). No painel do objeto: **quantidade, tamanho, velocidade, brilho, cor** e, em fogo, magia e explosão, a **luz do efeito**, que ilumina em volta ao Jogar (até 4 por fase; objeto que já tem uma lâmpada não ganha outra). Com **Bloom** ligado no painel Iluminação, fogo, faíscas e magia brilham.
+
+**Efeito próprio:** use **Importar imagem do efeito** com um PNG de fundo transparente. Se for uma folha de quadros (sprite sheet / flipbook, como na Unity), informe **colunas** e **linhas**: os quadros tocam durante a vida de cada partícula. O tipo escolhido dá o movimento; a imagem, a aparência. **Mistura: Brilho** soma luz (fogo, energia); **Normal** cobre o fundo (fumaça, folhas).
+
+Explosão e confete disparam uma vez ao começar; para repetir, num script: `this.userData.particulas.estourar = true`. Precisam do renderizador WebGL (o padrão).
 
 ## Mixamo
 

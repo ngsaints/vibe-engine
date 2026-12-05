@@ -55,7 +55,7 @@ export function verPelaCameraDoJogo(largura, altura, desenhar, ajustes = {}) {
 		camera.position.copy(posicao);
 		if (cima) camera.up.copy(cima);
 		camera.lookAt(foco);
-		if (d.tipo === 'primeira') alvo.traverse((o) => { if (o.isMesh && o.visible) { o.visible = false; escondidos.push(o); } });
+		if (d.tipo === 'primeira') alvo.traverse((o) => { if (o.isMesh && !o.userData.particula && o.visible) { o.visible = false; escondidos.push(o); } });
 	}
 	if (camera.isPerspectiveCamera) camera.aspect = largura / altura;
 	else { const meia = (camera.top - camera.bottom) / 2; camera.left = -meia * (largura / altura); camera.right = meia * (largura / altura); }

@@ -123,7 +123,7 @@ export function criarCamera(cena, camera) {
 		}
 		if (!segue()) return;
 		if (!alvo) return console.warn('Câmera: defina o personagem principal desta fase.');
-		if (d.tipo === 'primeira') alvo.traverse((o) => { if (o.isMesh && o.visible) { o.visible = false; escondidos.push(o); } });
+		if (d.tipo === 'primeira') alvo.traverse((o) => { if (o.isMesh && !o.userData.particula && o.visible) { o.visible = false; escondidos.push(o); } });
 		// Em planetas, a direção "para frente" anda junto com o personagem em volta da bola.
 		const planeta = planetaDe(cena, alvo.position);
 		if (!planeta) return;

@@ -54,13 +54,13 @@ export function mudarMovimento(objeto, efeitos, daIA = true) {
 	return efeitos;
 }
 
-export function criarParticulasNaCena({ tipo = 'magia', nome, posicao, quantidade, cor, tamanho, ativo }, daIA = true) {
+export function criarParticulasNaCena({ tipo = 'magia', nome, posicao, ...ajustes }, daIA = true) {
 	const { editor } = estado;
 	const emissor = new THREE.Group();
 	emissor.name = nome ?? tipo;
 	emissor.position.copy(mesclar(editor.controls.center.clone().setY(Math.max(editor.controls.center.y, 0) + 1), posicao));
 	if ((tipo === 'chuva' || tipo === 'neve') && posicao?.y === undefined) emissor.position.y = 8;
-	emissor.userData.particulas = limpar({ tipo, quantidade, cor, tamanho, ativo });
+	emissor.userData.particulas = limpar({ tipo, ...ajustes });
 	executar([new AddObjectCommand(editor, emissor)], `partículas ${emissor.name}`, daIA);
 	return emissor;
 }
