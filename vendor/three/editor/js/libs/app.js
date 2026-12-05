@@ -262,8 +262,13 @@ const APP = {
 
 			try {
 
-				dispatch( events.update, { time: tempo, delta: delta } );
-				if ( sistemas ) sistemas.atualizar( delta / 1000 );
+				if ( pausado() ) sistemas.atualizarPausado( delta / 1000 ); // [Meu Editor] menu de pausa: scripts e sistemas esperam
+				else {
+
+					dispatch( events.update, { time: tempo, delta: delta } );
+					if ( sistemas ) sistemas.atualizar( delta / 1000 );
+
+				}
 
 				const pedido = ! trocando && APP.pedidoDeFase ? APP.pedidoDeFase() : null;
 				if ( pedido ) eu.troca = trocarFase( pedido );
@@ -277,6 +282,10 @@ const APP = {
 		}
 
 		this.passo = avancar;
+
+		// [Meu Editor] interface do jogo: pausa e a camada por cima, com o retrato dela (fotos, vídeos e testes)
+		function pausado() { return !! ( sistemas && sistemas.pausado && sistemas.pausado() ); }
+		this.interface = function () { return sistemas && sistemas.interface ? sistemas.interface() : null; };
 
 		this.play = function ( manual ) {
 
@@ -314,7 +323,7 @@ const APP = {
 
 		this.render = function ( time ) {
 
-			dispatch( events.update, { time: time * 1000, delta: 0 /* TODO */ } );
+			if ( ! pausado() ) dispatch( events.update, { time: time * 1000, delta: 0 /* TODO */ } ); // [Meu Editor]
 
 			desenhar(); // [Meu Editor]
 
@@ -323,6 +332,8 @@ const APP = {
 		this.dispose = function () {
 
 			sessao ++; // [Meu Editor] cancela uma troca de fase em andamento
+			if ( sistemas ) sistemas.parar(); // [Meu Editor] quem descarta sem parar (um teste que falhou) não deixa ouvintes
+			sistemas = undefined;
 
 			if ( renderer ) {
 
@@ -339,7 +350,7 @@ const APP = {
 
 		function onKeyDown( event ) {
 
-			dispatch( events.keydown, event );
+			if ( ! pausado() ) dispatch( events.keydown, event ); // [Meu Editor]
 
 		}
 
@@ -351,7 +362,7 @@ const APP = {
 
 		function onPointerDown( event ) {
 
-			dispatch( events.pointerdown, event );
+			if ( ! pausado() ) dispatch( events.pointerdown, event ); // [Meu Editor]
 
 		}
 

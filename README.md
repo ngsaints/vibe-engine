@@ -42,10 +42,11 @@ As principais operações da interface também estão disponíveis por **MCP** (
 | Área | O que inclui |
 |---|---|
 | **Projetos** | Vários projetos (`.vibeproj`), cada um com fases organizadas em pastas; pacote único (`.vibe`) para backup e transferência |
-| **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; grama e flores pintadas com pincel; oceano com ondas de vento (FFT), reflexo, refração e espuma, inclusive em planetas; modo 2D |
-| **Renderização** | Céu atmosférico com sol e nuvens, texturas fotográficas de terreno, sombras e neblina, céu HDRI, bloom, oclusão de ambiente e profundidade de campo, materiais PBR, partículas em camadas com suporte a folhas de quadros |
+| **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; grama e flores pintadas com pincel; oceano com ondas de vento (FFT), reflexo, refração, espuma e vista debaixo d'água; pincel de água para lagos e rios em qualquer fase, inclusive planetas e 2D; modo 2D |
+| **Renderização** | Céu atmosférico com sol e nuvens, texturas fotográficas de terreno, sombras e neblina, céu HDRI, tom de cinema, bloom, oclusão de ambiente e profundidade de campo, materiais PBR, partículas em camadas com suporte a folhas de quadros |
 | **Gameplay** | Física [Rapier](https://rapier.rs), controlador de personagem, câmera em primeira pessoa, terceira, superior e lateral |
 | **Animação** | Clipes de modelos GLB e FBX (inclusive Mixamo), sprites e movimentos procedurais |
+| **Interface do jogo** | Menus e placar editados visualmente, com modelos prontos, botões que agem sem script, aparência livre e objetos 3D clicáveis |
 | **Scripts** | JavaScript por objeto, com modelos iniciais e edição dentro ou fora do editor |
 | **Publicação** | Web (ZIP para itch.io ou hospedagem própria) e executável para Windows; instalador do editor para outra máquina |
 

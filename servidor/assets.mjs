@@ -7,6 +7,7 @@ export const TIPOS_DE_ASSET = {
 	'.glb': 'modelo', '.gltf': 'modelo', '.fbx': 'modelo',
 	'.png': 'imagem', '.jpg': 'imagem', '.jpeg': 'imagem', '.webp': 'imagem',
 	'.hdr': 'ceu', '.exr': 'ceu',
+	'.ttf': 'fonte', '.otf': 'fonte', '.woff': 'fonte', '.woff2': 'fonte',
 	'.mp3': 'som', '.ogg': 'som', '.wav': 'som',
 };
 

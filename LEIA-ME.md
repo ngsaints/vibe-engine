@@ -14,6 +14,7 @@ Dê dois cliques em **Abrir Editor.bat** e deixe a janela aberta. O endereço é
 | **▶ Jogar** | Roda o jogo. Parar: o mesmo botão ou `Esc` |
 | Ícone de janela ao lado do Jogar | Joga em uma janela pop-up ou em nova guia |
 | **Conteúdo** | Navegador de arquivos: importe e arraste para a cena |
+| **Interface** | Menus e placar do jogo (ver abaixo) |
 | **Atalhos** | Lista dos atalhos estilo Unreal |
 | Ícone de meio círculo | Alterna entre **modo claro** e **modo escuro**; a escolha fica lembrada (na primeira vez, segue o sistema) |
 | **MCP** | Liga ou desliga a IA, mostra a configuração e as últimas mudanças |
@@ -43,7 +44,7 @@ Arraste uma imagem (PNG, JPG, WEBP) do computador para o **Conteúdo** e depois 
 
 ## Conteúdo
 
-Tudo o que você importa fica em `assets/` dentro do projeto, vale para todas as fases dele e aparece separado em **Modelos**, **Texturas** e **Sons**.
+Tudo o que você importa fica em `assets/` dentro do projeto, vale para todas as fases dele e aparece separado em **Modelos**, **Texturas**, **Céus**, **Fontes** e **Sons**.
 
 ## Guardar, mandar e abrir projetos
 
@@ -57,7 +58,7 @@ Um **projeto** é um jogo (por exemplo, "Mario Galaxy"); uma **fase** é um nív
 | **Importar projeto** | Cria um projeto a partir de um arquivo `.vibe` |
 | **Exportar projeto** | Baixa o jogo inteiro num `.vibe` |
 | **Nova fase** | Acrescenta um nível ao jogo aberto |
-| **Importar arquivos** | Leva ao Conteúdo: GLB, GLTF, FBX, PNG, JPG, WEBP, HDR, EXR, MP3, OGG, WAV |
+| **Importar arquivos** | Leva ao Conteúdo: GLB, GLTF, FBX, PNG, JPG, WEBP, HDR, EXR, TTF, OTF, WOFF, MP3, OGG, WAV |
 | **Exportar fase como** | Só a fase aberta, em GLB, OBJ, STL e outros, para usar em outros programas |
 
 No `.vibe` vão todas as fases, os scripts e os arquivos importados. Backups, histórico e a chave da IA ficam de fora.
@@ -128,6 +129,75 @@ O visor **Ao vivo** do painel mostra o resultado; no editor eles só aparecem ao
 
 Botão **Scripts** no topo: lista os scripts da fase por objeto. **Novo script** parte de um modelo pronto (girar, item coletável, porta para a próxima fase, inimigo que persegue, ação por tecla ou em branco). Clique abre o código.
 
+## Menus e placar (interface do jogo)
+
+O equivalente ao **Canvas** da Unity ou ao **UMG** da Unreal. Botão **Interface** no topo, escolha um modelo pronto e aperte **Jogar**:
+
+| Modelo | O que vem |
+|---|---|
+| **Principal** | Menu principal com o nome do jogo, **Jogar** e **Sair**. O jogo espera até apertar Jogar |
+| **Pausa** | **Continuar**, **Reiniciar a fase** e **Voltar ao começo**. Abre com a tecla ou com um botão **Pausar** |
+| **Placar** | Pontos, barra de vida e botão **Pausar** |
+| **Vazia** | Uma tela em branco para montar do seu jeito |
+
+**Vira um objeto?** Sim. Cada **tela** (um menu ou o placar) é um objeto da lista **Scene**, e os itens (**Painel, Texto, Botão, Imagem, Barra**) ficam dentro dela. Dá para renomear, duplicar (`Ctrl+D`), excluir, desfazer e pôr script, como em qualquer objeto. Painéis podem ter itens dentro. As telas valem para a fase em que estão.
+
+**Editar:** selecione um item e a vista mostra uma moldura com a tela do jogo. Arraste para mover e puxe o quadradinho do canto para mudar o tamanho. **Preso em** (âncora) diz de que canto ou lado o item mede a distância, e o conjunto cresce ou encolhe com a tela. Em **Prévia** veja em computador, tablet ou celular em pé.
+
+**Botões sem script.** Em **Ao clicar**: Jogar / continuar, Ir para uma fase, Próxima fase, Reiniciar a fase, Abrir uma tela, Fechar uma tela, Pausar, Voltar ao começo do jogo e Sair. **Sair** fecha o jogo no `.exe` e na janela de teste; na versão Web o botão não aparece. **Reiniciar** pelo botão devolve os dados (pontos etc.) a como estavam no começo da fase e não repete o menu já fechado.
+
+**Textos e barras com valores.** `Pontos: {pontos}` mostra `jogo.dados.pontos`; `{vida:100}` mostra 100 enquanto não houver valor; `{fase}` é o nome da fase. A **Barra** lê uma chave de `jogo.dados` (ex.: `vida`, máximo 100). O script modelo **Item coletável** já soma em `pontos`.
+
+**Cada tela:** **Aparece ao começar**, **Pausa o jogo** (scripts, física e animações esperam), **Escolher no teclado** (setas e `Enter` escolhem os botões) e **Tecla que abre**. Com a tecla **Esc ou P**: no editor e na janela de teste o `Esc` para o jogo, então use `P`; no jogo publicado valem as duas.
+
+Em scripts:
+
+```js
+jogo.abrir('pausa');   jogo.fechar('pausa');   jogo.pausar();   jogo.pausado
+jogo.aoClicar('botao_comprar', () => { jogo.dados.moedas -= 5; });   // dentro de init()
+jogo.dados.vida = 60;                       // a barra e os textos acompanham
+scene.getObjectByName('titulo').userData.ui.texto = 'Fim';
+this.visible = false;                       // num script do item: esconde
+```
+
+### Personalizar: os modelos são só o começo
+
+A árvore é livre: qualquer item entra em qualquer tela ou dentro de outro (**Dentro de**, ou arrastando na lista **Scene**), e **Para trás / Para frente** decide quem fica por cima. Em **Aparência**, no painel:
+
+| O quê | Opções |
+|---|---|
+| **Texto** | Fonte (prontas ou um arquivo **TTF, OTF, WOFF** seu), tamanho, peso, alinhamento |
+| **Cores e forma** | Cor do fundo, do texto e da borda, opacidade, cantos arredondados, espessura da borda |
+| **Imagens próprias** | Item **Imagem**, ou **Imagem de fundo** em painéis e botões, com **Bordas fixas (9-slice)** para a moldura não esticar |
+| **Estados do botão** | Cor e imagem sob o ponteiro e ao apertar, e **Desativado** |
+| **Reaproveitar** | **Usar esta aparência nos outros botões** da mesma tela |
+
+**CSS próprio (avançado):** selecione a tela e escreva CSS de verdade, com animações, transições e o que mais quiser. Selecione itens por `#nome`, pelo tipo (`.botao`, `.texto`, `.painel`, `.barra`, `.imagem`) ou pela **Classe CSS** que você der. O que você escreve vence a aparência pronta e não mexe no editor.
+
+```css
+#titulo { letter-spacing: 8px; text-transform: uppercase; }
+.botao:hover { scale: 1.05; }
+#painel_loja { background: url(asset:madeira.png) center / cover; }
+```
+
+**HTML e script:** `jogo.elemento('nome')` devolve o elemento do item, para pôr o conteúdo que quiser:
+
+```js
+function init() {
+	const ficha = jogo.elemento('ficha');   // um painel da tela
+	ficha.innerHTML = '<b>Inventário</b>';
+	ficha.addEventListener('pointerdown', () => jogo.dados.aberto = true);
+}
+```
+
+Nas fotos e nos vídeos o CSS e o HTML aparecem, mas sem as animações do seu CSS e sem o desfoque atrás dos painéis; arquivos de fora (endereços da internet) também não.
+
+**Menu 3D:** monte o menu com objetos da própria cena (texto 3D em **Add**, formas, modelos, sprites). Selecione um deles e, no painel do objeto, em **Clique no jogo**, escolha a ação (ex.: **Ir para uma fase**). Ao jogar, o objeto cresce de leve sob o mouse e reage ao clique ou toque. Para um menu em fase separada, crie a fase "Menu", defina-a como **inicial** e deixe a câmera **Fixa**.
+
+**Foto, vídeo e publicação** saem com a interface; no menu **Render** dá para deixá-la de fora.
+
+**Pela IA:** `configurar_interface` (modelo pronto, itens pelo nome, `ajustes` da tela com `css`, ou `objeto` + `acao` para o clique 3D); `testar_jogo` aceita `clicar: ["botao_jogar"]` e `ver_tela` aceita `tela`.
+
 ## Botão direito
 
 Na lista **Scene** e na vista: focar, renomear, duplicar, novo script, personagem principal, física, assentar e excluir. Na câmera: configurar ou fixar a vista. No chão ou no vazio: adicionar objetos ali.
@@ -183,6 +253,12 @@ No painel **Terreno**, botão **Adicionar água** (a IA usa a ação `criar_agua
 
 **Oceano no planeta:** com um planeta na cena, o painel **Terreno** mostra **Adicionar oceano**. A água envolve a bola, enche o que estiver abaixo do **nível do mar** e acompanha o pincel: cavou, encheu. Pela IA, `criar_agua` com `objeto` = planeta (e `remover` para tirar). No planeta não há reflexo da paisagem, só do céu.
 
+**Debaixo d'água:** quando a câmera mergulha numa água plana de qualidade Alta, a vista muda: a cor some com a distância, feixes descem da superfície, a luz dança no chão e, olhando para cima, o céu aparece numa janela redonda. Não vale no planeta nem no 2D.
+
+**Tom de cinema:** em **Luz > Efeitos visuais** (ou `cinema` em `configurar_iluminacao`) liga a curva de cor de filme. Com um pouco de **Bloom**, o rastro do sol na água brilha. Aparece ao Jogar e na prévia do painel.
+
+**Pincel de água:** no painel **Terreno**, em **Água com pincel**, escolha **Pintar água** e arraste na vista; **Secar** apaga. Vale em qualquer fase: no terreno e no planeta o leito é cavado (ajuste a **Fundura**) e passar o pincel por um caminho faz um rio; num chão plano fica uma poça rasa; nas fases 2D a água é pintada de lado. Cada traço é um único desfazer. Pela IA: `criar_agua` com `pintar` (lista de pontos), `fundura` e `apagar`.
+
 Limites: ainda não há nado nem objetos boiando (o personagem anda pelo fundo), não há vista de baixo d'água, e na vista 2D vale a versão leve. Na lista de objetos é onde se seleciona a água (o clique na vista atravessa). Precisa do renderizador WebGL.
 
 ## Mixamo
@@ -231,6 +307,8 @@ Ao conectar, a IA recebe um guia curto de como trabalhar. `ver_cena` responde um
 Veja **MAPA.md**. Depois de mudar código: `node verificar.mjs`
 
 ## Limites atuais
+
+- Interface do jogo: caixa de texto, lista com rolagem e afins não têm item pronto (dá para montar por script com `jogo.elemento`). Controles de toque (analógico e botão de pulo) ainda não existem.
 
 - **File > Publish** (exportar o jogo) ainda não leva física nem animação de sprite.
 - Física só em objetos direto na raiz da cena: caixa, esfera, cápsula ou a malha do terreno.

@@ -212,6 +212,20 @@ export function pincelarPlaneta(dados, { acao, ponto, raio = 3, intensidade = 1,
 	}
 }
 
+/** Cava o leito de uma poça pintada: dir = direção unitária; nivel, raio e fundura em metros. */
+export function cavarPlaneta(dados, dir, raio, nivel, fundura) {
+	const { alturas, pintura } = dados;
+	const { pontos } = bola(dados.nivel);
+	const alcance = raio * 1.15;
+	for (let n = 0; n < pontos.length; n++) {
+		const d = (Math.acos(THREE.MathUtils.clamp(pontos[n].dot(dir), -1, 1)) * dados.raio) / alcance;
+		if (d >= 1) continue;
+		const alvo = nivel - fundura * (1 - THREE.MathUtils.smoothstep(d, 0.35, 0.95)) + 0.2 * THREE.MathUtils.smoothstep(d, 0.82, 1);
+		if (alturas[n] > alvo) alturas[n] = Math.max(alvo, -dados.raio * 0.6);
+		if (d < 0.8 && alturas[n] < nivel && !pintura[n]) pintura[n] = MATERIAIS.indexOf('areia');
+	}
+}
+
 // ---------- estar em volta de um planeta ----------
 
 export const temPlaneta = (cena) => cena.children.some(ehPlaneta);

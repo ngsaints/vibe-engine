@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import { luzesDaCena } from './iluminacao.js';
 import { criarOceano } from './agua-planeta.js';
 import { criarOndas } from './agua-ondas.js';
+import { abrirMascara, medidas, texturaDaMascara } from './agua-pintada.js';
+import { criarAguaDeLado } from './agua-lado.js';
+import { criarVistaDeBaixo, texturaDeEspuma } from './agua-fundo.js';
 
 export const ESTILOS = {
 	lago: { cor: '#4fb7b0', corFunda: '#0d4a6e', ondas: 0.25, velocidade: 1, espuma: 0.5, clareza: 1.6 },
@@ -33,7 +36,8 @@ varying float vAltura;
 uniform sampler2D onda0, onda1, onda2;
 uniform vec3 lados;
 uniform vec2 centro, meio;
-uniform float amplitude;
+uniform float amplitude, temMascara;
+uniform sampler2D mascara;
 
 void main() {
 	// grade que se concentra em volta da câmera: detalhe perto, poucos triângulos longe
@@ -43,6 +47,7 @@ void main() {
 	vUv = vec2(local.x / meio.x, -local.y / meio.y) * 0.5 + 0.5;
 	vec4 mundo = modelMatrix * vec4(local.x, 0.0, local.y, 1.0);
 	float calma = smoothstep(-0.05, 0.7, texture2D(mapaDoFundo, vUv).r); // na beira as ondas se acalmam
+	calma *= mix(1.0, smoothstep(0.25, 0.95, textureLod(mascara, vec2(vUv.x, 1.0 - vUv.y), 0.0).r), temMascara);
 	float longe = distance(mundo.xyz, cameraPosition);
 	vOnde = mundo.xz;
 	vec3 d = textureLod(onda0, vOnde / lados.x, 0.0).xyz + textureLod(onda1, vOnde / lados.y, 0.0).xyz * (1.0 - smoothstep(45.0, 110.0, longe))
@@ -88,12 +93,14 @@ const FRAGMENTO = `
 #include <common>
 uniform float tempo, ondas, velocidade, espuma, clareza;
 uniform vec3 cor, corFunda, solDirecao, solLuz, ceuLuz, ceuLiso, nevoaCor;
-uniform sampler2D mapaDoFundo, ceu;
+uniform sampler2D mapaDoFundo, ceu, renda;
+uniform float debaixo;
 uniform float temCeu, ceuForca, ceuGiro, nevoaDe, nevoaAte;
 uniform sampler2D mapaReflexo, mapaEmbaixo, mapaDistancia;
 uniform mat4 matrizReflexo, projecaoInversa, mundoDaCamera;
 uniform vec4 janela;
-uniform float temPaisagem;
+uniform float temPaisagem, temMascara;
+uniform sampler2D mascara;
 varying vec3 vMundo;
 varying vec2 vUv;
 varying vec2 vInclinacao;
@@ -144,6 +151,11 @@ void main() {
 	if (fundo < -0.25) discard;
 	float t = tempo * velocidade;
 	vec2 p = vMundo.xz;
+	float dentro = 1.0;
+	if (temMascara > 0.5) { // água pintada: só onde o pincel passou, com a borda irregular
+		dentro = smoothstep(0.32, 0.68, texture2D(mascara, vec2(vUv.x, 1.0 - vUv.y)).r + (ruido(p * 2.1) - 0.5) * 0.3);
+		if (dentro < 0.01) discard;
+	}
 	const float E = 0.06;
 	float base = crespo(p, t);
 	vec2 miudo = vec2(crespo(p + vec2(E, 0.0), t) - base, crespo(p + vec2(0.0, E), t) - base) / E;
@@ -159,6 +171,33 @@ void main() {
 	#endif
 	vec3 normal = normalize(vec3(-inclinacao.x, 1.0, -inclinacao.y));
 	vec3 olho = normalize(cameraPosition - vMundo);
+	if (debaixo > 0.5) {
+		// de baixo: o céu inteiro cabe numa janela redonda; fora dela a superfície vira espelho
+		vec3 subindo = -olho;
+		vec3 fora = refract(subindo, -normal, 1.33);
+		float visao = clamp(clareza * 7.0, 6.0, 30.0);
+		vec3 engole = vec3(3.2, 1.15, 0.9) / visao;
+		float prof = max(vMundo.y - cameraPosition.y, 0.0);
+		vec3 luzDentro = (solLuz * max(solDirecao.y, 0.0) + ceuLuz) * RECIPROCAL_PI * exp(-prof * 0.1);
+		vec3 massa = mix(cor, corFunda, clamp(0.72 + prof * 0.08 - subindo.y * 1.1, 0.0, 1.0)) * luzDentro * 0.95;
+		// fora da janela, as ondas deixam o espelho com manchas claras e escuras
+		vec3 vista = mix(cor, corFunda, 0.5) * luzDentro * 1.15 * (1.0 + clamp(dot(inclinacao, subindo.xz) * 4.5, -0.45, 0.6));
+		if (dot(fora, fora) > 0.01) {
+			vec3 ceuAli = ceuLiso;
+			if (temCeu > 0.5) {
+				float c = cos(ceuGiro), s = sin(ceuGiro);
+				ceuAli = textureLod(ceu, equirectUv(normalize(vec3(c * fora.x - s * fora.z, fora.y, s * fora.x + c * fora.z))), 0.0).rgb * ceuForca;
+			}
+			float volta = 0.02 + 0.98 * pow(1.0 - clamp(dot(fora, normal), 0.0, 1.0), 5.0);
+			ceuAli = ceuAli * vec3(0.8, 0.97, 1.02) + solLuz * pow(max(dot(fora, solDirecao), 0.0), 300.0) * 3.0;
+			vista = mix(ceuAli, vista, volta);
+		}
+		vec3 passa = exp(-distance(vMundo, cameraPosition) * engole);
+		gl_FragColor = vec4(vista * passa + massa * (1.0 - passa), dentro);
+		#include <tonemapping_fragment>
+		#include <colorspace_fragment>
+		return;
+	}
 	if (olho.y < 0.0) normal.y = -normal.y;
 
 	float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(normal, olho), 0.0), 5.0);
@@ -231,15 +270,17 @@ void main() {
 
 	// espuma: borda na beira e uma segunda linha que avança e recua
 	float grao = ruido(p * 3.2 + t * 0.4) * 0.65 + ruido(p * 8.0 - t * 0.7) * 0.35;
-	float borda = (1.0 - smoothstep(0.0, 0.03 + espuma * 0.16, fundura + (grao - 0.5) * 0.3)) * (0.15 + 0.7 * smoothstep(0.3, 0.72, ruido(p * 11.0 + t * 0.8) * 0.5 + ruido(p * 4.3 - t * 0.5) * 0.5));
+	float borda = 1.0 - smoothstep(0.0, 0.05 + espuma * 0.26, fundura + (grao - 0.5) * 0.18);
 	float linha = smoothstep(0.82, 1.0, sin(fundura * 17.0 - t * 2.2 + grao * 3.0)) * (1.0 - smoothstep(0.12, 0.2 + espuma * 0.55, fundura)) * smoothstep(0.35, 0.65, grao);
-	float rendado = ruido(vOnde * 7.0 + t * 0.3) * 0.5 + ruido(vOnde * 19.0 - t * 0.4) * 0.3 + grao * 0.2;
-	float crista = smoothstep(0.05, 0.75, quebra * espuma * 1.8 - (1.0 - rendado) * 0.75 + quebra * 0.25);
-	float branco = clamp((borda + linha * 0.75 + crista) * step(0.001, espuma), 0.0, 1.0);
+	// quanto de espuma cabe aqui; a rede de bolhas decide onde ela aparece
+	float rendado = texture2D(renda, vOnde * 0.42 + vec2(t * 0.018, t * 0.011)).r * 0.62 + texture2D(renda, vOnde * 1.27 - vec2(t * 0.031, -t * 0.023)).r * 0.38;
+	float cobre = clamp((borda * 0.74 + linha * 0.45 + quebra * 1.4 * espuma) * step(0.001, espuma), 0.0, 1.0);
+	float branco = smoothstep(0.96 - cobre * 0.8, 1.16 - cobre * 0.6, rendado + cobre * 0.24) * smoothstep(0.02, 0.2, cobre);
 	saida = mix(saida, vec3(0.92) * luz * 1.5 + reflexo * 0.12, branco);
 	opacidade = max(opacidade, branco * 0.92);
 	opacidade *= temPaisagem > 0.5 ? smoothstep(0.0, 0.05, semDistorcer) : smoothstep(-0.2, 0.03, fundo); // desmancha na beira
 
+	opacidade *= dentro;
 	saida = mix(saida, nevoaCor, smoothstep(nevoaDe, nevoaAte, vDistancia));
 	gl_FragColor = vec4(saida, opacidade);
 	#include <tonemapping_fragment>
@@ -332,11 +373,25 @@ export function criarPaisagem() {
 /** Uma superfície de água pronta para desenhar. Chame atualizar(cena, matrizDoObjeto, tempo) a cada quadro. */
 export function criarSuperficie(entrada) {
 	const dados = completarAgua(entrada);
+	const pintada = !!dados.pintada;
 	const comVento = dados.qualidade !== 'leve';
 	const divisoes = (m) => Math.min(220, Math.max(8, Math.round(m * 3)));
-	const geometria = comVento
-		? new THREE.PlaneGeometry(2, 2, 300, 300).rotateX(-Math.PI / 2) // grade de -1 a 1; o sombreador a espalha
-		: new THREE.PlaneGeometry(dados.largura, dados.profundidade, divisoes(dados.largura), divisoes(dados.profundidade)).rotateX(-Math.PI / 2);
+	const plana = () => new THREE.PlaneGeometry(dados.largura, dados.profundidade, divisoes(dados.largura), divisoes(dados.profundidade)).rotateX(-Math.PI / 2);
+	let mascara = null;
+	const abrir = (salva) => {
+		const m = abrirMascara(salva), t = medidas(m);
+		dados.largura = t.largura;
+		dados.profundidade = t.altura;
+		mascara?.dispose();
+		mascara = texturaDaMascara(m);
+	};
+	if (pintada) abrir(dados.pintada);
+	const lado = pintada ? 128 : 300;
+	let geometria = comVento
+		? new THREE.PlaneGeometry(2, 2, lado, lado).rotateX(-Math.PI / 2) // grade de -1 a 1; o sombreador a espalha
+		: plana();
+	const limitar = () => { if (comVento) geometria.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(dados.largura, dados.profundidade) / 2 + 2); };
+	if (pintada) limitar();
 	const valores = new Uint16Array(LADO_DO_FUNDO * LADO_DO_FUNDO);
 	const mapa = new THREE.DataTexture(valores, LADO_DO_FUNDO, LADO_DO_FUNDO, THREE.RedFormat, THREE.HalfFloatType);
 	mapa.magFilter = mapa.minFilter = THREE.LinearFilter;
@@ -356,24 +411,42 @@ export function criarSuperficie(entrada) {
 			onda0: u(vazio), onda1: u(vazio), onda2: u(vazio), inclina0: u(vazio), inclina1: u(vazio), inclina2: u(vazio),
 			lados: u(new THREE.Vector3(1, 1, 1)), centro: u(new THREE.Vector2()), meio: u(new THREE.Vector2(dados.largura / 2, dados.profundidade / 2)),
 			amplitude: u(Math.min(0.45 + dados.ondas * 0.75, 1.6) * Math.min(dados.ondas * 8, 1)),
+			mascara: u(mascara ?? vazio), temMascara: u(pintada ? 1 : 0), renda: u(texturaDeEspuma()), debaixo: u(0),
 		},
 		defines: comVento ? { ONDAS_FFT: '' } : {},
 	});
 	const malha = new THREE.Mesh(geometria, material);
 	malha.userData.particula = true; // é um efeito: não some com o personagem em primeira pessoa
-	malha.frustumCulled = false;
+	malha.frustumCulled = pintada; // várias poças: a que está fora da vista não custa nada
 	malha.raycast = () => {};
 	malha.renderOrder = -1; // partículas e transparentes vêm por cima
 	aguas.add(malha);
 
 	const paisagem = dados.qualidade === 'leve' ? null : criarPaisagem();
 	let cenaDaFase = null, vento = null;
+	const naCamera = new THREE.Vector3(), paraDentro = new THREE.Matrix4();
+	/** Altura da água, se a câmera estiver mergulhada nela; senão null. */
+	function mergulhada(camera) {
+		if (!camera.isPerspectiveCamera) return null;
+		naCamera.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(paraDentro.copy(malha.matrixWorld).invert());
+		if (naCamera.y > -0.03 || Math.abs(naCamera.x) > dados.largura / 2 || Math.abs(naCamera.z) > dados.profundidade / 2) return null;
+		if (pintada) {
+			const { data, width, height } = mascara.image;
+			const i = Math.min(width - 1, Math.floor((naCamera.x / dados.largura + 0.5) * width)), j = Math.min(height - 1, Math.floor((naCamera.z / dados.profundidade + 0.5) * height));
+			if (data[j * width + i] < 110 || naCamera.y < -6) return null;
+		}
+		return malha.matrixWorld.elements[13];
+	}
+	const deBaixo = paisagem ? criarVistaDeBaixo(material, paisagem, mergulhada, () => cenaDaFase) : null;
+	if (deBaixo) malha.add(deBaixo.malha);
 	const naAgua = new THREE.Vector3(), paraAgua = new THREE.Matrix4();
 	malha.onBeforeRender = (renderer, c, camera, g, usado) => {
 		if (usado !== material) return; // passes de oclusão e desfoque
 		const v = material.uniforms;
+		v.debaixo.value = mergulhada(camera) === null ? 0 : 1;
 		if (comVento) {
-			vento ??= criarOndas({ vento: 3 + dados.ondas * 8, alcance: THREE.MathUtils.clamp(Math.max(dados.largura, dados.profundidade) * 70, 600, 80000) });
+			const grande = !pintada && Math.max(dados.largura, dados.profundidade) >= 80;
+			vento ??= criarOndas({ pontos: grande ? 256 : 128, vento: 3 + dados.ondas * 8, alcance: pintada ? 900 : THREE.MathUtils.clamp(Math.max(dados.largura, dados.profundidade) * 70, 600, 80000) });
 			vento.calcular(renderer, v.tempo.value * dados.velocidade);
 			vento.deslocamento.forEach((t, i) => (v['onda' + i].value = t));
 			vento.derivadas.forEach((t, i) => (v['inclina' + i].value = t));
@@ -423,6 +496,15 @@ export function criarSuperficie(entrada) {
 	return {
 		malha,
 		dados,
+		/** O pincel mudou a água pintada: troca a máscara sem recriar nada. */
+		repintar(salva) {
+			abrir(salva);
+			material.uniforms.mascara.value = mascara;
+			material.uniforms.meio.value.set(dados.largura / 2, dados.profundidade / 2);
+			if (!comVento) { geometria.dispose(); geometria = malha.geometry = plana(); }
+			limitar();
+			chave = '';
+		},
 		atualizar(cena, doObjeto, tempo) {
 			cenaDaFase = cena;
 			matriz.copy(doObjeto);
@@ -449,14 +531,15 @@ export function criarSuperficie(entrada) {
 			v.nevoaAte.value = neblina?.isFog ? neblina.far : 2e8;
 			if (neblina) v.nevoaCor.value.copy(neblina.color);
 		},
-		descartar() { aguas.delete(malha); paisagem?.descartar(); vento?.descartar(); geometria.dispose(); material.dispose(); mapa.dispose(); vazio.dispose(); malha.removeFromParent(); },
+		descartar() { aguas.delete(malha); deBaixo?.descartar(); paisagem?.descartar(); vento?.descartar(); geometria.dispose(); material.dispose(); mapa.dispose(); vazio.dispose(); mascara?.dispose(); malha.removeFromParent(); },
 	};
 }
 
 export const ehOceano = (objeto) => objeto.geometry?.type === 'PlanetaGeometry';
 
-/** A água de um objeto: casca em volta, se ele for um planeta; superfície plana nos demais. */
-export const criarAguaDe = (objeto) => (ehOceano(objeto) ? criarOceano(objeto.geometry, objeto.userData.agua) : criarSuperficie(objeto.userData.agua));
+/** A água de um objeto: casca em volta, se for planeta; em pé, nas fases 2D; superfície deitada nos demais. */
+export const criarAguaDe = (objeto) => (ehOceano(objeto) ? criarOceano(objeto.geometry, objeto.userData.agua)
+	: objeto.userData.agua.emPe ? criarAguaDeLado(objeto.userData.agua) : criarSuperficie(objeto.userData.agua));
 
 /** Sistema do jogo. */
 export function criarAgua(cena, camera, renderer) {

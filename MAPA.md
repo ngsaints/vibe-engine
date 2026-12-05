@@ -38,6 +38,9 @@ Terminal (cli.mjs) ─┘
 | Texturas do terreno em camadas (fotos PBR, triplanar, sem repetição visível) | `ponte/runtime/camadas.js`; imagens CC0 em `ponte/texturas/` (publicação copia em `servidor/publicar.mjs`); paleta em `interface/terreno.js` |
 | Céu atmosférico com sol e nuvens | `ponte/runtime/ceu.js`, usado pelos climas em `runtime/iluminacao.js` (campo `atmosfera`) |
 | Céu estrelado (Espaço e Noite): Via Láctea, nebulosas, estrelas | `ponte/runtime/ceu-estrelado.js` |
+| **Pincel de água** (lagos, rios, poças no planeta, água de lado no 2D) | máscara e escavação em `ponte/runtime/agua-pintada.js`; 2D em `runtime/agua-lado.js`; planeta em `runtime/agua-planeta.js` (`pocas`); traço, desfazer e MCP em `acoes/agua.js` (`abrirTracoDeAgua`); botões em `interface/terreno.js` |
+| Vista debaixo d'água e espuma rendada | `ponte/runtime/agua-fundo.js` (usado por `agua.js` e `agua-planeta.js`) |
+| Tom de cinema (ACES + acabamento) | `ponte/runtime/visual.js` (`cinema`), controle em `interface/luz.js` |
 | Ondas de vento (FFT na placa de vídeo) | `ponte/runtime/agua-ondas.js`, usado pela água de qualidade alta em `runtime/agua.js` (`ONDAS_FFT`) |
 | Terreno: geometria, relevo e pincéis | `ponte/runtime/terreno.js` (ações em `ponte/acoes/terreno.js`) |
 | **Vegetação** (grama e flores pintadas no terreno, com vento) | `ponte/runtime/vegetacao.js`; prévia em `interface/vegetacao.js`, ação em `acoes/vegetacao.js`, pincéis em `interface/terreno.js` |
@@ -49,6 +52,7 @@ Terminal (cli.mjs) ─┘
 | Controle pronto por teclado | `ponte/runtime/controle.js` |
 | Modo 2D | `ponte/interface/vista2d.js` (fase pronta em `ponte/acoes/fases.js`) |
 | Importar FBX / Mixamo | `ponte/acoes/assets.js` e `ponte/acoes/efeitos.js` |
+| **Interface do jogo** (menus e HUD): disposição, aparência, cliques, teclado, pausa e objetos 3D clicáveis | `ponte/runtime/hud.js` (um desenhista só, em HTML/CSS isolado por shadow DOM: editor, jogo e publicação; foto, vídeo e testes usam o retrato dele em SVG. Os estilos do jogo ficam em `BASE`, não em `tema.css`); modelos prontos e ação em `ponte/acoes/hud.js`; painel e arraste em `ponte/interface/hud.js`. Ação de botão nova: `ACOES_DE_CLIQUE` e `executarAcao` no runtime, e o `enum` em `compartilhado/acoes.mjs` |
 | Painel do objeto selecionado | `ponte/interface/propriedades.js` |
 | Comportamento da física | `ponte/runtime/fisica.js` |
 | Animação de sprite | `ponte/runtime/sprites.js` |
@@ -79,6 +83,9 @@ Terminal (cli.mjs) ─┘
 | Dado | Onde |
 |---|---|
 | Física | `objeto.userData.fisica` = `{ tipo, forma, massa, atrito, quique }` |
+| Interface: tela | `THREE.Group` na raiz com `userData.ui` = `{ tipo: 'tela', inicio, pausa, menu, tecla, fonte, css }` |
+| Interface: item | filho da tela ou de um painel, com `userData.ui` = `{ tipo, ancora, x, y, largura, altura, texto, estilo, valor, maximo, acao, alvo, desativado }` + aparência (`APARENCIA` em `ponte/acoes/hud.js`: cores, tamanho, peso, alinhar, fonte, opacidade, cantos, borda, imagem, fatias, classe); medidas numa tela de 1280×720 (em pé, 720×1280) |
+| Objeto 3D clicável | `objeto.userData.clique` = `{ acao, alvo }` |
 | Textura aplicada | `objeto.userData.textura` = `{ cor|relevo|rugosidade: { arquivo, repetir } }` |
 | Sprite | `objeto.userData.sprite` = `{ colunas, linhas, fps, animacoes, atual }` |
 | Animação automática | `objeto.userData.animacao` = `{ parado, andando, correndo, pulando, tocar }` |
@@ -108,10 +115,10 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 | Arquivo | Mudança |
 |---|---|
 | `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker, tela de abertura enquanto a nossa interface se monta |
-| `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase e `passo()` para o teste automático (marcados com `[Meu Editor]`) |
+| `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase, `passo()` para o teste automático, pausa pelos menus (scripts esperam), camada da interface para fotos e testes, e `dispose` solta os sistemas (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
 | `editor/js/Animation.js` | a barra de animação só aparece quando o objeto selecionado tem animação |
-| `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema |
+| `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema; objetos da interface do jogo não ganham alças 3D |
 | `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
 
 ## Ações
@@ -137,7 +144,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `organizar_fase` | Renomeia, muda de pasta ou de posição, ou define a fase inicial | `ponte/acoes/fases.js` |
 | `remover_fase` | Tira uma fase do jogo; uma cópia fica nos backups | `ponte/acoes/fases.js` |
 | `ver_cena` | Resumo dos objetos da fase aberta (nome, tipo, posição, física, scripts) | `ponte/acoes/cena.js` |
-| `ver_tela` | Captura a cena vista pela câmera do editor | `ponte/acoes/cena.js` |
+| `ver_tela` | Captura a cena vista pela câmera do editor, com a interface que aparece no começo do jogo | `ponte/acoes/cena.js` |
 | `adicionar_objeto` | Adiciona forma, luz ou grupo | `ponte/acoes/cena.js` |
 | `alterar_objeto` | Altera só os campos informados; o restante fica como o usuário deixou | `ponte/acoes/cena.js` |
 | `duplicar_objeto` | Duplica um objeto com seus scripts | `ponte/acoes/cena.js` |
@@ -146,6 +153,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `ler_script` | Lê os scripts de um objeto, com a versão de cada um | `ponte/acoes/scripts.js` |
 | `salvar_script` | Cria ou substitui um script | `ponte/acoes/scripts.js` |
 | `remover_script` | Remove um script de um objeto | `ponte/acoes/scripts.js` |
+| `configurar_interface` | Menus e placar 2D da fase aberta | `ponte/acoes/hud.js` |
 | `testar_jogo` | Roda o jogo numa cópia segurando teclas (ArrowUp, KeyW, Space...) e informa posições antes e depois, erros e uma imagem | `ponte/acoes/jogo.js` |
 | `ler_console` | Últimas mensagens e erros do console do editor | `ponte/acoes/jogo.js` |
 | `listar_assets` | Lista os arquivos (assets) do projeto aberto | `servidor/ia.mjs` |

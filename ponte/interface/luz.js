@@ -128,6 +128,7 @@ function secaoDosEfeitos() {
 	const itens = [
 		elemento('div', 'me-subtitulo', 'Efeitos visuais'),
 		visor,
+		linha('Tom de cinema', deslizanteVisual('cinema', d.cinema, 1, 0.05)),
 		linha('Bloom (brilho)', deslizanteVisual('bloom', d.bloom, 2, 0.05)),
 		linha('Oclusão (cantos)', deslizanteVisual('oclusao', d.oclusao, 1, 0.05)),
 		linha('Desfoque do fundo', deslizanteVisual('desfoque', d.desfoque, 1, 0.05)),

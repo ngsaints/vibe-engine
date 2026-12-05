@@ -7,6 +7,7 @@ import { ESTADOS } from '../runtime/animacoes.js';
 import { aplicarTextura, USOS } from '../acoes/texturas.js';
 import { definirPrincipal } from '../acoes/camera.js';
 import { icone, nomeDe } from './tema.js';
+import { secaoDeClique } from './hud.js';
 import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
 import { EFEITOS } from '../runtime/movimento.js';
 import { TIPOS } from '../runtime/particulas.js';
@@ -199,8 +200,7 @@ function secaoAgua(objeto) {
 	return [
 		subtitulo('Água', 'agua'),
 		linha('Estilo', selecao(Object.keys(ESTILOS).map((e) => [e, nomeDe(e)]), d.estilo ?? 'lago', (estilo) => mudar({ estilo }))),
-		linha('Largura (m)', limitado('largura', 1, 300)),
-		linha('Comprimento (m)', limitado('profundidade', 1, 300)),
+		...(d.pintada ? [elemento('div', 'me-texto', 'Água pintada: mude o formato com o pincel no painel Terreno.')] : [linha('Largura (m)', limitado('largura', 1, 300)), linha('Comprimento (m)', limitado('profundidade', 1, 300))]),
 		linha('Nível (altura)', numero(Math.round(objeto.position.y * 100) / 100, (y) => estado.editor.execute(new SetPositionCommand(estado.editor, objeto, objeto.position.clone().setY(y))))),
 		linha('Cor no raso', cor('cor')),
 		linha('Cor no fundo', cor('corFunda')),
@@ -230,7 +230,7 @@ const ehRelevo = (o) => ['TerrenoGeometry', 'PlanetaGeometry'].includes(o.geomet
 function desenhar() {
 	const { editor } = estado;
 	const objeto = editor.selected;
-	const serve = objeto && objeto.parent === editor.scene && !objeto.isLight && !objeto.isCamera && !objeto.isScene;
+	const serve = objeto && objeto.parent === editor.scene && !objeto.isLight && !objeto.isCamera && !objeto.isScene && !objeto.userData.ui;
 	painel.hidden = !serve || estado.jogando;
 	if (painel.hidden) return;
 	const titulo = elemento('div', 'me-titulo me-com-icone');
@@ -263,6 +263,7 @@ function desenhar() {
 	}
 	if (objeto.userData.agua && !ehRelevo(objeto)) itens.push(...secaoAgua(objeto));
 	else if (!ehRelevo(objeto)) itens.push(...secaoMovimento(objeto), ...secaoParticulas(objeto));
+	if (!ehRelevo(objeto)) itens.push(...secaoDeClique(objeto, desenhar));
 	painel.replaceChildren(...itens);
 }
 

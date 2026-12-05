@@ -11,7 +11,7 @@ const ALTURA = 176;
 const MARGEM = 12;
 const TIPO_ARRASTE = 'application/x-meu-asset';
 let painel, grade, abas, aberto = false, assinatura = '', filtro = 'tudo';
-const ABAS = [['tudo', 'Tudo'], ['modelo', 'Modelos'], ['imagem', 'Texturas'], ['ceu', 'Céus'], ['som', 'Sons']];
+const ABAS = [['tudo', 'Tudo'], ['modelo', 'Modelos'], ['imagem', 'Texturas'], ['ceu', 'Céus'], ['fonte', 'Fontes'], ['som', 'Sons']];
 const miniaturas = new Map();
 let filaMiniaturas = Promise.resolve();
 let pintor;
@@ -43,10 +43,11 @@ function miniaturaDeModelo(arquivo, img) {
 
 function cartao({ nome, tipo }) {
 	const c = elemento('div', 'me-cartao');
-	c.draggable = tipo !== 'som';
-	c.title = tipo === 'som' ? `${nome} (sons ainda não vão para a cena)` : `${nome}\n${tipo === 'ceu' ? 'Dê dois cliques ou arraste para a cena: vira o céu da fase' : 'Arraste para a cena ou dê dois cliques'}`;
+	const parado = tipo === 'som' || tipo === 'fonte'; // não vão para a cena
+	c.draggable = !parado;
+	c.title = tipo === 'fonte' ? `${nome}\nFonte para menus e placar: escolha no painel Interface` : tipo === 'som' ? `${nome} (sons ainda não vão para a cena)` : `${nome}\n${tipo === 'ceu' ? 'Dê dois cliques ou arraste para a cena: vira o céu da fase' : 'Arraste para a cena ou dê dois cliques'}`;
 	const quadro = elemento('div', 'me-miniatura');
-	if (tipo === 'som' || tipo === 'ceu') quadro.append(icone(tipo === 'som' ? 'som' : 'luz', 'me-grande'));
+	if (parado || tipo === 'ceu') quadro.append(icone(tipo === 'fonte' ? 'texto' : tipo === 'som' ? 'som' : 'luz', 'me-grande'));
 	else {
 		const img = elemento('img');
 		img.draggable = false;
@@ -56,7 +57,7 @@ function cartao({ nome, tipo }) {
 	}
 	c.append(quadro, elemento('div', 'me-nome', nome.replace(/\.\w+$/, '')), elemento('div', 'me-formato', nome.split('.').pop()));
 	c.addEventListener('dragstart', (e) => { e.dataTransfer.setData(TIPO_ARRASTE, nome); e.dataTransfer.effectAllowed = 'copy'; });
-	if (tipo !== 'som') c.addEventListener('dblclick', () => colocar(nome, estado.editor.controls.center.clone().setY(0), true));
+	if (!parado) c.addEventListener('dblclick', () => colocar(nome, estado.editor.controls.center.clone().setY(0), true));
 	return c;
 }
 
@@ -171,7 +172,7 @@ export function montarNavegador() {
 	seletor.type = 'file';
 	seletor.hidden = true;
 	seletor.multiple = true;
-	seletor.accept = '.glb,.gltf,.fbx,.png,.jpg,.jpeg,.webp,.hdr,.exr,.mp3,.ogg,.wav';
+	seletor.accept = '.glb,.gltf,.fbx,.png,.jpg,.jpeg,.webp,.hdr,.exr,.ttf,.otf,.woff,.woff2,.mp3,.ogg,.wav';
 	seletor.addEventListener('change', () => { enviar([...seletor.files]); seletor.value = ''; });
 	const topo = elemento('div', 'me-conteudo-topo');
 	abas = elemento('div', 'me-abas');

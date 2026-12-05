@@ -17,6 +17,8 @@ import { alternarEfeitos } from './efeitos.js';
 import { alternarFases } from './fases.js';
 import { novoScript } from './scripts.js';
 import { alternarLuz } from './luz.js';
+import { alternarHud } from './hud.js';
+import { ehInterface } from '../runtime/hud.js';
 
 let aberto = null;
 
@@ -107,6 +109,7 @@ function menuDaCena(x, y, ponto) {
 		{ icone: 'luz', texto: 'Iluminação e clima', acao: abrirPainel('.me-painel-luz', alternarLuz) },
 		{ icone: 'terreno', texto: 'Terreno', acao: abrirPainel('.me-painel-terreno', alternarTerreno) },
 		{ icone: 'fogo', texto: 'Partículas', acao: () => setTimeout(alternarEfeitos) },
+		{ icone: 'interface', texto: 'Interface (menus e placar)', acao: abrirPainel('.me-painel-hud', alternarHud) },
 		'-',
 		{ icone: 'camera', texto: 'Câmera do jogo', acao: abrirPainel('.me-painel-camera', alternarCamera) },
 		{ icone: 'ajustes', texto: 'Fases e ajustes', acao: abrirPainel('.me-painel-fases', alternarFases) },
@@ -117,9 +120,9 @@ function menuDoObjeto(x, y, objeto) {
 	const { editor } = estado;
 	editor.select(objeto);
 	const raiz = objeto.parent === editor.scene;
-	const solido = raiz && !objeto.isLight && !objeto.isCamera;
+	const solido = raiz && !objeto.isLight && !objeto.isCamera && !ehInterface(objeto);
 	const itens = [
-		{ icone: 'olho', texto: 'Focar', atalho: 'F', acao: () => editor.focus(objeto) },
+		ehInterface(objeto) ? { icone: 'interface', texto: 'Editar a interface', acao: abrirPainel('.me-painel-hud', alternarHud) } : { icone: 'olho', texto: 'Focar', atalho: 'F', acao: () => editor.focus(objeto) },
 		{ icone: 'editar', texto: 'Renomear', acao: () => perguntarNome(x, y, objeto.name, (nome) => editor.execute(new SetValueCommand(editor, objeto, 'name', nome))) },
 		{ icone: 'duplicar', texto: 'Duplicar', atalho: 'Ctrl+D', acao: () => duplicar(objeto, { daIA: false }) },
 		{ icone: 'codigo', texto: 'Novo script', acao: () => novoScript(objeto) },

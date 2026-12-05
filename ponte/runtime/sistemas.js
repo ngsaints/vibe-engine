@@ -14,6 +14,7 @@ import { criarIluminacao } from './iluminacao.js';
 import { criarVisual } from './visual.js';
 import { criarAgua } from './agua.js';
 import { criarSistemaDeVegetacao } from './vegetacao.js';
+import { criarInterface } from './hud.js';
 
 // A ordem é a ordem de atualização: primeiro quem move, depois a física, por fim o que só aparece.
 const CRIADORES = [criarControle, criarMovimento, criarFisica, criarAnimacoes, criarSprites, criarSistemaDeVegetacao, criarAgua, criarParticulas, criarIluminacao, criarCamera, criarVisual];
@@ -27,8 +28,13 @@ export async function criarSistemas(cena, camera, renderer) {
 		const sistema = await criar(cena, camera, renderer);
 		if (sistema) sistemas.push(sistema);
 	}
+	const hud = await criarInterface(cena, camera, renderer); // menus e placar, por cima de tudo
+	sistemas.push(hud);
 	return {
 		atualizar(dt) { for (const s of sistemas) s.atualizar(dt); },
+		pausado: hud.pausado,
+		atualizarPausado: hud.atualizar, // com o jogo pausado, só a interface anda
+		interface: hud.camada, // para fotos e vídeos
 		desenhar: sistemas.find((s) => s.desenhar)?.desenhar, // quem assume o desenho (efeitos visuais)
 		parar() { for (const s of sistemas) s.parar?.(); },
 	};

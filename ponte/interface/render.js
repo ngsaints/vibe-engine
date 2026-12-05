@@ -4,6 +4,8 @@ import { APP } from '../../editor/js/libs/app.js';
 import { estado, avisar, elemento, botao } from '../comum.js';
 import { janela, mostrar, fechar, cabecalho, campo, escolha, entrada } from './projeto.js';
 import { alternarJogo } from './barra.js';
+import { juntar } from '../runtime/foto.js';
+import { assetsDaInterface, telasDa } from '../runtime/hud.js';
 
 const TAMANHOS = [['1920x1080', 'Full HD (1920 × 1080)'], ['1280x720', 'HD (1280 × 720)'], ['1080x1080', 'Quadrado (1080 × 1080)'], ['1080x1920', 'Vertical (1080 × 1920)']];
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -29,6 +31,7 @@ async function abrirJogo(tamanho, camera) {
 		projeto.camera = editor.viewportCamera.toJSON();
 		projeto.scene = { ...projeto.scene, object: { ...raiz, userData: { ...raiz.userData, camera: { tipo: 'vista' } } } };
 	}
+	await assetsDaInterface(editor.scene);
 	const jogador = new APP.Player();
 	await jogador.load(projeto);
 	jogador.setPixelRatio(1);
@@ -42,11 +45,13 @@ function descartar(jogador) {
 	jogador.dispose();
 }
 
-const opcoes = () => ({ tamanho: escolha(TAMANHOS), camera: escolha([['jogo', 'A câmera do jogo'], ['vista', 'A vista de agora no editor']]) });
+const opcoes = () => ({ tamanho: escolha(TAMANHOS), camera: escolha([['jogo', 'A câmera do jogo'], ['vista', 'A vista de agora no editor']]), interfaceDoJogo: escolha([['sim', 'Aparece'], ['nao', 'Fica de fora']]) });
+/** Só oferece a escolha quando a fase tem menus ou placar. */
+const campoDaInterface = (controle) => (telasDa(estado.editor.scene).length ? [campo('Interface do jogo', controle)] : []);
 
 function foto() {
-	const { tamanho, camera } = opcoes();
-	janela('camera', 'Foto do jogo', [campo('Tamanho', tamanho), campo('Câmera', camera), elemento('div', 'me-texto', 'Uma imagem PNG com tudo o que aparece ao Jogar.')], {
+	const { tamanho, camera, interfaceDoJogo } = opcoes();
+	janela('camera', 'Foto do jogo', [campo('Tamanho', tamanho), campo('Câmera', camera), ...campoDaInterface(interfaceDoJogo), elemento('div', 'me-texto', 'Uma imagem PNG com tudo o que aparece ao Jogar.')], {
 		confirmar: 'Fotografar',
 		async aoConfirmar() {
 			const jogador = await abrirJogo(tamanho.value, camera.value);
@@ -55,8 +60,9 @@ function foto() {
 				jogador.play(true); // os quadros avançam na mão
 				// um pouco de jogo antes da foto: imagens terminam de carregar e as partículas se espalham
 				for (let i = 1; i <= 45; i++) { jogador.passo(i * 33, 33); await espera(25); }
+				const porCima = interfaceDoJogo.value === 'sim' && (await jogador.interface()?.atualizar());
 				jogador.render(1.5);
-				imagem = jogador.canvas.toDataURL('image/png'); // na mesma tarefa do desenho
+				imagem = (porCima ? juntar(jogador.canvas, porCima) : jogador.canvas).toDataURL('image/png'); // na mesma tarefa do desenho
 			} finally {
 				descartar(jogador);
 			}
@@ -77,12 +83,12 @@ const formatoDeVideo = () => ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs
 function video() {
 	const formato = formatoDeVideo();
 	if (!formato) return avisar('Este navegador não grava vídeo.', true);
-	const { tamanho, camera } = opcoes();
+	const { tamanho, camera, interfaceDoJogo } = opcoes();
 	tamanho.value = '1280x720';
 	const segundos = entrada(10), quadros = escolha([['30', '30 por segundo'], ['60', '60 por segundo']]);
 	const palco = elemento('div', 'me-previa');
 	const aviso = elemento('div', 'me-texto', 'O jogo roda e é gravado em tempo real. Dá para controlar o personagem pelo teclado enquanto grava.');
-	janela('filme', 'Vídeo do jogo', [campo('Tamanho', tamanho), campo('Câmera', camera), campo('Duração (segundos)', segundos), campo('Quadros', quadros), aviso, palco], {
+	janela('filme', 'Vídeo do jogo', [campo('Tamanho', tamanho), campo('Câmera', camera), ...campoDaInterface(interfaceDoJogo), campo('Duração (segundos)', segundos), campo('Quadros', quadros), aviso, palco], {
 		confirmar: 'Gravar',
 		async aoConfirmar() {
 			const duracao = Number(String(segundos.value).replace(',', '.'));
@@ -91,17 +97,28 @@ function video() {
 			try {
 				palco.replaceChildren(jogador.dom);
 				document.activeElement?.blur(); // as teclas vão para o jogo
-				const gravador = new MediaRecorder(jogador.canvas.captureStream(Number(quadros.value)), { mimeType: formato, videoBitsPerSecond: 12_000_000 });
+				// Com a interface, o que se grava é a soma dos dois desenhos, copiada a cada quadro.
+				const camada = jogador.interface();
+				const comInterface = interfaceDoJogo.value === 'sim' && !!camada && telasDa(estado.editor.scene).length > 0;
+				if (!comInterface && camada) camada.elemento.style.visibility = 'hidden';
+				const gravado = comInterface ? juntar(jogador.canvas, await camada.atualizar()) : jogador.canvas;
+				const gravador = new MediaRecorder(gravado.captureStream(Number(quadros.value)), { mimeType: formato, videoBitsPerSecond: 12_000_000 });
 				const partes = [];
 				gravador.ondataavailable = (e) => e.data.size && partes.push(e.data);
 				const fim = new Promise((ok) => (gravador.onstop = ok));
 				jogador.play();
+				// Registrada depois do laço do jogo, a cópia roda no mesmo quadro, logo após o desenho.
+				let gravando = comInterface;
+				// O retrato da interface se refaz quando algo muda nela; entre um e outro, vale o anterior.
+				const copiar = () => { if (!gravando) return; camada.atualizar(); juntar(jogador.canvas, camada.canvas, gravado); requestAnimationFrame(copiar); };
+				requestAnimationFrame(copiar);
 				gravador.start(250);
 				const comeco = performance.now();
 				while (performance.now() - comeco < duracao * 1000 && palco.isConnected) {
 					aviso.textContent = `Gravando... ${Math.ceil(duracao - (performance.now() - comeco) / 1000)} s`;
 					await espera(200);
 				}
+				gravando = false;
 				gravador.stop();
 				await fim;
 				if (!palco.isConnected) return; // a janela foi fechada: gravação cancelada

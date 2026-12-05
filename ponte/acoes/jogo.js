@@ -2,13 +2,14 @@
 import { APP } from '../../editor/js/libs/app.js';
 import { estado, consoleBuffer, vetor, graus } from '../comum.js';
 import { fotografar } from '../runtime/foto.js';
+import { assetsDaInterface } from '../runtime/hud.js';
 
 export default {
 	// Roda o jogo numa cópia, segura as teclas pedidas e informa o que se moveu. A cena não é alterada.
-	async testar_jogo({ teclas = [], segundos = 1 }) {
+	async testar_jogo({ teclas = [], segundos = 1, clicar = [] }) {
 		const { editor } = estado;
 		if (estado.jogando) throw new Error('O jogo está rodando no editor. Pare antes de testar.');
-		const permitidas = /^(Arrow(Up|Down|Left|Right)|Key[A-Z]|Digit\d|Space|Shift(Left|Right))$/;
+		const permitidas = /^(Arrow(Up|Down|Left|Right)|Key[A-Z]|Digit\d|Space|Enter|Tab|Shift(Left|Right))$/;
 		for (const t of teclas) if (!permitidas.test(t)) throw new Error('Tecla não permitida no teste: ' + t);
 		const jogador = new APP.Player();
 		let cena, camera;
@@ -32,22 +33,35 @@ export default {
 			const antes = medir();
 			// Quadros simulados a 60 por segundo: o resultado não depende de a aba estar visível.
 			jogador.play(true);
-			teclas.forEach((t) => evento('keydown', t));
 			const passo = 1000 / 60;
-			const quadros = Math.round(Math.min(segundos, 20) * 60);
-			for (let i = 1; i <= quadros; i++) {
-				jogador.passo(i * passo, passo);
+			let corrido = 0;
+			const quadro = async (segurando = []) => {
+				jogador.passo(++corrido * passo, passo);
 				if (jogador.troca) {
 					await jogador.troca;
-					teclas.forEach((t) => evento('keydown', t)); // os scripts da fase nova também veem a tecla segurada
+					segurando.forEach((t) => evento('keydown', t)); // os scripts da fase nova também veem a tecla segurada
 				}
-				if (i % 120 === 0) await new Promise((ok) => setTimeout(ok));
+				if (corrido % 120 === 0) await new Promise((ok) => setTimeout(ok));
+			};
+			const naoClicou = [];
+			for (const nome of clicar) {
+				await quadro();
+				if (!window.jogo.clicar(nome)) naoClicou.push(nome);
+				await quadro();
 			}
+			teclas.forEach((t) => evento('keydown', t));
+			const quadros = Math.round(Math.min(segundos, 20) * 60);
+			for (let i = 1; i <= quadros; i++) await quadro(teclas);
 			const depois = medir();
-			const imagem = fotografar(() => jogador.render(0), jogador.canvas);
+			const interfaceNoFim = window.jogo?.interface?.();
+			await assetsDaInterface(cena);
+			await quadro();
+			const porCima = await jogador.interface()?.atualizar();
+			const imagem = fotografar(() => jogador.render(0), jogador.canvas, porCima);
 			teclas.forEach((t) => evento('keyup', t));
 			jogador.stop();
-			return { quadros, fase: window.jogo?.fase, antes, depois, console: consoleBuffer.slice(inicioConsole), imagem };
+			const comInterface = interfaceNoFim && (interfaceNoFim.abertas.length || interfaceNoFim.pausado || clicar.length);
+			return { quadros, fase: window.jogo?.fase, antes, depois, ...(comInterface ? { interface: interfaceNoFim } : {}), ...(naoClicou.length ? { naoClicou } : {}), console: consoleBuffer.slice(inicioConsole), imagem };
 		} finally {
 			estado.jogando = false;
 			jogador.dispose();

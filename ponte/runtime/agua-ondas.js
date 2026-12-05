@@ -4,8 +4,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-const N = 128; // pontos por lado de cada cascata
-const ESTAGIOS = Math.log2(N);
 export const LADOS = [67, 17.3, 4.7]; // metros cobertos por cascata
 const CORTES = [0, (2 * Math.PI * 6) / LADOS[1], (2 * Math.PI * 6) / LADOS[2], 1e9]; // cada uma fica com uma faixa de comprimentos
 const G = 9.81;
@@ -34,7 +32,7 @@ function energia(kx, kz, vento, rumo, alcance) {
 }
 
 /** Amplitudes iniciais das três cascatas, lado a lado numa textura só. */
-function espectroInicial(vento, rumo, alcance, semente) {
+function espectroInicial(N, vento, rumo, alcance, semente) {
 	const dados = new Float32Array(N * 3 * N * 4);
 	LADOS.forEach((lado, c) => {
 		const normal = sorteio(semente * 31 + c * 977 + 5);
@@ -66,7 +64,7 @@ function espectroInicial(vento, rumo, alcance, semente) {
 const VERTICE = `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 // Amplitudes no instante t, já com as derivadas. Cada par de campos reais divide um número complexo.
-const ESPECTRO = `
+const ESPECTRO = (N) => `
 precision highp float;
 uniform sampler2D inicial;
 uniform float tempo;
@@ -94,7 +92,7 @@ void main() {
 }`;
 
 // Um estágio da transformada (Stockham), na horizontal ou na vertical, nas três cascatas de uma vez.
-const BORBOLETA = `
+const BORBOLETA = (N) => `
 precision highp float;
 uniform sampler2D entradaA;
 uniform sampler2D entradaB;
@@ -117,7 +115,7 @@ void main() {
 }`;
 
 // Separa uma cascata em: deslocamento (xyz) + espuma acumulada, e inclinações.
-const MONTAGEM = `
+const MONTAGEM = (N) => `
 precision highp float;
 uniform sampler2D entradaA;
 uniform sampler2D entradaB;
@@ -139,18 +137,19 @@ void main() {
 	derivadas = vec4(b.x, b.y, dxx, dzz);
 }`;
 
-/** vento em m/s; rumo em radianos; alcance em metros; ponta = quanto as cristas afinam. */
-export function criarOndas({ vento = 7, rumo = 0.6, alcance = 8000, ponta = 0.95, semente = 7 } = {}) {
-	const inicial = espectroInicial(vento, rumo, alcance, semente);
-	const alvo = (largura, opcoes) => new THREE.WebGLRenderTarget(largura, N, { count: 2, depthBuffer: false, ...opcoes });
+/** pontos por lado (128 ou 256); vento em m/s; rumo em radianos; alcance em metros; ponta = quanto as cristas afinam. */
+export function criarOndas({ pontos: N = 128, vento = 7, rumo = 0.6, alcance = 8000, ponta = 0.95, semente = 7 } = {}) {
+	const ESTAGIOS = Math.log2(N);
+	const inicial = espectroInicial(N, vento, rumo, alcance, semente);
+	const alvo = (largura, opcoes) => new THREE.WebGLRenderTarget(largura, N, { count: 2, depthBuffer: false, ...opcoes }); // N linhas
 	const exato = { type: THREE.FloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter };
 	const mapa = { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8 };
 	let ida = alvo(N * 3, exato), volta = alvo(N * 3, exato);
 	const cascatas = LADOS.map(() => [alvo(N, mapa), alvo(N, mapa)]); // [atual, anterior]
 	const material = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTICE, fragmentShader, uniforms, blending: THREE.NoBlending, depthTest: false, depthWrite: false });
-	const espectro = material(ESPECTRO, { inicial: { value: inicial }, tempo: { value: 0 }, lados: { value: new THREE.Vector3(...LADOS) } });
-	const borboleta = material(BORBOLETA, { entradaA: { value: null }, entradaB: { value: null }, passo: { value: 1 }, deitado: { value: true } });
-	const montagem = material(MONTAGEM, { entradaA: { value: null }, entradaB: { value: null }, antes: { value: null }, cascata: { value: 0 }, ponta: { value: ponta }, some: { value: 0.98 }, limite: { value: 0.62 } });
+	const espectro = material(ESPECTRO(N), { inicial: { value: inicial }, tempo: { value: 0 }, lados: { value: new THREE.Vector3(...LADOS) } });
+	const borboleta = material(BORBOLETA(N), { entradaA: { value: null }, entradaB: { value: null }, passo: { value: 1 }, deitado: { value: true } });
+	const montagem = material(MONTAGEM(N), { entradaA: { value: null }, entradaB: { value: null }, antes: { value: null }, cascata: { value: 0 }, ponta: { value: ponta }, some: { value: 0.98 }, limite: { value: 0.62 } });
 	const quadro = new FullScreenQuad(espectro);
 	let feito = null;
 

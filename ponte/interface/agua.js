@@ -13,7 +13,8 @@ export function montarAgua() {
 				const dados = objeto.userData.agua;
 				if (!dados || !objeto.visible) return;
 				presentes.add(objeto.uuid);
-				const chave = JSON.stringify(dados) + (objeto.geometry ? objeto.geometry.uuid : '');
+				// o traço do pincel muda só a máscara (ou as pinceladas): a superfície é aproveitada
+				const chave = JSON.stringify({ ...dados, pintada: !!dados.pintada, pocas: undefined }) + (objeto.geometry ? objeto.geometry.uuid : '');
 				let viva = vivas.get(objeto.uuid);
 				if (viva?.chave !== chave) {
 					viva?.superficie.descartar();
@@ -22,6 +23,9 @@ export function montarAgua() {
 					editor.sceneHelpers.add(viva.superficie.malha);
 					vivas.set(objeto.uuid, viva);
 				}
+				const retrato = dados.pintada?.dados ?? JSON.stringify(dados.pocas ?? null);
+				if (viva.retrato !== undefined && viva.retrato !== retrato) viva.superficie.repintar?.(dados.pintada ?? dados.pocas);
+				viva.retrato = retrato;
 				objeto.updateWorldMatrix(true, false);
 				viva.superficie.malha.matrix.copy(objeto.matrixWorld);
 				viva.superficie.malha.matrixWorldNeedsUpdate = true;

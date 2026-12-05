@@ -454,7 +454,7 @@ function Viewport( editor ) {
 			selectionBox.visible = true;
 			transformControls.attach( selector.group );
 
-		} else if ( object !== null && object !== scene && object !== camera ) {
+		} else if ( object !== null && object !== scene && object !== camera && ! object.userData.ui ) { // [Meu Editor] itens da interface do jogo não têm alças 3D
 
 			box.setFromObject( object, true );
 

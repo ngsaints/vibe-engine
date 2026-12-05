@@ -80,7 +80,18 @@ export function achar(ref) {
 	throw new Error(`Objeto "${ref}" não encontrado.`);
 }
 
+/** Telas e itens da interface do jogo: o que importa são os dados, não a posição 3D. */
+function descreverInterface(objeto) {
+	const info = { id: objeto.uuid, nome: objeto.name, ...objeto.userData.ui };
+	if (!objeto.visible) info.visivel = false;
+	const scripts = estado.editor.scripts[objeto.uuid];
+	if (scripts?.length) info.scripts = scripts.map((s) => s.name);
+	if (objeto.children.length) info.itens = objeto.children.map(descreverInterface);
+	return info;
+}
+
 export function descrever(objeto, nivel = 0) {
+	if (objeto.userData.ui) return descreverInterface(objeto);
 	const info = { id: objeto.uuid, nome: objeto.name, tipo: objeto.type, posicao: vetor(objeto.position), rotacaoGraus: graus(objeto.rotation), escala: vetor(objeto.scale) };
 	if (!objeto.visible) info.visivel = false;
 	const scripts = estado.editor.scripts[objeto.uuid];
@@ -88,7 +99,7 @@ export function descrever(objeto, nivel = 0) {
 	if (objeto.animations?.length) info.animacoes = objeto.animations.map((a) => a.name);
 	if (objeto.userData.fisica) info.fisica = objeto.userData.fisica;
 	if (objeto.userData.sprite) info.sprite = objeto.userData.sprite;
-	for (const chave of ['textura', 'controle', 'animacao', 'movimento', 'particulas', 'agua']) if (objeto.userData[chave]) info[chave] = objeto.userData[chave];
+	for (const chave of ['textura', 'controle', 'animacao', 'movimento', 'particulas', 'agua', 'clique']) if (objeto.userData[chave]) info[chave] = objeto.userData[chave];
 	if (objeto.geometry?.type === 'TerrenoGeometry') { const { largura, profundidade } = objeto.geometry.dados; info.terreno = { largura, profundidade }; }
 	if (objeto.userData.vegetacao) info.vegetacao = true;
 	if (objeto.geometry?.type === 'PlanetaGeometry') info.planeta = { raio: objeto.geometry.dados.raio };

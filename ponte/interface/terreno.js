@@ -7,17 +7,20 @@ import { RELEVOS_DE_PLANETA, PINCEIS_DE_PLANETA, gerarPlaneta, pincelarPlaneta, 
 import { criar as criarFase, listar as listarFases } from '../acoes/fases.js';
 import { CAMADAS, miniaturaDaCamada, vestirTerreno } from '../runtime/camadas.js';
 import { icone, nomeDe } from './tema.js';
-import { criarAguaNaCena, mudarOceano } from '../acoes/agua.js';
+import { criarAguaNaCena, mudarOceano, abrirTracoDeAgua } from '../acoes/agua.js';
 import { ESTILOS } from '../runtime/agua.js';
 import { mudarVegetacao } from '../acoes/vegetacao.js';
 import { abrirMapa, fecharMapa, pincelarVegetacao, completarVegetacao } from '../runtime/vegetacao.js';
 
 const NOMES = { subir: 'Subir', descer: 'Descer', suavizar: 'Suavizar', aplanar: 'Aplanar', pintar: 'Pintar', furar: 'Furar', tapar: 'Tapar' };
 const PINCEIS_DE_PLANTA = { plantar: ['Grama', 'grama'], florir: ['Flores', 'flor'], arrancar: ['Arrancar', 'arrancar'] };
+const PINCEIS_DE_AGUA = { agua: ['Pintar água', 'agua'], secar: ['Secar', 'tapar'] };
 const tituloDoPincel = (f) => NOMES[f] ?? { plantar: 'Plantar grama em', florir: 'Plantar flores em', arrancar: 'Arrancar plantas de' }[f] ?? 'Subir';
 const ICONE_DA_FERRAMENTA = { subir: 'cima', descer: 'baixo', suavizar: 'suavizar', aplanar: 'aplanar', pintar: 'pintar', furar: 'furo', tapar: 'tapar' };
 const ICONE_DO_LADO = { norte: 'cima', sul: 'baixo', leste: 'direita', oeste: 'esquerda' };
-const pincel = { ferramenta: null, raio: 3, forca: 4, material: 'terra', ampliarMetros: 10, relevo: 'colinas', tamanho: 40, relevoDePlaneta: 'colinas', raioDePlaneta: 12 };
+const pincel = { ferramenta: null, raio: 3, forca: 4, material: 'terra', ampliarMetros: 10, relevo: 'colinas', tamanho: 40, relevoDePlaneta: 'colinas', raioDePlaneta: 12, fundura: 0.8 };
+const deAgua = () => pincel.ferramenta in PINCEIS_DE_AGUA;
+const emDuasDimensoes = () => estado.editor.scene.userData.modo === '2d';
 let painel, anel, disco, atualId = null;
 let imagens = [];
 const miniaturas = new Map();
@@ -176,12 +179,24 @@ function escolher(ferramenta) {
 
 const opcoesDeRelevo = (lista) => lista.map((r) => [r, nomeDe(r)]);
 
+/** Pincel de água: pinta lagos e rios onde o mouse passar, em qualquer tipo de fase. */
+function secaoDoPincelDeAgua(terreno) {
+	const grade = elemento('div', 'me-ferramentas');
+	for (const [id, [nome, desenho]] of Object.entries(PINCEIS_DE_AGUA)) grade.append(botao(nome, () => escolher(id), { classe: 'me-bloco' + (pincel.ferramenta === id ? ' me-destaque' : ''), icone: desenho }));
+	const itens = [elemento('div', 'me-subtitulo', 'Água com pincel'), grade];
+	if (!deAgua()) return itens;
+	itens.push(linha('Raio do pincel (m)', deslizante(pincel.raio, 0.5, 12, 0.25, (v) => (pincel.raio = v))));
+	if (pincel.ferramenta === 'agua' && !emDuasDimensoes()) itens.push(linha('Fundura (m)', deslizante(pincel.fundura, 0.2, 4, 0.1, (v) => (pincel.fundura = v))));
+	itens.push(elemento('div', 'me-texto', emDuasDimensoes() ? 'Arraste na vista para pintar a água de lado.' : terreno ? 'Arraste sobre o relevo: o leito é cavado e a água entra. Para rios, passe o pincel pelo caminho.' : 'Arraste sobre o chão. Sem terreno a água fica rasa, por cima; com um terreno o leito é cavado.'));
+	return itens;
+}
+
 /** Oceano em volta do planeta. */
 function secaoDoOceano(planeta) {
 	const d = planeta.userData.agua;
 	const mudar = (mudancas) => tentar(() => mudarOceano(planeta, mudancas, false));
 	const titulo = elemento('div', 'me-subtitulo', 'Oceano');
-	if (!d) return [titulo, botao('Adicionar oceano', () => mudar({}), { classe: 'me-largo', icone: 'agua' })];
+	if (!d || d.semMar) return [titulo, botao('Adicionar oceano', () => mudar({ comMar: true }), { classe: 'me-largo', icone: 'agua' })];
 	const ajuste = (chave, min, max, passo) => deslizante(d[chave], min, max, passo, (v) => { clearTimeout(secaoDoOceano.espera); secaoDoOceano.espera = setTimeout(() => mudar({ [chave]: v }), 300); });
 	return [titulo,
 		linha('Estilo', selecao(Object.keys(ESTILOS).map((e) => [e, nomeDe(e)]), d.estilo, (estilo) => mudar({ estilo }))),
@@ -239,8 +254,8 @@ function desenhar() {
 	const terreno = atual();
 	atualId = terreno?.uuid ?? null;
 	const redondo = ehPlaneta(terreno);
-	if (redondo && pincel.ferramenta && !PINCEIS_DE_PLANETA.includes(pincel.ferramenta)) pincel.ferramenta = 'subir';
-	if (redondo === false && !terreno) pincel.ferramenta = null;
+	if (redondo && pincel.ferramenta && !deAgua() && !PINCEIS_DE_PLANETA.includes(pincel.ferramenta)) pincel.ferramenta = 'subir';
+	if (!terreno && !deAgua()) pincel.ferramenta = null;
 	const cabecalho = elemento('div', 'me-cabecalho');
 	const titulo = elemento('div', 'me-titulo me-com-icone');
 	titulo.append(icone(redondo ? 'planeta' : 'terreno'), elemento('span', '', redondo ? 'Planeta' : 'Terreno'));
@@ -250,10 +265,11 @@ function desenhar() {
 		if (terrenos().length > 1) itens.push(linha('Editando', selecao(terrenos().map((t) => [t.uuid, t.name]), terreno.uuid, (v) => { atualId = v; desenhar(); })));
 		const ferramentas = elemento('div', 'me-ferramentas');
 		for (const [id, nome] of Object.entries(NOMES).filter(([id]) => !redondo || PINCEIS_DE_PLANETA.includes(id))) ferramentas.append(botao(nome, () => escolher(id), { classe: 'me-bloco' + (pincel.ferramenta === id ? ' me-destaque' : ''), icone: ICONE_DA_FERRAMENTA[id] }));
-		itens.push(ferramentas,
+		itens.push(ferramentas, ...secaoDoPincelDeAgua(terreno));
+		if (!deAgua()) itens.push(
 			linha('Raio do pincel (m)', deslizante(pincel.raio, 0.25, 20, 0.25, (v) => (pincel.raio = v))),
 			linha('Força', deslizante(pincel.forca, 0.5, 15, 0.5, (v) => (pincel.forca = v))));
-		itens.push(elemento('div', 'me-texto', pincel.ferramenta ? `Passe o mouse no ${redondo ? 'planeta' : 'terreno'} e segure o botão esquerdo. O círculo azul é o pincel.` : 'Escolha uma ferramenta ou uma camada para começar.'));
+		if (!deAgua()) itens.push(elemento('div', 'me-texto', pincel.ferramenta ? `Passe o mouse no ${redondo ? 'planeta' : 'terreno'} e segure o botão esquerdo. O círculo azul é o pincel.` : 'Escolha uma ferramenta ou uma camada para começar.'));
 		itens.push(...paleta(terreno));
 		if (!redondo) itens.push(...secaoDaVegetacao(terreno));
 	}
@@ -280,7 +296,7 @@ function desenhar() {
 		}), { icone: 'atualizar' }));
 		itens.push(elemento('div', 'me-subtitulo', 'Outro terreno'));
 	} else {
-		itens.push(elemento('div', 'me-texto', 'Esta fase ainda não tem terreno. Se houver um chão plano, você pode apagá-lo depois.'));
+		itens.push(...secaoDoPincelDeAgua(null), elemento('div', 'me-subtitulo', 'Terreno'), elemento('div', 'me-texto', 'Esta fase ainda não tem terreno. Se houver um chão plano, você pode apagá-lo depois.'));
 	}
 	itens.push(linha('Lado (metros)', deslizante(pincel.tamanho, 10, 120, 5, (v) => (pincel.tamanho = v))));
 	if (!terreno) itens.push(linha('Relevo', selecao(RELEVOS.map((r) => [r, nomeDe(r)]), pincel.relevo, (v) => (pincel.relevo = v))));
@@ -340,18 +356,52 @@ function montarPincel() {
 
 	const redesenhar = () => editor.signals.cameraChanged.dispatch(editor.camera);
 
+	/** Onde o pincel de água toca: no 2D, o plano de frente; no 3D, o relevo, o chão ou o nível zero. */
+	function toqueDeAgua() {
+		if (emDuasDimensoes()) {
+			const ponto = raio.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
+			return ponto && { terreno: null, ponto, normal: new THREE.Vector3(0, 0, 1) };
+		}
+		const achados = raio.intersectObjects(editor.scene.children, true).filter((a) => a.object.isMesh && a.object.visible && !a.object.userData.particula);
+		const achado = achados.find((a) => ehTerreno(a.object) || ehPlaneta(a.object)) ?? achados[0];
+		if (achado) {
+			const normal = ehPlaneta(achado.object) ? achado.point.clone().sub(achado.object.getWorldPosition(new THREE.Vector3())).normalize() : new THREE.Vector3(0, 1, 0);
+			return { terreno: achado.object, ponto: achado.point, normal };
+		}
+		const ponto = raio.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+		return ponto && { terreno: null, ponto, normal: new THREE.Vector3(0, 1, 0) };
+	}
+
 	function toque(e) {
-		const terreno = atual();
-		if (!terreno) return null;
 		const r = area.getBoundingClientRect();
 		mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
 		raio.setFromCamera(mouse, editor.viewportCamera);
+		if (deAgua()) return toqueDeAgua();
+		const terreno = atual();
+		if (!terreno) return null;
 		const achado = raio.intersectObject(terreno, false)[0];
 		return achado && { terreno, ponto: achado.point, local: terreno.worldToLocal(achado.point.clone()) };
 	}
 
 	function desenharAnel(t) {
 		const p = anel.geometry.attributes.position;
+		if (deAgua()) {
+			const lado = new THREE.Vector3(1, 0, 0).cross(t.normal);
+			if (lado.lengthSq() < 0.01) lado.set(0, 0, 1).cross(t.normal);
+			lado.normalize();
+			const outro = t.normal.clone().cross(lado);
+			const v = new THREE.Vector3(), miolo = disco.geometry.attributes.position;
+			for (let n = 0; n < 64; n++) {
+				v.copy(t.ponto).addScaledVector(t.normal, 0.2).addScaledVector(lado, Math.cos((n / 64) * Math.PI * 2) * pincel.raio).addScaledVector(outro, Math.sin((n / 64) * Math.PI * 2) * pincel.raio);
+				p.setXYZ(n, v.x, v.y, v.z);
+				miolo.setXYZ(n, v.x, v.y, v.z);
+			}
+			v.copy(t.ponto).addScaledVector(t.normal, 0.2);
+			miolo.setXYZ(64, v.x, v.y, v.z);
+			p.needsUpdate = miolo.needsUpdate = true;
+			anel.visible = disco.visible = true;
+			return;
+		}
 		const { dados } = t.terreno.geometry;
 		const redondo = ehPlaneta(t.terreno);
 		// No planeta o anel deita sobre a bola; no terreno, acompanha a altura de cada ponto.
@@ -385,6 +435,17 @@ function montarPincel() {
 
 	function aplicar() {
 		if (!traco) return;
+		if (traco.agua) {
+			const t = traco.toque, agora = performance.now();
+			// só quando o mouse andou o bastante (ou na primeira vez), no máximo umas oito vezes por segundo
+			if (t && agora - traco.antes > 120 && (!traco.ultimo || traco.ultimo.distanceTo(t.ponto) > pincel.raio * 0.3)) {
+				traco.antes = agora;
+				traco.ultimo = t.ponto.clone();
+				try { traco.agua.passar(t.ponto, t.terreno); } catch (e) { avisar(e.message, true); return terminar(); }
+				redesenhar();
+			}
+			return requestAnimationFrame(aplicar);
+		}
 		const agora = performance.now();
 		const dt = Math.min((agora - traco.antes) / 1000, 0.1);
 		traco.antes = agora;
@@ -412,6 +473,13 @@ function montarPincel() {
 
 	function terminar() {
 		if (!traco) return;
+		if (traco.agua) {
+			const { agua } = traco;
+			traco = null;
+			try { agua.fechar(false); } catch (e) { avisar(e.message, true); }
+			redesenhar();
+			return desenhar();
+		}
 		const { terreno, antesDoTraco, mudou } = traco;
 		const { grade, base, original } = traco;
 		traco = null;
@@ -437,6 +505,10 @@ function montarPincel() {
 		e.preventDefault();
 		e.stopPropagation();
 		e.target.setPointerCapture(e.pointerId);
+		if (deAgua()) {
+			traco = { agua: abrirTracoDeAgua({ raio: pincel.raio, fundura: pincel.fundura, apagar: pincel.ferramenta === 'secar' }), toque: t, antes: 0 };
+			return aplicar();
+		}
 		traco = { terreno: t.terreno, alvo: t.local, altura: ehPlaneta(t.terreno) ? t.local.length() - t.terreno.geometry.dados.raio : t.local.y, antes: performance.now() - 33, antesDoTraco: copiar(t.terreno.geometry.dados), mudou: false };
 		if (PINCEIS_DE_PLANTA[pincel.ferramenta]) {
 			const base = completarVegetacao(t.terreno.userData.vegetacao);
@@ -447,7 +519,8 @@ function montarPincel() {
 	area.addEventListener('pointermove', (e) => {
 		if (!ativo()) return;
 		const t = toque(e);
-		if (traco) traco.alvo = t?.local ?? null;
+		if (traco?.agua) traco.toque = t;
+		else if (traco) traco.alvo = t?.local ?? null;
 		if (t) desenharAnel(t);
 		else anel.visible = disco.visible = false;
 		redesenhar();

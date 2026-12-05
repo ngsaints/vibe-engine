@@ -10,8 +10,10 @@ import { SetScaleCommand } from '../../editor/js/commands/SetScaleCommand.js';
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { SetMaterialColorCommand } from '../../editor/js/commands/SetMaterialColorCommand.js';
 import { estado, comandosDaIA, achar, descrever, executar, mesclar, graus } from '../comum.js';
+import { AdicionarItem } from './hud.js';
 import { fotografar } from '../runtime/foto.js';
 import { criarAguaDe } from '../runtime/agua.js';
+import { desenhoInicial, telasDa } from '../runtime/hud.js';
 import { criarVegetacao } from '../runtime/vegetacao.js';
 import { luzesDaCena } from '../runtime/iluminacao.js';
 import { ehPlaneta, planetaDe, direcaoDe, emPeNoPlaneta } from '../runtime/planeta.js';
@@ -45,7 +47,15 @@ export function duplicar(objeto, { nome, posicao, daIA = true } = {}) {
 	copia.userData = structuredClone(objeto.userData);
 	copia.name = nome ?? `${objeto.name}_copia`;
 	copia.position.copy(mesclar(objeto.position.clone().add(new THREE.Vector3(1, 0, 0)), posicao));
-	const comandos = [new AddObjectCommand(editor, copia)];
+	const ui = copia.userData.ui;
+	if (ui) {
+		// Na interface, a cópia entra ao lado do original, dentro da mesma tela ou painel.
+		copia.position.copy(objeto.position);
+		if (ui.tipo !== 'tela') copia.userData.ui = { ...ui, x: (ui.x ?? 0) + 24, y: (ui.y ?? 0) + 24 };
+		let n = 0;
+		copia.traverse((o) => { if (o !== copia) o.name = `${o.name}_copia${n++ || ''}`; });
+	}
+	const comandos = [ui && objeto.parent !== editor.scene ? new AdicionarItem(editor, copia, objeto.parent) : new AddObjectCommand(editor, copia)];
 	for (const script of editor.scripts[objeto.uuid] ?? []) comandos.push(new AddScriptCommand(editor, copia, { ...script }));
 	executar(comandos, `duplicar ${objeto.name}`, daIA);
 	editor.select(copia);
@@ -55,12 +65,18 @@ export function duplicar(objeto, { nome, posicao, daIA = true } = {}) {
 /** Uma linha por objeto: o bastante para escolher em qual mexer, gastando poucos tokens. */
 function resumir(o, precisaDeId) {
 	const d = o.userData;
+	if (d.ui) {
+		let itens = -1;
+		o.traverse(() => itens++);
+		return { nome: o.name, tipo: 'interface', itens, ...(precisaDeId ? { id: o.uuid } : {}) };
+	}
 	const tipo = o.geometry?.type === 'TerrenoGeometry' ? 'terreno' : o.geometry?.type === 'PlanetaGeometry' ? 'planeta' : d.agua ? 'agua' : d.particulas ? 'particulas ' + d.particulas.tipo : o.isLight ? 'luz' : o.isSprite ? 'sprite' : o.isMesh ? 'malha' : o.children.length ? 'modelo' : 'grupo';
 	const r = { nome: o.name, tipo, pos: o.position.toArray().map((v) => Math.round(v * 100) / 100) };
 	if (precisaDeId) r.id = o.uuid;
 	if (!o.visible) r.visivel = false;
 	if (d.fisica) r.fisica = d.fisica.tipo;
 	if (d.vegetacao) r.vegetacao = true;
+	if (d.clique) r.clique = d.clique.acao;
 	const scripts = estado.editor.scripts[o.uuid];
 	if (scripts?.length) r.scripts = scripts.map((s) => s.name);
 	return r;
@@ -80,8 +96,11 @@ export default {
 		};
 	},
 
-	ver_tela({ largura = 960, altura = 600 }) {
+	async ver_tela({ largura = 960, altura = 600, tela }) {
 		const { editor } = estado;
+		const pedida = tela ? telasDa(editor.scene).find((t) => t.name === tela || t.uuid === tela) : undefined;
+		if (tela && !pedida) throw new Error(`Não há tela de interface "${tela}".`);
+		const porCima = await desenhoInicial(editor.scene, largura, altura, pedida);
 		const renderer = new THREE.WebGLRenderer({ antialias: true });
 		try {
 			renderer.setSize(largura, altura);
@@ -121,7 +140,7 @@ export default {
 			}
 			for (const s of superficies) soDaFoto.add(s.malha);
 			const tirar = () => { renderer.render(cena, camera); if (superficies.length || plantas.length) { renderer.autoClear = false; renderer.render(soDaFoto, camera); renderer.autoClear = true; } };
-			try { return { imagem: fotografar(tirar, renderer.domElement) }; } finally { cena.background = fundo; superficies.forEach((s) => s.descartar()); plantas.forEach((v) => v.descartar()); }
+			try { return { imagem: fotografar(tirar, renderer.domElement, porCima) }; } finally { cena.background = fundo; superficies.forEach((s) => s.descartar()); plantas.forEach((v) => v.descartar()); }
 		} finally {
 			renderer.dispose();
 			renderer.forceContextLoss();

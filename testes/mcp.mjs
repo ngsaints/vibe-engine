@@ -81,6 +81,46 @@ try {
 	conferir('ver a tela', !tela.erro && tela.imagem);
 	const desfeito = await usar('desfazer');
 	conferir('desfazer a última mudança da IA', !desfeito.erro);
+	// Interface do jogo: menu, pausa e placar sem escrever script, e um objeto 3D clicável.
+	await usar('criar_fase', { nome: 'Menus', base: 'basica' });
+	const telas = await usar('executar_lote', { passos: [
+		{ acao: 'configurar_interface', args: { modelo: 'placar' } },
+		{ acao: 'configurar_interface', args: { modelo: 'pausa' } },
+		{ acao: 'configurar_interface', args: { modelo: 'menu_principal' } },
+		{ acao: 'configurar_interface', args: { tela: 'placar', itens: [{ nome: 'moedas', tipo: 'texto', ancora: 'cima', y: 20, texto: 'Moedas: {moedas:7}' }] } },
+		{ acao: 'adicionar_objeto', args: { tipo: 'cubo', nome: 'porta', posicao: { x: 0, y: 1, z: 0 } } },
+		{ acao: 'configurar_interface', args: { objeto: 'porta', acao: 'fase', alvo: 'Teste' } },
+	] });
+	conferir('criar menu, pausa e placar', !telas.erro && telas.valor.feitos === 6, telas.erro ? telas.texto.slice(0, 300) : `${telas.texto.length} letras de resposta`);
+	const erradoNaTela = await usar('configurar_interface', { tela: 'placar', itens: [{ nome: 'moedas', cordefundo: 'red' }] });
+	conferir('item com campo errado diz o que é aceito', erradoNaTela.erro && erradoNaTela.texto.includes('Aceitos'));
+	const noMenu = await usar('testar_jogo', { segundos: 1 });
+	conferir('o menu principal começa aberto e pausa', !noMenu.erro && noMenu.valor.interface?.pausado && noMenu.valor.interface.abertas.includes('menu_principal'), noMenu.erro ? noMenu.texto.slice(0, 200) : JSON.stringify(noMenu.valor.interface?.abertas));
+	const jogando = await usar('testar_jogo', { clicar: ['botao_jogar'], segundos: 1 });
+	conferir('o botão Jogar fecha o menu', !jogando.erro && !jogando.valor.interface.pausado && !jogando.valor.interface.abertas.includes('menu_principal'));
+	conferir('texto ligado aos dados', jogando.valor.interface?.textos.some((t) => t.includes('Moedas: 7')));
+	const pausado = await usar('testar_jogo', { clicar: ['botao_jogar', 'botao_pausar'], segundos: 1 });
+	conferir('o botão Pausar abre a pausa', !pausado.erro && pausado.valor.interface.pausado && pausado.valor.interface.abertas.at(-1) === 'pausa');
+	const voltou = await usar('testar_jogo', { clicar: ['botao_jogar', 'botao_pausar', 'botao_reiniciar'], segundos: 1 });
+	conferir('reiniciar não repete o menu principal', !voltou.erro && !voltou.valor.interface?.pausado && !voltou.valor.interface?.abertas.includes('menu_principal'), voltou.erro ? voltou.texto.slice(0, 200) : JSON.stringify(voltou.valor.interface?.abertas));
+	const pelaPorta = await usar('testar_jogo', { clicar: ['botao_jogar', 'porta'], segundos: 1 });
+	conferir('objeto 3D clicável troca de fase', !pelaPorta.erro && !pelaPorta.valor.naoClicou && pelaPorta.valor.fase !== undefined && pelaPorta.valor.fase !== jogando.valor.fase, pelaPorta.erro ? pelaPorta.texto.slice(0, 200) : `fase ${pelaPorta.valor.fase}`);
+	await usar('salvar_script', { objeto: 'placar', nome: 'contar', codigo: `function init() { jogo.aoClicar( 'botao_pausar', () => jogo.dados.moedas = 99 ); }
+function update() { jogo.dados.pontos = ( jogo.dados.pontos || 0 ) + 1; }` });
+	const pontosDe = (r) => Number(r.valor.interface?.textos.find((t) => t.startsWith('pontos:'))?.split(' ').at(-1));
+	const parado = await usar('testar_jogo', { segundos: 1 });
+	const andando = await usar('testar_jogo', { clicar: ['botao_jogar'], segundos: 1 });
+	conferir('menu aberto segura os scripts', pontosDe(parado) <= 1 && pontosDe(andando) > 30, `${pontosDe(parado)} contra ${pontosDe(andando)}`);
+	const comScript = await usar('testar_jogo', { clicar: ['botao_jogar', 'botao_pausar'], segundos: 1 });
+	conferir('jogo.aoClicar chama o script do botão', comScript.valor.interface?.textos.some((t) => t === 'moedas: Moedas: 99'));
+	const aparencia = await usar('configurar_interface', { tela: 'menu_principal', ajustes: { css: '#titulo { letter-spacing: 6px; }', fonte: 'serifada' }, itens: [{ nome: 'botao_jogar', cantos: 28, borda: 3, corBorda: '#ffd27a', corSobre: '#333333' }, { nome: 'botao_sair', desativado: true }] });
+	const detalhe = await usar('ver_cena', { objeto: 'menu_principal' });
+	conferir('aparência e CSS próprios', !aparencia.erro && detalhe.valor.css?.includes('#titulo') && detalhe.valor.itens?.some((i) => i.cantos === 28), aparencia.erro ? aparencia.texto.slice(0, 200) : '');
+	const travado = await usar('testar_jogo', { clicar: ['botao_sair'], segundos: 1 });
+	conferir('botão desativado não clica', travado.valor.naoClicou?.[0] === 'botao_sair');
+	const comMenu = await usar('ver_tela', { largura: 640, altura: 360 });
+	conferir('ver a tela com a interface', !comMenu.erro && comMenu.imagem);
+	const tirada = await usar('desfazer');
 	const publicado = await usar('publicar', { plataforma: 'web' });
 	conferir('publicar para a Web', !publicado.erro && publicado.valor.kb > 0, publicado.erro ? publicado.texto.slice(0, 200) : `${publicado.valor.kb} KB`);
 } catch (e) {

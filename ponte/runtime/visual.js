@@ -1,5 +1,5 @@
 // Efeitos visuais por fase (pós-processamento): bloom, oclusão de ambiente e profundidade de campo.
-// Dados em cena.userData.visual = { bloom 0..2, oclusao 0..1, desfoque 0..1, foco em metros (0 = no personagem) }
+// Dados em cena.userData.visual = { bloom 0..2, oclusao 0..1, desfoque 0..1, cinema 0..1, foco em metros (0 = no personagem) }
 // Fase sem efeitos continua sendo desenhada direto, sem custo nenhum.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -10,9 +10,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { personagemPrincipal } from './camera.js';
 
-export const VISUAL_PADRAO = { bloom: 0, oclusao: 0, desfoque: 0, foco: 0 };
+export const VISUAL_PADRAO = { bloom: 0, oclusao: 0, desfoque: 0, cinema: 0, foco: 0 };
 export const completarVisual = (dados) => ({ ...VISUAL_PADRAO, ...dados });
-export const temVisual = (dados) => !!dados && (dados.bloom > 0 || dados.oclusao > 0 || dados.desfoque > 0);
+export const temVisual = (dados) => !!dados && (dados.bloom > 0 || dados.oclusao > 0 || dados.desfoque > 0 || dados.cinema > 0);
 
 const SEM_DISTANCIA = 1000; // o que não tem nada atrás (céu) conta como muito longe
 
@@ -55,6 +55,27 @@ const DESFOQUE = {
 		}`,
 };
 
+// Acabamento de filme, já nas cores da tela: contraste em S, sombras frias, luzes quentes e cantos escurecidos.
+const ACABAMENTO = {
+	uniforms: { tDiffuse: { value: null }, forca: { value: 0 } },
+	vertexShader: DESFOQUE.vertexShader,
+	fragmentShader: `
+		uniform sampler2D tDiffuse;
+		uniform float forca;
+		varying vec2 vUv;
+		void main() {
+			vec3 c = texture2D(tDiffuse, vUv).rgb;
+			float l = dot(c, vec3(0.299, 0.587, 0.114));
+			vec3 f = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
+			f = mix(vec3(dot(f, vec3(0.299, 0.587, 0.114))), f, 1.1);
+			f += mix(vec3(-0.012, 0.0, 0.022), vec3(0.022, 0.006, -0.018), smoothstep(0.15, 0.75, l));
+			vec2 q = vUv - 0.5;
+			f *= 1.0 - smoothstep(0.18, 0.62, dot(q, q)) * 0.45;
+			f += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+			gl_FragColor = vec4(mix(c, f, forca), 1.0);
+		}`,
+};
+
 /** Distância em que a imagem fica nítida: a escolhida ou, no automático, a do personagem principal. */
 function distanciaDoFoco(cena, camera, dados) {
 	if (dados.foco > 0) return dados.foco;
@@ -83,12 +104,12 @@ export function criarDesenhista(renderer) {
 	function montar(cena, camera, dados) {
 		const { x: largura, y: altura } = renderer.getDrawingBufferSize(tamanho);
 		const perspectiva = !!camera.isPerspectiveCamera; // oclusão e desfoque não fazem sentido na vista 2D
-		const quais = [dados.bloom > 0, perspectiva && dados.oclusao > 0, perspectiva && dados.desfoque > 0];
+		const quais = [dados.bloom > 0, perspectiva && dados.oclusao > 0, perspectiva && dados.desfoque > 0, dados.cinema > 0];
 		const nova = [...quais, largura, altura].join();
 		if (nova === chave) return;
 		descartar();
 		chave = nova;
-		const [comBloom, comOclusao, comDesfoque] = quais;
+		const [comBloom, comOclusao, comDesfoque, comCinema] = quais;
 		composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(largura, altura, { type: THREE.HalfFloatType, samples: 4 }));
 		etapas = { base: new RenderPass(cena, camera) };
 		composer.addPass(etapas.base);
@@ -111,6 +132,10 @@ export function criarDesenhista(renderer) {
 			composer.addPass(etapas.bloom);
 		}
 		composer.addPass(new OutputPass()); // tom e cor da tela, como no desenho direto
+		if (comCinema) {
+			etapas.cinema = new ShaderPass(ACABAMENTO);
+			composer.addPass(etapas.cinema);
+		}
 	}
 
 	/** Desenha a distância de cada ponto; partículas e linhas ficam de fora. */
@@ -150,8 +175,23 @@ export function criarDesenhista(renderer) {
 				etapas.desfoque.uniforms.foco.value = distanciaDoFoco(cena, camera, dados);
 				etapas.desfoque.uniforms.raio.value = dados.desfoque * 0.018 * tamanho.y;
 			}
-			if (etapas.bloom) etapas.bloom.strength = dados.bloom * 0.55;
-			composer.render();
+			if (etapas.bloom) {
+				etapas.bloom.strength = dados.bloom * 0.55;
+				// com o tom de cinema, só o sol e os reflexos dele brilham em volta; o céu claro não vira um clarão
+				etapas.bloom.threshold = dados.cinema > 0 ? 1.7 : 0.62;
+			}
+			if (!etapas.cinema) return composer.render();
+			// curva de filme (ACES): o brilho do sol na água deixa de estourar em branco chapado
+			etapas.cinema.uniforms.forca.value = dados.cinema;
+			const { toneMapping, toneMappingExposure } = renderer;
+			renderer.toneMapping = THREE.ACESFilmicToneMapping;
+			renderer.toneMappingExposure = toneMappingExposure * 0.92;
+			try {
+				composer.render();
+			} finally {
+				renderer.toneMapping = toneMapping;
+				renderer.toneMappingExposure = toneMappingExposure;
+			}
 		},
 		descartar,
 	};
