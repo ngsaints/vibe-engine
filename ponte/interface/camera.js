@@ -40,14 +40,11 @@ function deslizante(chave, valor, min, max) {
 	return caixa;
 }
 
-/** Desenha no visor a cena vista pela câmera do jogo, com os valores atuais. */
-function atualizarVisor() {
-	if (painel.hidden) return;
-	visor.hidden = estado.jogando; // com o jogo rodando, o ajuste aparece direto nele
-	if (estado.jogando || document.hidden) return;
+/** Desenha a cena como a câmera do jogo vai ver: monta a câmera e chama "desenhar" com ela. */
+export function verPelaCameraDoJogo(largura, altura, desenhar, ajustes = {}) {
 	const { editor } = estado;
 	const cena = editor.scene;
-	const d = { tipo: 'vista', ...cena.userData.camera, ...previa };
+	const d = { tipo: 'vista', ...cena.userData.camera, ...ajustes };
 	let camera = editor.viewportCamera.clone();
 	const alvo = TIPOS_DE_CAMERA[d.tipo].distancia !== undefined ? alvoDaCamera(cena, d) : null;
 	const escondidos = [];
@@ -60,17 +57,24 @@ function atualizarVisor() {
 		camera.lookAt(foco);
 		if (d.tipo === 'primeira') alvo.traverse((o) => { if (o.isMesh && o.visible) { o.visible = false; escondidos.push(o); } });
 	}
-	const largura = visor.clientWidth || 276, altura = Math.round(largura * 0.6);
 	if (camera.isPerspectiveCamera) camera.aspect = largura / altura;
 	else { const meia = (camera.top - camera.bottom) / 2; camera.left = -meia * (largura / altura); camera.right = meia * (largura / altura); }
 	camera.updateProjectionMatrix();
-	pintor.setSize(largura, altura);
 	const fundo = cena.background;
 	if (fundo === null) cena.background = new THREE.Color('#9aa3b5');
-	try { pintor.render(cena, camera); } finally {
+	try { desenhar(cena, camera); } finally {
 		cena.background = fundo;
 		escondidos.forEach((o) => (o.visible = true));
 	}
+}
+
+function atualizarVisor() {
+	if (painel.hidden) return;
+	visor.hidden = estado.jogando; // com o jogo rodando, o ajuste aparece direto nele
+	if (estado.jogando || document.hidden) return;
+	const largura = visor.clientWidth || 276, altura = Math.round(largura * 0.6);
+	pintor.setSize(largura, altura);
+	verPelaCameraDoJogo(largura, altura, (cena, camera) => pintor.render(cena, camera), previa);
 }
 
 function desenhar() {

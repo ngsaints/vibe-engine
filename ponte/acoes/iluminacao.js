@@ -4,19 +4,29 @@ import { AddObjectCommand } from '../../editor/js/commands/AddObjectCommand.js';
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, executar, avisar } from '../comum.js';
 import { CLIMAS, completar, aplicarIluminacao, luzesDaCena, carregarCeu, ceuCarregado } from '../runtime/iluminacao.js';
+import { VISUAL_PADRAO, completarVisual, temVisual } from '../runtime/visual.js';
 
 export function mudarIluminacao(mudancas, daIA = true) {
 	const { editor } = estado;
 	const userData = { ...editor.scene.userData };
 	const comandos = [];
 	let dados;
+	const informadas = Object.entries(mudancas).filter(([, v]) => v !== undefined);
+	const doVisual = Object.fromEntries(informadas.filter(([k]) => k in VISUAL_PADRAO));
+	const daLuz = Object.fromEntries(informadas.filter(([k]) => !(k in VISUAL_PADRAO)));
+	const soVisual = Object.keys(doVisual).length > 0 && Object.keys(daLuz).length === 0;
+	if (Object.keys(doVisual).length) {
+		const visual = completarVisual({ ...userData.visual, ...doVisual });
+		if (temVisual(visual)) userData.visual = visual;
+		else delete userData.visual;
+	}
 	if (mudancas.clima === 'nenhuma') delete userData.iluminacao;
-	else {
+	else if (!soVisual) {
 		const atual = userData.iluminacao ?? {};
 		const trocou = mudancas.clima && mudancas.clima !== atual.clima;
 		// Ao trocar de clima, céu, sol e neblina voltam ao padrão dele; as sombras continuam como estavam.
 		const base = trocou ? { clima: mudancas.clima, ...(atual.sombras !== undefined ? { sombras: atual.sombras } : {}) } : atual;
-		const pedido = Object.fromEntries(Object.entries(mudancas).filter(([, v]) => v !== undefined));
+		const pedido = daLuz;
 		const ceuNovo = pedido.ceu && pedido.ceu !== base.ceu;
 		// A neblina tem a cor do clima e taparia um céu próprio: ele entra sem ela.
 		dados = completar({ ...base, ...(ceuNovo ? { neblina: 0, giroCeu: 0 } : {}), ...pedido });
@@ -31,7 +41,7 @@ export function mudarIluminacao(mudancas, daIA = true) {
 	if (dados?.sombras) editor.config.setKey('project/renderer/shadows', true);
 	executar(comandos, 'iluminação', daIA);
 	sincronizarLuz();
-	return dados ?? { clima: 'nenhuma' };
+	return { ...(dados ?? userData.iluminacao ?? { clima: 'nenhuma' }), ...userData.visual };
 }
 
 /** Usa (ou, com texto vazio, tira) um céu próprio, só depois de confirmar que o arquivo abre. */

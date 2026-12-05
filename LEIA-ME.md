@@ -105,6 +105,14 @@ Botão **Luz**: escolha **Amanhecer, Dia, Entardecer, Noite, Nublado** ou **Espa
 
 **Céu próprio:** em Luz > Céu, use **Importar céu** com uma imagem 360°: HDRI (**.hdr** ou **.exr**, o padrão da Unity e da Unreal) ou panorama PNG/JPG na proporção 2:1. Ele aparece no fundo, ilumina e reflete nos objetos; **Giro do céu** vira o panorama. No Conteúdo, os HDRIs ficam na aba **Céus** (dois cliques aplicam). Sites como o Poly Haven oferecem HDRIs gratuitos (CC0). A direção do sol não é lida da imagem: ajuste no controle para a sombra combinar.
 
+**Efeitos visuais** (no mesmo painel, valem por fase):
+
+- **Bloom**: brilho que vaza em volta de luzes e materiais que brilham.
+- **Oclusão de ambiente**: escurece de leve cantos e pontos de contato, e dá peso aos objetos.
+- **Desfoque do fundo** (profundidade de campo): como uma lente de câmera. Com **Foco** em 0, o nítido acompanha o personagem principal.
+
+O visor **Ao vivo** do painel mostra o resultado; no editor eles só aparecem ao **Jogar** e no jogo publicado. Efeitos pedem mais da placa de vídeo: em máquina fraca, deixe em 0. Precisam do renderizador WebGL (o padrão) e, na vista 2D, só o bloom vale.
+
 ## Scripts
 
 Botão **Scripts** no topo: lista os scripts da fase por objeto. **Novo script** parte de um modelo pronto (girar, item coletável, porta para a próxima fase, inimigo que persegue, ação por tecla ou em branco). Clique abre o código.

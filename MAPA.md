@@ -29,6 +29,7 @@ Terminal (cli.mjs) ─┘
 | Terreno: pincel e painel | `ponte/interface/terreno.js` |
 | **Planeta** (bola em que se anda em volta): geometria, relevo, pincel e "para cima" | `ponte/runtime/planeta.js`; fase pronta em `ponte/modelos-de-fase.js`; gravidade em `runtime/fisica.js`, andar em `runtime/controle.js`, câmera em `runtime/camera.js` |
 | Iluminação (climas, céu próprio HDRI, sombras, neblina) | `ponte/runtime/iluminacao.js`; painel em `interface/luz.js`, ação em `acoes/iluminacao.js` |
+| Efeitos visuais (bloom, oclusão de ambiente, profundidade de campo) | `ponte/runtime/visual.js`; controles e visor em `interface/luz.js` |
 | Painel de scripts | `ponte/interface/scripts.js`; modelos prontos em `ponte/runtime/modelos-script.js` |
 | Menus do botão direito | `ponte/interface/menu.js` |
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
@@ -77,6 +78,7 @@ Terminal (cli.mjs) ─┘
 | Câmera do jogo | `cena.userData.camera` = `{ tipo, alvo, distancia, altura, suavidade, vista }` |
 | Personagem principal | `cena.userData.principal` (uuid) |
 | Iluminação | `cena.userData.iluminacao` = `{ clima, direcao, altura, forca, neblina, sombras, ceu, giroCeu }` (os céus não são gravados em `cena.json`) |
+| Efeitos visuais | `cena.userData.visual` = `{ bloom, oclusao, desfoque, foco }` (sem a chave, a fase é desenhada direto) |
 | Planeta | geometria `PlanetaGeometry` = `{ raio, nivel, alturas, pintura }`; se há um na cena, a gravidade é para o centro dele |
 | Projeto | pasta `projetos/<pasta>/` com `<pasta>.vibeproj` = `{ formato, versao, nome, inicial, atual, fases }`, mais `fases/`, `assets/`, `backups/` |
 | Projeto aberto e chave da IA | `editor.json` na raiz |
@@ -93,7 +95,7 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 | Arquivo | Mudança |
 |---|---|
 | `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker |
-| `editor/js/libs/app.js` | ganchos de sistemas do jogo, troca de fase e `passo()` para o teste automático (marcados com `[Meu Editor]`) |
+| `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase e `passo()` para o teste automático (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
 | `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
 
@@ -136,7 +138,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `configurar_sprite` | Altera quadros, velocidade e animações de um sprite | `ponte/acoes/sprites.js` |
 | `configurar_fisica` | Define a física de um objeto da raiz da cena: fixo (chão, parede), dinamico (cai e é empurrado), personagem (movido por script, com colisão e gravidade) ou nenhuma | `ponte/acoes/fisica.js` |
 | `configurar_camera` | Câmera do jogo na fase aberta: vista (usa a do editor), fixa (salva a vista atual) ou seguindo um objeto em terceira, primeira, cima ou lateral | `ponte/acoes/camera.js` |
-| `configurar_iluminacao` | Clima da fase aberta num passo: céu, sol, sombras e neblina | `ponte/acoes/iluminacao.js` |
+| `configurar_iluminacao` | Visual da fase aberta: clima (céu, sol, sombras, neblina) e efeitos (bloom, oclusão de ambiente, profundidade de campo) | `ponte/acoes/iluminacao.js` |
 | `criar_terreno` | Cria terreno com relevo pronto e colisão | `ponte/acoes/terreno.js` |
 | `esculpir_terreno` | Aplica várias pinceladas de uma vez (um único desfazer) | `ponte/acoes/terreno.js` |
 | `configurar_terreno` | Texturas do terreno por camada (grama, terra, pedra, areia, neve): troca a imagem de uma camada, o tamanho da repetição em metros ou volta para cores lisas | `ponte/acoes/terreno.js` |

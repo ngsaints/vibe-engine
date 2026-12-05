@@ -139,7 +139,7 @@ export function projetoDeExemplo(projeto) {
 	sol.name = 'sol';
 	cena.add(ceu, sol);
 
-	cena.userData = { principal: heroi.uuid, camera: { tipo: 'terceira', distancia: 7, altura: 3 }, iluminacao: completar({ clima: 'entardecer', direcao: -52, altura: 17, neblina: 0.34 }) };
+	cena.userData = { principal: heroi.uuid, camera: { tipo: 'terceira', distancia: 7, altura: 3 }, iluminacao: completar({ clima: 'entardecer', direcao: -52, altura: 17, neblina: 0.34 }), visual: { bloom: 0.8, oclusao: 0.7, desfoque: 0, foco: 0 } };
 	aplicarIluminacao(cena);
 	cena.updateMatrixWorld(true);
 

@@ -11,21 +11,23 @@ import { criarSprites } from './sprites.js';
 import { criarParticulas } from './particulas.js';
 import { criarCamera } from './camera.js';
 import { criarIluminacao } from './iluminacao.js';
+import { criarVisual } from './visual.js';
 
 // A ordem é a ordem de atualização: primeiro quem move, depois a física, por fim o que só aparece.
-const CRIADORES = [criarControle, criarMovimento, criarFisica, criarAnimacoes, criarSprites, criarParticulas, criarIluminacao, criarCamera];
+const CRIADORES = [criarControle, criarMovimento, criarFisica, criarAnimacoes, criarSprites, criarParticulas, criarIluminacao, criarCamera, criarVisual];
 
-export async function criarSistemas(cena, camera) {
+export async function criarSistemas(cena, camera, renderer) {
 	// A cópia do jogo não pode alterar os dados da cena aberta no editor.
 	cena.traverse((o) => { o.userData = structuredClone(o.userData); });
 	cena.traverse(vestirTerreno); // texturas em camadas
 	const sistemas = [];
 	for (const criar of CRIADORES) {
-		const sistema = await criar(cena, camera);
+		const sistema = await criar(cena, camera, renderer);
 		if (sistema) sistemas.push(sistema);
 	}
 	return {
 		atualizar(dt) { for (const s of sistemas) s.atualizar(dt); },
+		desenhar: sistemas.find((s) => s.desenhar)?.desenhar, // quem assume o desenho (efeitos visuais)
 		parar() { for (const s of sistemas) s.parar?.(); },
 	};
 }

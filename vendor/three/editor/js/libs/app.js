@@ -94,7 +94,7 @@ const APP = {
 			this.setScene( loader.parse( json.scene ) );
 			this.setCamera( loader.parse( json.camera ) );
 
-			sistemas = APP.criarSistemas ? await APP.criarSistemas( scene, camera ) : undefined; // [Meu Editor]
+			sistemas = APP.criarSistemas ? await APP.criarSistemas( scene, camera, renderer ) : undefined; // [Meu Editor]
 
 			events = {
 				init: [],
@@ -243,9 +243,17 @@ const APP = {
 
 			avancar( time - startTime, time - prevTime ); // [Meu Editor]
 
-			renderer.render( scene, camera );
+			desenhar(); // [Meu Editor]
 
 			prevTime = time;
+
+		}
+
+		// [Meu Editor] os efeitos visuais da fase assumem o desenho, quando houver
+		function desenhar() {
+
+			if ( sistemas && sistemas.desenhar ) sistemas.desenhar( scene, camera );
+			else renderer.render( scene, camera );
 
 		}
 
@@ -308,7 +316,7 @@ const APP = {
 
 			dispatch( events.update, { time: time * 1000, delta: 0 /* TODO */ } );
 
-			renderer.render( scene, camera );
+			desenhar(); // [Meu Editor]
 
 		};
 

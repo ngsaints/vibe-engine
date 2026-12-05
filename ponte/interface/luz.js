@@ -1,4 +1,4 @@
-// Painel "Iluminação": climas prontos, sol, sombras, neblina e luzes pontuais.
+// Painel "Iluminação": climas prontos, sol, sombras, neblina, efeitos visuais e luzes pontuais.
 import * as THREE from 'three';
 import { AddObjectCommand } from '../../editor/js/commands/AddObjectCommand.js';
 import { estado, avisar, chamar, elemento, botao, aoMudarFases, enviarAsset } from '../comum.js';
@@ -6,11 +6,16 @@ import { icone } from './tema.js';
 import { CLIMAS, completar, aplicarIluminacao, esquecerOriginais, ARQUIVO_DE_CEU } from '../runtime/iluminacao.js';
 import { mudarIluminacao, mudarComCeu, sincronizarLuz } from '../acoes/iluminacao.js';
 import { criarForma } from '../acoes/cena.js';
+import { completarVisual, temVisual, criarDesenhista } from '../runtime/visual.js';
+import { verPelaCameraDoJogo } from './camera.js';
 
 let painel;
 let imagens = []; // arquivos do Conteúdo que podem virar céu
+let visor, pintor, desenhista;
+let previa = {}; // efeitos sendo arrastados, ainda não gravados
 
 function tentar(fn) {
+	previa = {};
 	try { fn(); } catch (e) { avisar(e.message, true); }
 	desenhar();
 }
@@ -84,6 +89,52 @@ function secaoDoCeu(d) {
 	return itens;
 }
 
+function deslizanteVisual(chave, valor, max, passo) {
+	const caixa = elemento('span', 'me-deslizante');
+	const i = elemento('input'), numero = elemento('b', '', valor);
+	Object.assign(i, { type: 'range', min: 0, max, step: passo, value: valor });
+	// Arrastando: só o visor muda. Ao soltar: grava (um único desfazer).
+	i.addEventListener('input', () => { numero.textContent = i.value; previa[chave] = Number(i.value); atualizarVisor(); });
+	i.addEventListener('change', () => tentar(() => mudarIluminacao({ [chave]: Number(i.value) }, false)));
+	caixa.append(i, numero);
+	return caixa;
+}
+
+const visualDeAgora = () => completarVisual({ ...estado.editor.scene.userData.visual, ...previa });
+
+/** Mostra a câmera do jogo com os efeitos, enquanto algum estiver ligado. */
+function atualizarVisor() {
+	if (painel.hidden || !visor) return;
+	const dados = visualDeAgora();
+	visor.hidden = !temVisual(dados) || estado.jogando;
+	if (visor.hidden || document.hidden) return;
+	if (!pintor) {
+		pintor = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
+		desenhista = criarDesenhista(pintor);
+		visor.appendChild(pintor.domElement);
+	}
+	const { config } = estado.editor;
+	pintor.toneMapping = config.getKey('project/renderer/toneMapping') ?? THREE.NoToneMapping;
+	pintor.toneMappingExposure = config.getKey('project/renderer/toneMappingExposure') ?? 1;
+	const largura = visor.clientWidth || 284, altura = Math.round(largura * 0.6);
+	const atual = pintor.getSize(new THREE.Vector2());
+	if (atual.x !== largura || atual.y !== altura) pintor.setSize(largura, altura);
+	verPelaCameraDoJogo(largura, altura, (cena, camera) => desenhista.desenhar(cena, camera, dados));
+}
+
+function secaoDosEfeitos() {
+	const d = visualDeAgora();
+	const itens = [
+		elemento('div', 'me-subtitulo', 'Efeitos visuais'),
+		visor,
+		linha('Bloom (brilho)', deslizanteVisual('bloom', d.bloom, 2, 0.05)),
+		linha('Oclusão (cantos)', deslizanteVisual('oclusao', d.oclusao, 1, 0.05)),
+		linha('Desfoque do fundo', deslizanteVisual('desfoque', d.desfoque, 1, 0.05)),
+	];
+	if (d.desfoque > 0) itens.push(linha('Foco (m)', deslizanteVisual('foco', d.foco, 60, 0.5)), elemento('div', 'me-texto', 'Foco em 0 acompanha o personagem principal.'));
+	return itens;
+}
+
 /** Lâmpada ou tocha no centro da vista. */
 function acender(tipo) {
 	const { editor } = estado;
@@ -138,12 +189,16 @@ function desenhar() {
 	luzes.append(
 		botao('Lâmpada', () => tentar(() => acender('lampada')), { icone: 'lampada' }),
 		botao('Tocha', () => tentar(() => acender('tocha')), { icone: 'fogo' }));
-	itens.push(elemento('div', 'me-subtitulo', 'Luzes no centro da vista'), luzes);
+	itens.push(...secaoDosEfeitos(), elemento('div', 'me-subtitulo', 'Luzes no centro da vista'), luzes);
+	const rolagem = painel.scrollTop;
 	painel.replaceChildren(...itens);
+	painel.scrollTop = rolagem;
+	atualizarVisor();
 }
 
 export function alternarLuz() {
 	painel.hidden = !painel.hidden;
+	previa = {};
 	document.body.classList.toggle('me-luz-aberta', !painel.hidden);
 	desenhar();
 	if (!painel.hidden) listarCeus();
@@ -152,7 +207,11 @@ export function alternarLuz() {
 export function montarLuz() {
 	painel = elemento('div', 'me-vidro me-painel me-painel-luz');
 	painel.hidden = true;
+	visor = elemento('div', 'me-visor');
+	visor.appendChild(elemento('span', 'me-visor-selo', 'Ao vivo'));
+	visor.hidden = true;
 	document.body.appendChild(painel);
+	setInterval(atualizarVisor, 120);
 	const { signals } = estado.editor;
 	aoMudarFases.ouvir(() => { sincronizarLuz(); desenhar(); });
 	signals.historyChanged.add(() => { sincronizarLuz(); if (!painel.contains(document.activeElement)) desenhar(); });
