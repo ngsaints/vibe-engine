@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/imagens/logo.png" width="88" alt="">
-</p>
-
-<h1 align="center">Vibe Engine</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/logo-clara.svg">
+    <img src="docs/marca/logo.svg" width="440" alt="Vibe Engine">
+  </picture>
+</h1>
 
 <p align="center">
   <strong>Editor de jogos 3D e 2D, local, com integração nativa a agentes de IA.</strong>

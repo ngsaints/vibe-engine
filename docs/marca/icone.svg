@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+<rect width="160" height="160" rx="36" fill="url(#prismaf)"/><defs><linearGradient id="prismaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1c2148"/><stop offset="1" stop-color="#0c0e22"/></linearGradient></defs><rect x=".75" y=".75" width="158.5" height="158.5" rx="35.25" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.5"/><g transform="translate(20 20)"><defs><linearGradient id="prismae" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5a6ff5"/><stop offset="1" stop-color="#2c2f9e"/></linearGradient><linearGradient id="prismad" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b79bff"/><stop offset="1" stop-color="#6b4ce6"/></linearGradient><linearGradient id="prismat" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#8fe6ff"/><stop offset="1" stop-color="#5b7cf7"/></linearGradient></defs>
+<g transform="translate(-7 0)"><path d="M38 27 52 15 74 64 60 76Z" fill="#23247a"/>
+<path d="M110 27 124 15 74 96 60 108Z" fill="#46309f"/>
+<path d="M10 27 24 15H52L38 27ZM82 27 96 15H124L110 27Z" fill="url(#prismat)"/>
+<path d="M10 27H38L60 76V108Z" fill="url(#prismae)"/>
+<path d="M110 27H82L60 76V108Z" fill="url(#prismad)"/></g></g>
+</svg>

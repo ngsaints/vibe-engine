@@ -49,6 +49,7 @@ Terminal (cli.mjs) ─┘
 | **Projetos** (um jogo cada): criar, abrir, importar, excluir, migração | `servidor/projetos.mjs`; pacote em `servidor/pacote.mjs`; janelas, menu File e botão do topo em `ponte/interface/projeto.js` |
 | **Publicar** (Web e .exe) | `servidor/publicar.mjs`; entrada do jogo publicado em `ponte/publicado.js`; programa Windows em `servidor/lancador.cs`; janela em `ponte/interface/projeto.js` |
 | Otimizações do jogo publicado (todas sem perda) | `servidor/otimizar.mjs` |
+| **Logo e ícone** | `docs/marca/` (SVG); o ícone dos atalhos, do instalador e da aba é pintado por `servidor/icone.mjs`, com o mesmo desenho |
 | **Instalador do editor** para outro PC (leva o Node junto) | `servidor/instalador.mjs` (o que vai dentro: `ARQUIVOS` e `PASTAS`), `servidor/instalador.cs`, ícone em `servidor/icone.mjs`. Pasta nova na raiz que o editor use precisa entrar em `PASTAS` |
 | Onde o jogo busca arquivos (editor ou publicado) | `ponte/runtime/caminhos.js` e `globalThis.MEU_JOGO` |
 | **Nome do editor, extensões e repositório** | `compartilhado/marca.mjs` (um lugar só) |

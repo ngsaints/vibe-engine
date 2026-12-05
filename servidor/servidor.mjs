@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { RAIZ, THREE_DIR, PROJETO, ASSETS, PORTA, URL_EDITOR } from './config.mjs';
 import { publicar, pastaDePublicacao } from './publicar.mjs';
 import { gerarInstalador, pastaDoInstalador } from './instalador.mjs';
+import { pngDoIcone, iconeDoEditor } from './icone.mjs';
 import { prepararProjetos, idAberto, listarProjetos, abrirProjeto, criarProjeto, importarProjeto, renomearProjeto, excluirProjeto } from './projetos.mjs';
 import { emFila, carregarProjeto, salvarProjeto, observarScripts } from './projeto.mjs';
 import { lerJogo, achar, carregarFase, OPERACOES } from './fases.mjs';
@@ -153,7 +154,22 @@ const API = {
 	'POST /api/assets': async (req, url) => ({ nome: await adicionarAsset(url.searchParams.get('nome') ?? '', await corpo(req)) }),
 };
 
+// O ícone da aba: nos endereços que o editor original usa, entregamos o nosso (pintado uma vez).
+const ICONES = {
+	'/favicon.ico': ['image/x-icon', iconeDoEditor],
+	'/files/favicon.ico': ['image/x-icon', iconeDoEditor],
+	'/files/favicon_white.ico': ['image/x-icon', iconeDoEditor],
+	'/editor/images/icon.png': ['image/png', () => pngDoIcone(192)],
+};
+const pintados = new Map();
+
 async function arquivoEstatico(res, caminho) {
+	const icone = ICONES[caminho];
+	if (icone) {
+		if (!pintados.has(icone[1])) pintados.set(icone[1], icone[1]());
+		res.writeHead(200, { 'content-type': icone[0], 'cache-control': 'no-store' });
+		return res.end(pintados.get(icone[1]));
+	}
 	if (caminho === '/' || caminho === '/editor') { res.writeHead(302, { location: '/editor/' }); return res.end(); }
 	if (caminho === '/editor/') caminho = '/editor/index.html';
 	const rota = ROTAS.find(([prefixo]) => caminho.startsWith(prefixo));

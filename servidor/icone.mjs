@@ -1,15 +1,24 @@
-// Ícone do editor (cubo em perspectiva sobre o degradê do tema), desenhado aqui para não depender de programa de imagem.
+// Ícone da engine (o V em três dimensões, mesmo desenho de docs/marca/icone.svg), pintado aqui
+// para não depender de programa de imagem. Serve o instalador, os atalhos e a aba do navegador.
 import { deflateSync, crc32 } from 'node:zlib';
 
-const FACES = [ // pontos numa grade de 256 e opacidade do branco
-	[[[128, 54], [192, 91], [128, 128], [64, 91]], 1],
-	[[[64, 91], [128, 128], [128, 202], [64, 165]], 0.78],
-	[[[128, 128], [192, 91], [192, 165], [128, 202]], 0.56],
-].map(([pontos, forca]) => {
-	// Encolhe cada face em direção ao próprio meio: a fresta entre elas desenha as arestas.
-	const meio = [0, 1].map((e) => pontos.reduce((s, p) => s + p[e], 0) / pontos.length);
-	return [pontos.map((p) => p.map((v, e) => meio[e] + (v - meio[e]) * 0.93)), forca];
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// Faces do V, de trás para a frente, numa área de 120 x 120. degrade: direção dentro da caixa da face.
+const FACES = [
+	{ partes: [[[38, 27], [52, 15], [74, 64], [60, 76]]], cores: ['#23247a'] },
+	{ partes: [[[110, 27], [124, 15], [74, 96], [60, 108]]], cores: ['#46309f'] },
+	{ partes: [[[10, 27], [24, 15], [52, 15], [38, 27]], [[82, 27], [96, 15], [124, 15], [110, 27]]], cores: ['#8fe6ff', '#5b7cf7'], degrade: [1, 0] },
+	{ partes: [[[10, 27], [38, 27], [60, 76], [60, 108]]], cores: ['#5a6ff5', '#2c2f9e'], degrade: [1, 1] },
+	{ partes: [[[110, 27], [82, 27], [60, 76], [60, 108]]], cores: ['#b79bff', '#6b4ce6'], degrade: [0, 1] },
+].map(({ partes, cores, degrade }) => {
+	const eixo = (e) => partes.flat().map((p) => p[e]);
+	const x = Math.min(...eixo(0)), y = Math.min(...eixo(1));
+	return { partes, cores: cores.map(rgb), degrade, caixa: [x, y, Math.max(...eixo(0)) - x, Math.max(...eixo(1)) - y] };
 });
+
+const FUNDO = [rgb('#1c2148'), rgb('#0c0e22')];
+const misturar = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 function dentro(pontos, x, y) {
 	let sim = false;
@@ -20,15 +29,23 @@ function dentro(pontos, x, y) {
 	return sim;
 }
 
-/** Cor e cobertura de um ponto: quadrado de cantos redondos, com o cubo por cima. */
+/** Cor de um ponto numa grade de 160: quadrado escuro de cantos redondos, com o V por cima. */
 function ponto(x, y) {
-	const raio = 58, dx = Math.max(raio - x, x - (256 - raio), 0), dy = Math.max(raio - y, y - (256 - raio), 0);
-	if (Math.hypot(dx, dy) > raio) return null;
-	const t = (x + y) / 512;
-	let cor = [76 + 47 * t, 99 - 7 * t, 240];
-	const face = FACES.find(([pontos]) => dentro(pontos, x, y));
-	if (face) cor = cor.map((v) => v + (255 - v) * face[1]);
-	return cor;
+	const raio = 36, dx = Math.max(raio - x, x - (160 - raio), 0), dy = Math.max(raio - y, y - (160 - raio), 0);
+	const fora = Math.hypot(dx, dy) - raio;
+	if (fora > 0) return null;
+	// posição dentro do desenho do V
+	const px = x - 13, py = y - 20;
+	for (let i = FACES.length - 1; i >= 0; i--) {
+		const { partes, cores, degrade, caixa } = FACES[i];
+		if (!partes.some((p) => dentro(p, px, py))) continue;
+		if (!degrade) return cores[0];
+		const t = (degrade[0] * ((px - caixa[0]) / caixa[2]) + degrade[1] * ((py - caixa[1]) / caixa[3])) / (degrade[0] + degrade[1]);
+		return misturar(cores[0], cores[1], t);
+	}
+	const cor = misturar(FUNDO[0], FUNDO[1], (x + y) / 320);
+	const naBorda = fora > -1.5 || Math.min(x, y, 160 - x, 160 - y) < 1.5; // filete claro na beirada
+	return naBorda ? misturar(cor, [255, 255, 255], 0.12) : cor;
 }
 
 function png(lado) {
@@ -38,7 +55,7 @@ function png(lado) {
 			const soma = [0, 0, 0];
 			let cheios = 0;
 			for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
-				const cor = ponto(((i + (a + 0.5) / 4) * 256) / lado, ((j + (b + 0.5) / 4) * 256) / lado);
+				const cor = ponto(((i + (a + 0.5) / 4) * 160) / lado, ((j + (b + 0.5) / 4) * 160) / lado);
 				if (!cor) continue;
 				cheios++;
 				cor.forEach((v, k) => (soma[k] += v));
