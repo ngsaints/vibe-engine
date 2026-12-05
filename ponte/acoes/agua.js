@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { AddObjectCommand } from '../../editor/js/commands/AddObjectCommand.js';
 import { estado, achar, descrever, executar, definirDado, mesclar } from '../comum.js';
-import { ESTILOS, completarAgua } from '../runtime/agua.js';
+import { ESTILOS, completarAgua, ehOceano } from '../runtime/agua.js';
+import { nivelPadrao } from '../runtime/agua-planeta.js';
 
 /** Altura do chão num ponto da cena (só terrenos); sem terreno, 0. */
 function chaoEm(x, z) {
@@ -12,6 +13,21 @@ function chaoEm(x, z) {
 }
 
 const limpar = (dados) => Object.fromEntries(Object.entries(dados).filter(([, v]) => v !== undefined));
+
+/** Liga, ajusta ou (com remover) tira o oceano de um planeta. */
+export function mudarOceano(planeta, { estilo, remover, ...ajustes } = {}, daIA = true) {
+	if (!ehOceano(planeta)) throw new Error(`"${planeta.name}" não é um planeta.`);
+	if (remover) return definirDado(planeta, 'agua', undefined, daIA);
+	const atual = planeta.userData.agua;
+	const escolhido = estilo ?? atual?.estilo ?? 'tropical';
+	const doEstilo = ESTILOS[escolhido];
+	// o mar de um planeta tem menos de um metro de fundo: precisa fechar a cor bem antes que um lago
+	const base = estilo || !atual ? { estilo: escolhido, ...doEstilo, clareza: Math.min(doEstilo.clareza ?? 1, 0.7), espuma: (doEstilo.espuma ?? 0.5) * 0.7 } : {};
+	const { largura, profundidade, ...dados } = completarAgua({ ...(atual ?? {}), ...base, ...limpar(ajustes) });
+	dados.nivel ??= nivelPadrao(planeta.geometry);
+	definirDado(planeta, 'agua', dados, daIA);
+	return dados;
+}
 
 export function criarAguaNaCena({ nome = 'agua', posicao, estilo = 'lago', ...ajustes } = {}, daIA = true) {
 	const { editor } = estado;
@@ -41,6 +57,8 @@ export default {
 		}
 		const objeto = achar(ref);
 		if (posicao) throw new Error('Para mover a água use alterar_objeto.');
+		if (ehOceano(objeto)) return { planeta: objeto.name, oceano: mudarOceano(objeto, opcoes) };
+		if (opcoes.nivel !== undefined) throw new Error('nivel vale para planeta; em água plana, mova o objeto (posição y).');
 		return { objeto: objeto.name, agua: mudarAgua(objeto, opcoes) };
 	},
 };

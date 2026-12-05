@@ -11,7 +11,7 @@ import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { SetMaterialColorCommand } from '../../editor/js/commands/SetMaterialColorCommand.js';
 import { estado, comandosDaIA, achar, descrever, executar, mesclar, graus } from '../comum.js';
 import { fotografar } from '../runtime/foto.js';
-import { criarSuperficie } from '../runtime/agua.js';
+import { criarAguaDe } from '../runtime/agua.js';
 import { criarVegetacao } from '../runtime/vegetacao.js';
 import { luzesDaCena } from '../runtime/iluminacao.js';
 import { ehPlaneta, planetaDe, direcaoDe, emPeNoPlaneta } from '../runtime/planeta.js';
@@ -94,7 +94,7 @@ export default {
 			const aguas = [];
 			cena.traverse((o) => { if (o.userData.agua && o.visible) aguas.push(o); });
 			const superficies = aguas.map((o) => {
-				const s = criarSuperficie(o.userData.agua);
+				const s = criarAguaDe(o);
 				o.updateWorldMatrix(true, false);
 				s.atualizar(cena, o.matrixWorld, 1);
 				s.malha.matrixAutoUpdate = false;

@@ -1,0 +1,8 @@
+Texturas de terreno: Poly Haven (https://polyhaven.com), licenca CC0 1.0 (dominio publico).
+Versoes de 1024 px de cor, relevo (normal, convencao OpenGL) e rugosidade.
+
+grama  <- forrest_ground_01
+terra  <- leafy_grass
+pedra  <- rock_face_03
+areia  <- coast_sand_01
+neve   <- snow_02

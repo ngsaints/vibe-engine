@@ -1,6 +1,6 @@
 // Prévia animada da água dentro do editor (no jogo quem desenha é runtime/agua.js).
 import { estado } from '../comum.js';
-import { criarSuperficie } from '../runtime/agua.js';
+import { criarAguaDe } from '../runtime/agua.js';
 
 export function montarAgua() {
 	const { editor } = estado;
@@ -13,11 +13,11 @@ export function montarAgua() {
 				const dados = objeto.userData.agua;
 				if (!dados || !objeto.visible) return;
 				presentes.add(objeto.uuid);
-				const chave = JSON.stringify(dados);
+				const chave = JSON.stringify(dados) + (objeto.geometry ? objeto.geometry.uuid : '');
 				let viva = vivas.get(objeto.uuid);
 				if (viva?.chave !== chave) {
 					viva?.superficie.descartar();
-					viva = { superficie: criarSuperficie(dados), chave };
+					viva = { superficie: criarAguaDe(objeto), chave };
 					viva.superficie.malha.matrixAutoUpdate = false;
 					editor.sceneHelpers.add(viva.superficie.malha);
 					vivas.set(objeto.uuid, viva);

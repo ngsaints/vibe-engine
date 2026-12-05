@@ -95,6 +95,11 @@ async function montar() {
 	arquivos['index.html'] = strToU8(pagina(nome));
 	for (const [url, dados] of await motor(webgpu ? ['/build/three.webgpu.js'] : [])) arquivos['motor' + url] = /\.m?js$/.test(url) ? Buffer.from(enxugarCodigo(dados.toString('utf8'))) : dados;
 	separarFisica(arquivos);
+	// fotos do terreno e do planeta: só vão se alguma fase tiver relevo
+	if (projetos.some((p) => p.scene?.geometries?.some((g) => g.type === 'TerrenoGeometry' || g.type === 'PlanetaGeometry'))) {
+		const pasta = join(RAIZ, 'ponte', 'texturas');
+		for (const nome of await readdir(pasta)) arquivos['motor/ponte/texturas/' + nome] = await readFile(join(pasta, nome));
+	}
 	const conteudo = (await readdir(ASSETS, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => e.name);
 	const usados = assetsUsados(conteudo, projetos);
 	for (const arquivo of usados) arquivos['assets/' + arquivo] = await readFile(join(ASSETS, arquivo));

@@ -1,10 +1,12 @@
 // Água. Dados em objeto.userData.agua = { largura, profundidade, cor, corFunda, ondas, velocidade, espuma, clareza, qualidade }
 // A altura da água é a posição Y do objeto. Reflete o céu da fase e o sol.
-// qualidade "alta" (padrão): reflete a paisagem, distorce o que está embaixo (refração), desenha luz no fundo e
-// faz espuma em volta de qualquer coisa; a cena é desenhada mais duas vezes para isso.
-// qualidade "leve": só o céu; a profundidade e a espuma vêm das alturas do terreno.
+// qualidade "alta" (padrão): ondas de vento calculadas na placa (agua-ondas.js), reflete a paisagem, distorce o que
+// está embaixo (refração), desenha luz no fundo e faz espuma; a cena é desenhada mais duas vezes para isso.
+// qualidade "leve": quatro ondas e só o céu; a profundidade e a espuma vêm das alturas do terreno.
 import * as THREE from 'three';
 import { luzesDaCena } from './iluminacao.js';
+import { criarOceano } from './agua-planeta.js';
+import { criarOndas } from './agua-ondas.js';
 
 export const ESTILOS = {
 	lago: { cor: '#4fb7b0', corFunda: '#0d4a6e', ondas: 0.25, velocidade: 1, espuma: 0.5, clareza: 1.6 },
@@ -24,7 +26,37 @@ varying vec3 vMundo;
 varying vec2 vUv;
 varying vec2 vInclinacao;
 varying float vDistancia;
+varying vec2 vOnde;
+varying float vAltura;
 
+#ifdef ONDAS_FFT
+uniform sampler2D onda0, onda1, onda2;
+uniform vec3 lados;
+uniform vec2 centro, meio;
+uniform float amplitude;
+
+void main() {
+	// grade que se concentra em volta da câmera: detalhe perto, poucos triângulos longe
+	vec2 g = position.xz;
+	float alcance = 2.0 * max(meio.x, meio.y);
+	vec2 local = clamp(centro + g * (0.1 + 0.9 * g * g) * alcance, -meio, meio);
+	vUv = vec2(local.x / meio.x, -local.y / meio.y) * 0.5 + 0.5;
+	vec4 mundo = modelMatrix * vec4(local.x, 0.0, local.y, 1.0);
+	float calma = smoothstep(-0.05, 0.7, texture2D(mapaDoFundo, vUv).r); // na beira as ondas se acalmam
+	float longe = distance(mundo.xyz, cameraPosition);
+	vOnde = mundo.xz;
+	vec3 d = textureLod(onda0, vOnde / lados.x, 0.0).xyz + textureLod(onda1, vOnde / lados.y, 0.0).xyz * (1.0 - smoothstep(45.0, 110.0, longe))
+		+ textureLod(onda2, vOnde / lados.z, 0.0).xyz * (1.0 - smoothstep(12.0, 30.0, longe));
+	d *= amplitude * calma;
+	mundo.xyz += d;
+	vAltura = d.y;
+	vInclinacao = vec2(0.0);
+	vMundo = mundo.xyz;
+	vec4 daCamera = viewMatrix * mundo;
+	vDistancia = -daCamera.z;
+	gl_Position = projectionMatrix * daCamera;
+}
+#else
 // quatro ondas em direções diferentes: [direção x, direção z, frequência, altura]
 const vec4 ONDA[4] = vec4[4](vec4(0.96, 0.28, 0.75, 1.0), vec4(-0.52, 0.85, 1.25, 0.6), vec4(0.31, -0.95, 2.1, 0.3), vec4(-0.9, -0.44, 3.4, 0.17));
 
@@ -34,18 +66,23 @@ void main() {
 	float fundo = texture2D(mapaDoFundo, uv).r;
 	float forca = ondas * 0.13 * smoothstep(0.0, 0.9, fundo); // na beira as ondas se acalmam
 	vec2 inclinacao = vec2(0.0);
+	float altura = 0.0;
 	for (int i = 0; i < 4; i++) {
 		vec4 o = ONDA[i];
 		float fase = dot(o.xy, mundo.xz) * o.z + tempo * velocidade * sqrt(o.z) * 2.1;
-		mundo.y += sin(fase) * o.w * forca;
+		altura += sin(fase) * o.w * forca;
 		inclinacao += o.xy * cos(fase) * o.z * o.w * forca;
 	}
+	mundo.y += altura;
+	vAltura = altura;
+	vOnde = mundo.xz;
 	vInclinacao = inclinacao;
 	vMundo = mundo.xyz;
 	vec4 daCamera = viewMatrix * mundo;
 	vDistancia = -daCamera.z;
 	gl_Position = projectionMatrix * daCamera;
-}`;
+}
+#endif`;
 
 const FRAGMENTO = `
 #include <common>
@@ -61,6 +98,13 @@ varying vec3 vMundo;
 varying vec2 vUv;
 varying vec2 vInclinacao;
 varying float vDistancia;
+varying vec2 vOnde;
+varying float vAltura;
+#ifdef ONDAS_FFT
+uniform sampler2D onda0, onda1, onda2, inclina0, inclina1, inclina2;
+uniform vec3 lados;
+uniform float amplitude;
+#endif
 
 /** Onde está, no espaço da câmera, o que foi desenhado naquele ponto da tela (w = 0: só céu). */
 vec4 pontoAtras(vec2 tela) {
@@ -104,7 +148,15 @@ void main() {
 	float base = crespo(p, t);
 	vec2 miudo = vec2(crespo(p + vec2(E, 0.0), t) - base, crespo(p + vec2(0.0, E), t) - base) / E;
 	float perto = 1.0 - smoothstep(18.0, 70.0, vDistancia); // longe, o relevo miúdo some para não cintilar
-	vec2 inclinacao = vInclinacao + miudo * (0.09 + ondas * 0.1) * (0.35 + 0.65 * perto);
+	float quebra = 0.0;
+	#ifdef ONDAS_FFT
+		float calma = 0.25 + 0.75 * smoothstep(-0.05, 0.7, texture2D(mapaDoFundo, vUv).r);
+		vec4 d = texture2D(inclina0, vOnde / lados.x) + texture2D(inclina1, vOnde / lados.y) + texture2D(inclina2, vOnde / lados.z) * (0.35 + 0.65 * perto);
+		vec2 inclinacao = amplitude * calma * d.xy / max(1.0 + amplitude * d.zw, vec2(0.35)) + miudo * 0.025 * perto;
+		quebra = max(max(texture2D(onda0, vOnde / lados.x).a, texture2D(onda1, vOnde / lados.y).a), texture2D(onda2, vOnde / lados.z).a * 0.5) * smoothstep(0.1, 0.8, ondas);
+	#else
+		vec2 inclinacao = vInclinacao + miudo * (0.09 + ondas * 0.1) * (0.35 + 0.65 * perto);
+	#endif
 	vec3 normal = normalize(vec3(-inclinacao.x, 1.0, -inclinacao.y));
 	vec3 olho = normalize(cameraPosition - vMundo);
 	if (olho.y < 0.0) normal.y = -normal.y;
@@ -122,14 +174,25 @@ void main() {
 	vec3 luz = (solLuz * max(solDirecao.y, 0.0) + ceuLuz) * RECIPROCAL_PI;
 	float fundura = max(fundo, 0.0);
 	vec3 corpo = mix(cor, corFunda, 1.0 - exp(-fundura / max(clareza, 0.05))) * luz * 1.15;
-	float brilho = pow(max(dot(refletido, solDirecao), 0.0), 420.0);
+	// brilho do sol (GGX): fino de perto; longe, as ondas que não se veem viram aspereza e abrem o rastro de luz
+	float aspero = 0.055 + 0.17 * smoothstep(8.0, 160.0, vDistancia);
+	float a2 = aspero * aspero * aspero * aspero;
+	vec3 meioDoCaminho = normalize(solDirecao + olho);
+	float nh = max(dot(normal, meioDoCaminho), 0.0);
+	float espalhado = nh * nh * (a2 - 1.0) + 1.0;
+	float brilho = a2 / (PI * espalhado * espalhado) * (0.02 + 0.98 * pow(1.0 - max(dot(olho, meioDoCaminho), 0.0), 5.0)) / (4.0 * max(dot(normal, olho), 0.12)) * step(0.0, solDirecao.y);
+	// quanto de cada cor a água engole por metro: o vermelho some primeiro
+	vec3 engole = vec3(2.3, 0.85, 0.68) / max(clareza, 0.05);
+	// luz que atravessa a crista da onda, vista contra o sol
+	float contra = pow(max(dot(-olho.xz, normalize(solDirecao.xz + vec2(0.0001))), 0.0), 3.0);
+	vec3 translucida = cor * solLuz * RECIPROCAL_PI * clamp(vAltura / (0.05 + ondas * 0.35) + 0.15, 0.0, 1.0) * (0.18 + contra * 0.9) * (1.0 - normal.y * 0.6) * 0.9;
 	vec3 saida;
 	float opacidade;
 
 	if (temPaisagem > 0.5) {
 		// reflexo: a cena vista de baixo, tremida pelas ondas; onde não há nada, o céu já vem junto
 		vec4 espelho = matrizReflexo * vec4(vMundo.x, vMundo.y, vMundo.z, 1.0);
-		vec2 ondeReflete = espelho.xy / espelho.w + inclinacao * 0.055;
+		vec2 ondeReflete = espelho.xy / espelho.w + clamp(inclinacao * 0.05, -0.09, 0.09);
 		reflexo = texture2D(mapaReflexo, clamp(ondeReflete, 0.001, 0.999)).rgb;
 
 		// refração: o que está embaixo aparece deslocado, mais quanto mais fundo
@@ -142,27 +205,37 @@ void main() {
 		vec3 embaixo = texture2D(mapaEmbaixo, torta).rgb;
 		if (la.w > 0.5) {
 			// cáusticas: as ondas juntam a luz do sol em fios que correm pelo fundo
-			vec2 q = noFundo.xz * 1.35;
-			float a = ruido(q + vec2(t * 0.45, t * 0.28)), b = ruido(q * 1.4 - vec2(t * 0.36, -t * 0.41));
-			float fios = pow(1.0 - abs(a - b), 9.0);
+			#ifdef ONDAS_FFT
+				// onde a superfície acima está côncava, os raios se juntam
+				vec2 q = noFundo.xz + solDirecao.xz / max(solDirecao.y, 0.25) * coluna;
+				vec2 lente = texture2D(inclina1, q / lados.y * 1.9).zw + texture2D(inclina2, q / lados.z * 1.3).zw;
+				float fios = clamp(pow(1.0 / max(abs(1.0 + (lente.x + lente.y) * 1.25), 0.22), 1.6) - 0.85, 0.0, 2.2) * 0.75;
+			#else
+				vec2 q = noFundo.xz * 1.35;
+				float a = ruido(q + vec2(t * 0.45, t * 0.28)), b = ruido(q * 1.4 - vec2(t * 0.36, -t * 0.41));
+				float fios = pow(1.0 - abs(a - b), 9.0);
+			#endif
 			embaixo *= 1.0 + fios * 1.1 * smoothstep(0.03, 0.35, coluna) * exp(-coluna / max(clareza, 0.05)) * clamp(solDirecao.y * 1.6, 0.0, 1.0);
 		}
-		float passa = exp(-coluna / max(clareza * 0.8, 0.05)); // quanto do fundo ainda se vê
-		vec3 atraves = mix(corpo, embaixo * mix(vec3(1.0), cor * 1.7, 1.0 - passa * 0.8), passa);
-		saida = mix(atraves, reflexo, clamp(fresnel + 0.035, 0.0, 1.0));
+		vec3 passa = exp(-coluna * engole); // quanto do fundo ainda se vê, cor por cor
+		vec3 massa = mix(cor, corFunda, 1.0 - exp(-coluna / max(clareza, 0.05))) * luz * 1.15 + translucida;
+		vec3 atraves = embaixo * passa + massa * (1.0 - passa.g);
+		saida = mix(atraves, reflexo, clamp(fresnel + 0.015, 0.0, 1.0));
 		opacidade = 1.0; // o fundo já está desenhado aqui dentro
 	} else {
-		saida = mix(corpo, reflexo, fresnel);
+		saida = mix(corpo + translucida, reflexo, fresnel);
 		opacidade = mix(0.28, 0.95, 1.0 - exp(-fundura / max(clareza * 0.55, 0.05)));
 		opacidade = clamp(opacidade + fresnel * 0.7, 0.0, 0.98);
 	}
-	saida += solLuz * brilho * 2.2;
+	saida += min(solLuz * brilho, vec3(40.0));
 
 	// espuma: borda na beira e uma segunda linha que avança e recua
 	float grao = ruido(p * 3.2 + t * 0.4) * 0.65 + ruido(p * 8.0 - t * 0.7) * 0.35;
-	float borda = 1.0 - smoothstep(0.0, 0.04 + espuma * 0.24, fundura + (grao - 0.5) * 0.22);
+	float borda = (1.0 - smoothstep(0.0, 0.03 + espuma * 0.16, fundura + (grao - 0.5) * 0.3)) * (0.15 + 0.7 * smoothstep(0.3, 0.72, ruido(p * 11.0 + t * 0.8) * 0.5 + ruido(p * 4.3 - t * 0.5) * 0.5));
 	float linha = smoothstep(0.82, 1.0, sin(fundura * 17.0 - t * 2.2 + grao * 3.0)) * (1.0 - smoothstep(0.12, 0.2 + espuma * 0.55, fundura)) * smoothstep(0.35, 0.65, grao);
-	float branco = clamp((borda + linha * 0.75) * step(0.001, espuma), 0.0, 1.0);
+	float rendado = ruido(vOnde * 7.0 + t * 0.3) * 0.5 + ruido(vOnde * 19.0 - t * 0.4) * 0.3 + grao * 0.2;
+	float crista = smoothstep(0.05, 0.75, quebra * espuma * 1.8 - (1.0 - rendado) * 0.75 + quebra * 0.25);
+	float branco = clamp((borda + linha * 0.75 + crista) * step(0.001, espuma), 0.0, 1.0);
 	saida = mix(saida, vec3(0.92) * luz * 1.5 + reflexo * 0.12, branco);
 	opacidade = max(opacidade, branco * 0.92);
 	opacidade *= temPaisagem > 0.5 ? smoothstep(0.0, 0.05, semDistorcer) : smoothstep(-0.2, 0.03, fundo); // desmancha na beira
@@ -186,13 +259,13 @@ function alturaDoTerreno(terreno, x, z, ponto) {
 	return ponto.set(ponto.x, h, ponto.z).applyMatrix4(terreno.matrixWorld).y;
 }
 
-const aguas = new Set(); // superfícies vivas: nenhuma aparece nos desenhos que alimentam o reflexo
+export const aguas = new Set(); // superfícies vivas: nenhuma aparece nos desenhos que alimentam o reflexo
 
 /**
  * Os dois desenhos extras da água de qualidade alta, vistos da câmera atual:
  * "embaixo" (cor e profundidade do que a água cobre) e "reflexo" (a cena espelhada no nível da água).
  */
-function criarPaisagem() {
+export function criarPaisagem() {
 	const opcoes = { type: THREE.HalfFloatType };
 	const embaixo = new THREE.WebGLRenderTarget(4, 4, { ...opcoes, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) });
 	const reflexo = new THREE.WebGLRenderTarget(4, 4, opcoes);
@@ -203,11 +276,11 @@ function criarPaisagem() {
 	return {
 		embaixo, reflexo, espelho,
 		matriz: new THREE.Matrix4(),
-		/** Devolve false quando não dá (vista 2D, câmera embaixo d'água). */
+		/** Devolve false quando não dá (vista 2D, câmera embaixo d'água). nivel null = sem reflexo (planeta). */
 		desenhar(renderer, cena, camera, nivel) {
 			if (!camera.isPerspectiveCamera) return false;
 			olho.setFromMatrixPosition(camera.matrixWorld);
-			if (olho.y <= nivel + 0.02) return false;
+			if (nivel !== null && olho.y <= nivel + 0.02) return false;
 			renderer.getCurrentViewport(tamanho);
 			const largura = Math.max(4, Math.round(tamanho.z)), altura = Math.max(4, Math.round(tamanho.w));
 			if (embaixo.width !== largura || embaixo.height !== altura) {
@@ -237,6 +310,7 @@ function criarPaisagem() {
 				renderer.setRenderTarget(embaixo);
 				renderer.clear();
 				renderer.render(cena, camera);
+				if (nivel === null) return true;
 				plano.constant = -(nivel - 0.03); // no reflexo só entra o que está acima da água
 				renderer.clippingPlanes = [plano];
 				renderer.setRenderTarget(reflexo);
@@ -258,8 +332,11 @@ function criarPaisagem() {
 /** Uma superfície de água pronta para desenhar. Chame atualizar(cena, matrizDoObjeto, tempo) a cada quadro. */
 export function criarSuperficie(entrada) {
 	const dados = completarAgua(entrada);
+	const comVento = dados.qualidade !== 'leve';
 	const divisoes = (m) => Math.min(220, Math.max(8, Math.round(m * 3)));
-	const geometria = new THREE.PlaneGeometry(dados.largura, dados.profundidade, divisoes(dados.largura), divisoes(dados.profundidade)).rotateX(-Math.PI / 2);
+	const geometria = comVento
+		? new THREE.PlaneGeometry(2, 2, 300, 300).rotateX(-Math.PI / 2) // grade de -1 a 1; o sombreador a espalha
+		: new THREE.PlaneGeometry(dados.largura, dados.profundidade, divisoes(dados.largura), divisoes(dados.profundidade)).rotateX(-Math.PI / 2);
 	const valores = new Uint16Array(LADO_DO_FUNDO * LADO_DO_FUNDO);
 	const mapa = new THREE.DataTexture(valores, LADO_DO_FUNDO, LADO_DO_FUNDO, THREE.RedFormat, THREE.HalfFloatType);
 	mapa.magFilter = mapa.minFilter = THREE.LinearFilter;
@@ -276,7 +353,11 @@ export function criarSuperficie(entrada) {
 			nevoaCor: u(new THREE.Color()), nevoaDe: u(1e8), nevoaAte: u(2e8), mapaDoFundo: u(mapa),
 			mapaReflexo: u(vazio), mapaEmbaixo: u(vazio), mapaDistancia: u(vazio), temPaisagem: u(0), janela: u(new THREE.Vector4(0, 0, 1, 1)),
 			matrizReflexo: u(new THREE.Matrix4()), projecaoInversa: u(new THREE.Matrix4()), mundoDaCamera: u(new THREE.Matrix4()),
+			onda0: u(vazio), onda1: u(vazio), onda2: u(vazio), inclina0: u(vazio), inclina1: u(vazio), inclina2: u(vazio),
+			lados: u(new THREE.Vector3(1, 1, 1)), centro: u(new THREE.Vector2()), meio: u(new THREE.Vector2(dados.largura / 2, dados.profundidade / 2)),
+			amplitude: u(Math.min(0.45 + dados.ondas * 0.75, 1.6) * Math.min(dados.ondas * 8, 1)),
 		},
+		defines: comVento ? { ONDAS_FFT: '' } : {},
 	});
 	const malha = new THREE.Mesh(geometria, material);
 	malha.userData.particula = true; // é um efeito: não some com o personagem em primeira pessoa
@@ -286,10 +367,21 @@ export function criarSuperficie(entrada) {
 	aguas.add(malha);
 
 	const paisagem = dados.qualidade === 'leve' ? null : criarPaisagem();
-	let cenaDaFase = null;
+	let cenaDaFase = null, vento = null;
+	const naAgua = new THREE.Vector3(), paraAgua = new THREE.Matrix4();
 	malha.onBeforeRender = (renderer, c, camera, g, usado) => {
 		if (usado !== material) return; // passes de oclusão e desfoque
 		const v = material.uniforms;
+		if (comVento) {
+			vento ??= criarOndas({ vento: 3 + dados.ondas * 8, alcance: THREE.MathUtils.clamp(Math.max(dados.largura, dados.profundidade) * 70, 600, 80000) });
+			vento.calcular(renderer, v.tempo.value * dados.velocidade);
+			vento.deslocamento.forEach((t, i) => (v['onda' + i].value = t));
+			vento.derivadas.forEach((t, i) => (v['inclina' + i].value = t));
+			v.lados.value.fromArray(vento.lados);
+			naAgua.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(paraAgua.copy(malha.matrixWorld).invert());
+			// anda em passos, para os vértices não "nadarem" quando a câmera se mexe
+			v.centro.value.set(Math.round(THREE.MathUtils.clamp(naAgua.x, -dados.largura / 2, dados.largura / 2) * 2) / 2, Math.round(THREE.MathUtils.clamp(naAgua.z, -dados.profundidade / 2, dados.profundidade / 2) * 2) / 2);
+		}
 		const pronta = !!paisagem && !!cenaDaFase && paisagem.desenhar(renderer, cenaDaFase, camera, malha.matrixWorld.elements[13]);
 		v.temPaisagem.value = pronta ? 1 : 0;
 		renderer.getCurrentViewport(v.janela.value);
@@ -357,9 +449,14 @@ export function criarSuperficie(entrada) {
 			v.nevoaAte.value = neblina?.isFog ? neblina.far : 2e8;
 			if (neblina) v.nevoaCor.value.copy(neblina.color);
 		},
-		descartar() { aguas.delete(malha); paisagem?.descartar(); geometria.dispose(); material.dispose(); mapa.dispose(); vazio.dispose(); malha.removeFromParent(); },
+		descartar() { aguas.delete(malha); paisagem?.descartar(); vento?.descartar(); geometria.dispose(); material.dispose(); mapa.dispose(); vazio.dispose(); malha.removeFromParent(); },
 	};
 }
+
+export const ehOceano = (objeto) => objeto.geometry?.type === 'PlanetaGeometry';
+
+/** A água de um objeto: casca em volta, se ele for um planeta; superfície plana nos demais. */
+export const criarAguaDe = (objeto) => (ehOceano(objeto) ? criarOceano(objeto.geometry, objeto.userData.agua) : criarSuperficie(objeto.userData.agua));
 
 /** Sistema do jogo. */
 export function criarAgua(cena, camera, renderer) {
@@ -367,7 +464,7 @@ export function criarAgua(cena, camera, renderer) {
 	cena.traverse((o) => { if (o.userData.agua) itens.push({ objeto: o }); });
 	if (!itens.length || (renderer && !renderer.isWebGLRenderer)) return null;
 	for (const item of itens) {
-		item.superficie = criarSuperficie(item.objeto.userData.agua);
+		item.superficie = criarAguaDe(item.objeto);
 		item.objeto.add(item.superficie.malha);
 	}
 	let tempo = 0;

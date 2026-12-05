@@ -4,6 +4,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { APP } from '../editor/js/libs/app.js';
 import { criarSistemas } from './runtime/sistemas.js'; // inclui o registro do terreno e do planeta
 import { ligarJogo } from './runtime/jogo.js';
+import { texturasProntas } from './runtime/camadas.js';
 
 const ler = async (caminho) => {
 	const resposta = await fetch(caminho);
@@ -36,6 +37,7 @@ try {
 	window.addEventListener('resize', () => jogador.setSize(innerWidth, innerHeight));
 	jogador.play();
 	window.focus();
+	await Promise.race([texturasProntas(), new Promise((ok) => setTimeout(ok, 20000))]); // o chão não aparece sem textura
 	tela.remove();
 } catch (e) {
 	console.error(e);

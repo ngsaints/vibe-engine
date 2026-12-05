@@ -261,7 +261,7 @@ function desenhar() {
 		const nomes = Object.keys(d.animacoes);
 		if (nomes.length) itens.push(linha('Começa em', selecao(nomes.map((n) => [n, n]), d.atual, (atual) => mudarSprite(objeto, { atual }, false))));
 	}
-	if (objeto.userData.agua) itens.push(...secaoAgua(objeto));
+	if (objeto.userData.agua && !ehRelevo(objeto)) itens.push(...secaoAgua(objeto));
 	else if (!ehRelevo(objeto)) itens.push(...secaoMovimento(objeto), ...secaoParticulas(objeto));
 	painel.replaceChildren(...itens);
 }

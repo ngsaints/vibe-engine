@@ -5,9 +5,10 @@ import { TerrenoGeometry, MATERIAIS, LADOS, RELEVOS, gerarRelevo, pincelar, copi
 import { criarTerreno, ampliarTerreno, trocarGeometria, configurarTerreno, detalharTerreno, criarPlaneta, redimensionarPlaneta } from '../acoes/terreno.js';
 import { RELEVOS_DE_PLANETA, PINCEIS_DE_PLANETA, gerarPlaneta, pincelarPlaneta, ehPlaneta } from '../runtime/planeta.js';
 import { criar as criarFase, listar as listarFases } from '../acoes/fases.js';
-import { CAMADAS, desenhoDaCamada, vestirTerreno } from '../runtime/camadas.js';
+import { CAMADAS, miniaturaDaCamada, vestirTerreno } from '../runtime/camadas.js';
 import { icone, nomeDe } from './tema.js';
-import { criarAguaNaCena } from '../acoes/agua.js';
+import { criarAguaNaCena, mudarOceano } from '../acoes/agua.js';
+import { ESTILOS } from '../runtime/agua.js';
 import { mudarVegetacao } from '../acoes/vegetacao.js';
 import { abrirMapa, fecharMapa, pincelarVegetacao, completarVegetacao } from '../runtime/vegetacao.js';
 
@@ -55,7 +56,7 @@ function paleta(terreno) {
 		const amostra = elemento('span', 'me-amostra');
 		if (camada === 'automatico') amostra.append(icone('efeitos'));
 		else {
-			if (!miniaturas.has(camada)) miniaturas.set(camada, desenhoDaCamada(camada).toDataURL());
+			if (!miniaturas.has(camada)) miniaturas.set(camada, miniaturaDaCamada(camada));
 			const proprio = dados.imagens?.[camada];
 			amostra.style.backgroundImage = `url("${proprio ? '/assets/' + encodeURIComponent(proprio) : miniaturas.get(camada)}")`;
 		}
@@ -175,6 +176,23 @@ function escolher(ferramenta) {
 
 const opcoesDeRelevo = (lista) => lista.map((r) => [r, nomeDe(r)]);
 
+/** Oceano em volta do planeta. */
+function secaoDoOceano(planeta) {
+	const d = planeta.userData.agua;
+	const mudar = (mudancas) => tentar(() => mudarOceano(planeta, mudancas, false));
+	const titulo = elemento('div', 'me-subtitulo', 'Oceano');
+	if (!d) return [titulo, botao('Adicionar oceano', () => mudar({}), { classe: 'me-largo', icone: 'agua' })];
+	const ajuste = (chave, min, max, passo) => deslizante(d[chave], min, max, passo, (v) => { clearTimeout(secaoDoOceano.espera); secaoDoOceano.espera = setTimeout(() => mudar({ [chave]: v }), 300); });
+	return [titulo,
+		linha('Estilo', selecao(Object.keys(ESTILOS).map((e) => [e, nomeDe(e)]), d.estilo, (estilo) => mudar({ estilo }))),
+		linha('Nível do mar (m)', ajuste('nivel', -3, 3, 0.05)),
+		linha('Ondas', ajuste('ondas', 0, 2, 0.05)),
+		linha('Espuma', ajuste('espuma', 0, 1, 0.05)),
+		linha('Transparência (m)', ajuste('clareza', 0.1, 8, 0.1)),
+		linha('Qualidade', selecao([['alta', 'Alta'], ['leve', 'Leve']], d.qualidade, (qualidade) => mudar({ qualidade }))),
+		botao('Remover o oceano', () => mudar({ remover: true }), { classe: 'me-largo', icone: 'lixeira' })];
+}
+
 /** Tamanho e relevo pronto do planeta escolhido. */
 function secaoDoPlaneta(planeta) {
 	let raio = planeta.geometry.dados.raio;
@@ -240,7 +258,7 @@ function desenhar() {
 		if (!redondo) itens.push(...secaoDaVegetacao(terreno));
 	}
 	if (redondo) {
-		itens.push(...secaoDoPlaneta(terreno), elemento('div', 'me-subtitulo', 'Outro planeta'),
+		itens.push(...secaoDoOceano(terreno), ...secaoDoPlaneta(terreno), elemento('div', 'me-subtitulo', 'Outro planeta'),
 			linha('Raio do novo (m)', deslizante(pincel.raioDePlaneta, 4, 40, 1, (v) => (pincel.raioDePlaneta = v))),
 			botao('Criar outro planeta', () => tentar(outroPlaneta), { classe: 'me-destaque', icone: 'mais' }));
 		return painel.replaceChildren(...itens);

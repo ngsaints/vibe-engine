@@ -85,7 +85,8 @@ function secaoDoCeu(d) {
 	});
 	const itens = [elemento('div', 'me-subtitulo', 'Céu'), linha('Imagem 360°', escolha)];
 	if (d?.ceu) itens.push(linha('Giro do céu', deslizante('giroCeu', d.giroCeu ?? 0, -180, 180, 1)));
-	itens.push(botao('Importar céu (HDR, EXR, JPG, PNG)', () => seletor.click(), { classe: 'me-largo', icone: 'imagem' }), seletor);
+	itens.push(botao('Importar céu (HDR, EXR, JPG, PNG)', () => seletor.click(), { classe: 'me-largo', icone: 'imagem' }), seletor,
+		elemento('div', 'me-texto', 'Para usar o seu: uma imagem 360° (panorama com a largura igual a duas vezes a altura, como 4096 x 2048) ou um HDRI (.hdr, .exr). Há HDRIs gratuitos em polyhaven.com/hdris. Depois ajuste a direção do sol para a sombra combinar.'));
 	return itens;
 }
 

@@ -108,7 +108,11 @@ Com o painel **Terreno** aberto numa fase dessas dá para subir, descer, suaviza
 
 ## Iluminação
 
-Botão **Luz**: escolha **Amanhecer, Dia, Entardecer, Noite, Nublado** ou **Espaço**. Céu, sol, sombras e neblina entram juntos. Ajuste direção e altura do sol, intensidade e neblina em tempo real. **Lâmpada** e **Tocha** acrescentam luzes no centro da vista. No jogo, as sombras acompanham o personagem principal.
+Botão **Luz**: escolha **Amanhecer, Dia, Entardecer, Noite, Nublado** ou **Espaço**. Céu, sol, sombras e neblina entram juntos. Amanhecer, Dia, Entardecer e Nublado têm céu calculado pela física da atmosfera, com disco do sol e nuvens, que muda com a direção e a altura do sol. Ajuste direção e altura do sol, intensidade e neblina em tempo real. **Lâmpada** e **Tocha** acrescentam luzes no centro da vista. No jogo, as sombras acompanham o personagem principal.
+
+**Espaço** e **Noite** têm Via Láctea, nebulosas discretas e milhares de estrelas.
+
+**Pela IA:** copie a imagem para a pasta `assets` do projeto (a ação `situacao` diz onde fica) e peça `configurar_iluminacao` com `ceu: "meu-ceu.hdr"`; `ceu: ""` volta ao céu do clima e `giroCeu` vira o panorama.
 
 **Céu próprio:** em Luz > Céu, use **Importar céu** com uma imagem 360°: HDRI (**.hdr** ou **.exr**, o padrão da Unity e da Unreal) ou panorama PNG/JPG na proporção 2:1. Ele aparece no fundo, ilumina e reflete nos objetos; **Giro do céu** vira o panorama. No Conteúdo, os HDRIs ficam na aba **Céus** (dois cliques aplicam). Sites como o Poly Haven oferecem HDRIs gratuitos (CC0). A direção do sol não é lida da imagem: ajuste no controle para a sombra combinar.
 
@@ -140,7 +144,7 @@ Botão **Terreno**: crie com relevo pronto, esculpa com **Subir, Descer, Suaviza
 
 Cavernas: este tipo de terreno (mapa de altura, como na Unity e na Unreal) não faz teto. Use **Furar** e encaixe um modelo de caverna ou túnel.
 
-Ele já vem com **camadas de textura**: grama, areia nas baixadas, pedra nas encostas e neve no alto. Clique numa camada na paleta e pinte. **Auto** devolve a escolha automática. Dá para trocar a imagem de cada camada por uma sua (clique na camada > **Usar minha imagem**, ou solte a imagem em cima dela) e ajustar o tamanho da repetição. Prefira imagens sem emenda ("seamless") de 1K ou 2K; o mapa de **cor** é o que entra na camada.
+Ele já vem com **camadas de textura** fotográficas (PBR, com relevo e brilho; do Poly Haven, uso livre CC0): grama com falhas de terra, areia nas baixadas, pedra nas encostas e neve no alto. Elas se misturam pelas frestas e não mostram repetição ao longe. Clique numa camada na paleta e pinte. **Auto** devolve a escolha automática. Dá para trocar a imagem de cada camada por uma sua (clique na camada > **Usar minha imagem**, ou solte a imagem em cima dela) e ajustar o tamanho da repetição. Prefira imagens sem emenda ("seamless") de 1K ou 2K; o mapa de **cor** é o que entra na camada.
 
 ## 2D
 
@@ -175,7 +179,9 @@ A vegetação recebe a luz, a sombra e a neblina da fase (a sombra só aparece a
 
 ## Água
 
-No painel **Terreno**, botão **Adicionar água** (a IA usa a ação `criar_agua`). Para fazer um lago, cave o terreno e ajuste o **nível** da água. Estilos prontos: **Lago, Mar, Tropical** e **Pântano**; no painel do objeto você muda tamanho, cores, ondas, velocidade, espuma e transparência. Em **Qualidade: Alta** (o padrão) ela reflete o céu, o sol e a paisagem, distorce o que está embaixo, desenha fios de luz no fundo e faz espuma em volta de qualquer coisa. Para isso a cena é desenhada mais duas vezes: em máquina fraca use **Leve**, que reflete só o céu e tira a profundidade das alturas do terreno.
+No painel **Terreno**, botão **Adicionar água** (a IA usa a ação `criar_agua`). Para fazer um lago, cave o terreno e ajuste o **nível** da água. Estilos prontos: **Lago, Mar, Tropical** e **Pântano**; no painel do objeto você muda tamanho, cores, ondas, velocidade, espuma e transparência. Em **Qualidade: Alta** (o padrão) as ondas são movidas por vento e calculadas na placa de vídeo (o método FFT dos oceanos de cinema), com espuma nas cristas, brilho do sol, luz atravessando a onda, reflexo da paisagem, fundo distorcido que some na profundidade e luz desenhada no chão. O controle **Ondas** é a força do vento; num lago pequeno as ondas ficam curtas sozinhas. Para um mar, crie a água com 200 a 400 m de largura. Em máquina fraca use **Leve**: quatro ondas simples e reflexo só do céu.
+
+**Oceano no planeta:** com um planeta na cena, o painel **Terreno** mostra **Adicionar oceano**. A água envolve a bola, enche o que estiver abaixo do **nível do mar** e acompanha o pincel: cavou, encheu. Pela IA, `criar_agua` com `objeto` = planeta (e `remover` para tirar). No planeta não há reflexo da paisagem, só do céu.
 
 Limites: ainda não há nado nem objetos boiando (o personagem anda pelo fundo), não há vista de baixo d'água, e na vista 2D vale a versão leve. Na lista de objetos é onde se seleciona a água (o clique na vista atravessa). Precisa do renderizador WebGL.
 
@@ -232,7 +238,6 @@ Veja **MAPA.md**. Depois de mudar código: `node verificar.mjs`
 - Importação de FBX do Mixamo ainda não foi testada com um arquivo real.
 - Modelos animados grandes deixam o arquivo da fase pesado.
 - No terreno, uma textura aplicada em **Cor** cobre as camadas.
-- As camadas padrão são desenhadas pelo editor; para visual realista, troque por imagens próprias.
 - Texturas ficam embutidas no arquivo da fase.
 - Sons entram no Conteúdo, mas ainda não vão para a cena.
 - Sem editor visual de lógica (tipo Blueprints).

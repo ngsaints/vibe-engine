@@ -35,10 +35,14 @@ Terminal (cli.mjs) ─┘
 | Painel de scripts | `ponte/interface/scripts.js`; modelos prontos em `ponte/runtime/modelos-script.js` |
 | Menus do botão direito | `ponte/interface/menu.js` |
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
-| Texturas do terreno em camadas | `ponte/runtime/camadas.js` (paleta em `interface/terreno.js`) |
+| Texturas do terreno em camadas (fotos PBR, triplanar, sem repetição visível) | `ponte/runtime/camadas.js`; imagens CC0 em `ponte/texturas/` (publicação copia em `servidor/publicar.mjs`); paleta em `interface/terreno.js` |
+| Céu atmosférico com sol e nuvens | `ponte/runtime/ceu.js`, usado pelos climas em `runtime/iluminacao.js` (campo `atmosfera`) |
+| Céu estrelado (Espaço e Noite): Via Láctea, nebulosas, estrelas | `ponte/runtime/ceu-estrelado.js` |
+| Ondas de vento (FFT na placa de vídeo) | `ponte/runtime/agua-ondas.js`, usado pela água de qualidade alta em `runtime/agua.js` (`ONDAS_FFT`) |
 | Terreno: geometria, relevo e pincéis | `ponte/runtime/terreno.js` (ações em `ponte/acoes/terreno.js`) |
 | **Vegetação** (grama e flores pintadas no terreno, com vento) | `ponte/runtime/vegetacao.js`; prévia em `interface/vegetacao.js`, ação em `acoes/vegetacao.js`, pincéis em `interface/terreno.js` |
 | **Água** (ondas, reflexo do céu, espuma na beira do terreno) | `ponte/runtime/agua.js`; prévia em `interface/agua.js`, ação em `acoes/agua.js`, ajustes em `interface/propriedades.js`, botão no painel de terreno |
+| **Oceano de planeta** (casca de água em volta da bola) | `ponte/runtime/agua-planeta.js`; ação em `acoes/agua.js` (`mudarOceano`), painel em `interface/terreno.js` (`secaoDoOceano`); dados em `planeta.userData.agua`, com `nivel` em metros do raio |
 | Partículas | motor em `ponte/runtime/particulas.js`; efeitos prontos (camadas) em `particulas-tipos.js`; imagens desenhadas em `particulas-texturas.js`; menu e prévia em `ponte/interface/efeitos.js`, ajustes em `interface/propriedades.js` |
 | Animação automática de modelos e sprites | `ponte/runtime/animacoes.js` |
 | Movimentos prontos (girar, flutuar...) | `ponte/runtime/movimento.js` |
@@ -161,6 +165,6 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `adicionar_animacoes` | Junta a um personagem as animações de um FBX/GLB da pasta assets (Mixamo, mesmo esqueleto) | `ponte/acoes/efeitos.js` |
 | `configurar_movimento` | Animação pronta sem script (2D ou 3D) | `ponte/acoes/efeitos.js` |
 | `plantar_vegetacao` | Grama e flores em um terreno | `ponte/acoes/vegetacao.js` |
-| `criar_agua` | Cria uma superfície de água (ondas, reflexo, refração, espuma) ou, com objeto, ajusta uma existente | `ponte/acoes/agua.js` |
+| `criar_agua` | Água com ondas, refração e espuma | `ponte/acoes/agua.js` |
 | `criar_particulas` | Cria um efeito de partículas em camadas ou, com objeto, liga/ajusta partículas nele | `ponte/acoes/efeitos.js` |
 <!-- acoes:fim -->

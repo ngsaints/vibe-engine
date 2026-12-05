@@ -9,17 +9,19 @@ import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { personagemPrincipal } from './camera.js';
 import { planetaDe, cimaEm } from './planeta.js';
 import { urlDoAsset } from './caminhos.js';
+import { criarCeuAtmosferico } from './ceu.js';
+import { criarCeuEstrelado } from './ceu-estrelado.js';
 
 export const ARQUIVO_DE_CEU = /\.(hdr|exr|png|jpe?g|webp)$/i;
 
-// direcao e altura do sol em graus; neblina de 0 a 1
+// direcao e altura do sol em graus; neblina de 0 a 1; atmosfera = céu calculado (ceu.js) em vez de degradê
 export const CLIMAS = {
-	amanhecer: { nome: 'Amanhecer', alto: '#6f8fd6', horizonte: '#ffd3bd', sol: '#ffd0a8', forcaSol: 1.9, ambiente: '#bcc6ee', chao: '#6a5a55', forcaAmbiente: 1.1, direcao: 80, altura: 16, neblina: 0.25 },
-	dia: { nome: 'Dia', alto: '#4f9be6', horizonte: '#d3ebfb', sol: '#fff3dd', forcaSol: 2.6, ambiente: '#cfe6ff', chao: '#6f6c58', forcaAmbiente: 1.2, direcao: 35, altura: 55, neblina: 0 },
-	entardecer: { nome: 'Entardecer', alto: '#42518f', horizonte: '#ffab6b', sol: '#ffa261', forcaSol: 3.1, ambiente: '#d9a9c4', chao: '#6e5750', forcaAmbiente: 1.5, direcao: -70, altura: 14, neblina: 0.2 },
+	amanhecer: { nome: 'Amanhecer', alto: '#6f8fd6', horizonte: '#ffd3bd', sol: '#ffd0a8', forcaSol: 1.9, ambiente: '#bcc6ee', chao: '#6a5a55', forcaAmbiente: 1.1, direcao: 80, altura: 9, neblina: 0.25, atmosfera: { nuvens: 0.4, poeira: 1.3, exposicao: 1.35 } },
+	dia: { nome: 'Dia', alto: '#4f9be6', horizonte: '#d3ebfb', sol: '#fff3dd', forcaSol: 2.6, ambiente: '#cfe6ff', chao: '#6f6c58', forcaAmbiente: 1.2, direcao: 35, altura: 42, neblina: 0, atmosfera: { nuvens: 0.34, poeira: 0.55, exposicao: 1.3 } },
+	entardecer: { nome: 'Entardecer', alto: '#42518f', horizonte: '#ffab6b', sol: '#ffa261', forcaSol: 3.1, ambiente: '#d9a9c4', chao: '#6e5750', forcaAmbiente: 1.5, direcao: -70, altura: 9, neblina: 0.2, atmosfera: { nuvens: 0.45, poeira: 1.7, exposicao: 1.4 } },
 	noite: { nome: 'Noite', alto: '#040919', horizonte: '#1a2850', sol: '#9db6ff', forcaSol: 0.7, ambiente: '#35487c', chao: '#0c0f18', forcaAmbiente: 0.65, direcao: 130, altura: 42, neblina: 0.15, estrelas: true },
-	nublado: { nome: 'Nublado', alto: '#929fb0', horizonte: '#d0d6dd', sol: '#e9edf3', forcaSol: 0.9, ambiente: '#e0e6ee', chao: '#6b6e71', forcaAmbiente: 1.8, direcao: 20, altura: 65, neblina: 0.35 },
-	espaco: { nome: 'Espaço', alto: '#05061a', horizonte: '#1c1650', sol: '#fff4e4', forcaSol: 2.8, ambiente: '#93a0ea', chao: '#4a3d68', forcaAmbiente: 1.25, direcao: 40, altura: 52, neblina: 0, estrelas: true, vazio: true },
+	nublado: { nome: 'Nublado', alto: '#929fb0', horizonte: '#d0d6dd', sol: '#e9edf3', forcaSol: 0.9, ambiente: '#e0e6ee', chao: '#6b6e71', forcaAmbiente: 1.8, direcao: 20, altura: 55, neblina: 0.35, atmosfera: { nuvens: 0.95, cinza: 0.85, poeira: 1.5, exposicao: 1.2 } },
+	espaco: { nome: 'Espaço', alto: '#02030a', horizonte: '#0b0f24', sol: '#fff6ea', forcaSol: 3.1, ambiente: '#8494c4', chao: '#2a2836', forcaAmbiente: 1.0, direcao: 40, altura: 52, neblina: 0, estrelas: true, vazio: true },
 };
 
 export const completar = (dados) => {
@@ -55,52 +57,23 @@ export function carregarCeu(arquivo) {
 export const ceuCarregado = (arquivo) => proprios.get(arquivo);
 
 const ceus = new Map();
-function ceu(nome) {
-	if (ceus.has(nome)) return ceus.get(nome);
+function ceu({ clima: nome, direcao, altura }) {
 	const c = CLIMAS[nome];
-	const tela = document.createElement('canvas');
-	// "vazio" é o espaço: sem chão, com estrelas em volta inteira.
-	const largura = c.vazio ? 2048 : c.estrelas ? 1024 : 16, alturaDaTela = c.vazio ? 1024 : 512;
-	tela.width = largura;
-	tela.height = alturaDaTela;
-	const g = tela.getContext('2d');
-	const d = g.createLinearGradient(0, 0, 0, alturaDaTela);
-	d.addColorStop(0, c.alto);
-	d.addColorStop(0.5, c.horizonte);
-	if (!c.vazio) d.addColorStop(0.62, c.horizonte);
-	d.addColorStop(1, c.vazio ? c.alto : c.chao);
-	g.fillStyle = d;
-	g.fillRect(0, 0, largura, alturaDaTela);
-	if (c.estrelas) {
-		let s = 911;
-		const sorte = () => (s = (s * 16807) % 2147483647) / 2147483647;
-		if (c.vazio) {
-			// nebulosas bem suaves
-			for (const cor of ['120,70,200', '40,110,190', '190,80,150', '60,60,170', '40,130,160', '130,60,170']) {
-				const x = 200 + sorte() * 1650, y = 260 + sorte() * 500, r = 150 + sorte() * 220;
-				const mancha = g.createRadialGradient(x, y, 0, x, y, r);
-				mancha.addColorStop(0, `rgba(${cor},0.26)`);
-				mancha.addColorStop(1, `rgba(${cor},0)`);
-				g.fillStyle = mancha;
-				g.fillRect(x - r, y - r, r * 2, r * 2);
-			}
-		}
-		for (let i = 0; i < (c.vazio ? 2600 : 520); i++) {
-			g.fillStyle = `rgba(255,255,255,${0.35 + sorte() * 0.65})`;
-			const raio = sorte() < 0.04 ? 1.5 : 0.7;
-			// No espaço, a altura segue a esfera para as estrelas não se amontoarem nos polos.
-			const x = sorte() * largura, y = c.vazio ? (Math.acos(1 - 2 * sorte()) / Math.PI) * alturaDaTela : sorte() * 235;
-			g.beginPath();
-			g.arc(x, y, raio, 0, Math.PI * 2);
-			g.fill();
-		}
+	const chave = c.atmosfera ? `${nome}:${direcao}:${altura}` : nome;
+	if (ceus.has(chave)) return ceus.get(chave);
+	if (c.atmosfera) {
+		const textura = criarCeuAtmosferico({ ...c.atmosfera, chao: c.chao, sol: posicaoDoSol(direcao, Math.max(altura, 1)).normalize() });
+		textura.name = 'ceu-' + nome;
+		gerados.add(textura);
+		// arrastar o controle do sol cria muitos céus: guarda só os últimos
+		if (ceus.size > 8) { const [velha, antiga] = ceus.entries().next().value; ceus.delete(velha); antiga.dispose(); }
+		ceus.set(chave, textura);
+		return textura;
 	}
-	const textura = new THREE.CanvasTexture(tela);
-	textura.mapping = THREE.EquirectangularReflectionMapping;
-	textura.colorSpace = THREE.SRGBColorSpace;
+	const textura = criarCeuEstrelado(c);
 	textura.name = 'ceu-' + nome;
 	gerados.add(textura);
-	ceus.set(nome, textura);
+	ceus.set(chave, textura);
 	return textura;
 }
 
@@ -162,7 +135,7 @@ function aplicarCeu(cena, dados) {
 	const proprio = dados.ceu ? proprios.get(dados.ceu) : undefined;
 	proteger(cena);
 	semAjustesDeCeu(cena);
-	cena.background = proprio ?? ceu(dados.clima);
+	cena.background = proprio ?? ceu(dados);
 	cena.environment = proprio ?? null;
 	if (!proprio) return;
 	cena.backgroundIntensity = dados.forca;
@@ -203,7 +176,7 @@ export function aplicarIluminacao(cena, entrada = cena.userData.iluminacao) {
 	const dados = completar(entrada);
 	const clima = CLIMAS[dados.clima] ?? CLIMAS.dia;
 	aplicarCeu(cena, dados);
-	cena.fog = dados.neblina > 0 ? new THREE.Fog(clima.horizonte, 2 + 55 * (1 - dados.neblina), 30 + 190 * (1 - dados.neblina)) : null;
+	cena.fog = dados.neblina > 0 ? new THREE.Fog(cena.background?.userData?.horizonte ?? clima.horizonte, 2 + 55 * (1 - dados.neblina), 30 + 190 * (1 - dados.neblina)) : null;
 	if (sol) {
 		sol.color.set(clima.sol);
 		sol.intensity = clima.forcaSol * dados.forca;
