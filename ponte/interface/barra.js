@@ -76,6 +76,24 @@ function desenharPainel(info) {
 	);
 }
 
+/** Cada passo aperta mais um pouco; o primeiro em que a barra não cobre os menus é o que fica. */
+const APERTOS = [[], ['me-barra-media'], ['me-barra-media', 'me-barra-justa'], ['me-duas-linhas']];
+
+/** Janela estreita: a barra encurta os rótulos e, se ainda não couber ao lado dos menus, desce para uma linha própria. */
+function ajustarLargura(barra) {
+	const corpo = document.body;
+	const antes = corpo.style.getPropertyValue('--me-faixa');
+	const fimDosMenus = Math.max(0, ...[...document.querySelectorAll('#menubar > .menu:not(.right)')].map((m) => m.getBoundingClientRect().right));
+	for (const classes of APERTOS) {
+		corpo.classList.remove(...APERTOS.flat());
+		corpo.classList.add(...classes);
+		if (barra.getBoundingClientRect().left >= fimDosMenus + 8) break;
+	}
+	const faixa = corpo.classList.contains('me-duas-linhas') ? barra.offsetHeight + 'px' : '';
+	corpo.style.setProperty('--me-faixa', faixa);
+	if (faixa !== antes) estado.editor.signals.windowResize.dispatch(); // a vista 3D mudou de altura
+}
+
 export function montarBarra() {
 	const barra = elemento('div', 'me-barra');
 	const botaoModo = botao('3D', alternarModo, { classe: 'me-botao-modo', icone: 'modo', titulo: 'Alternar vista 2D / 3D' });
@@ -104,6 +122,11 @@ export function montarBarra() {
 	document.body.append(barra, painel, menuJogar);
 	barra.querySelectorAll('[data-dica]').forEach((b) => b.removeAttribute('title'));
 	mostrarJogar(false);
+
+	// Refaz a conta quando a janela muda e quando a própria barra muda (nomes do projeto e da fase).
+	const ajustar = () => requestAnimationFrame(() => ajustarLargura(barra));
+	window.addEventListener('resize', ajustar);
+	new ResizeObserver(ajustar).observe(barra);
 
 	// O botão Play da aba Project também mantém a barra em dia.
 	const { signals } = estado.editor;

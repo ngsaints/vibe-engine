@@ -427,3 +427,30 @@ body:has(#script:not([style*="display: none"])) .me-painel-scripts { background:
 	.me-barra .me-botao { padding-left: 7px; padding-right: 7px; }
 	.me-barra .me-botao.me-jogar, .me-barra .me-botao.me-parar { min-width: 74px; }
 }
+
+/* ---------- falta de espaço: quem decide o passo é barra.js, medindo ---------- */
+body.me-barra-media .me-barra { left: auto; right: 358px; transform: none; gap: 4px; }
+body.me-barra-media .me-barra .me-botao { padding-left: 7px; padding-right: 7px; }
+body.me-barra-media .me-barra .me-rotulo { display: none; }
+body.me-barra-media .me-barra :is(.me-jogar, .me-parar, .me-botao-projeto, .me-botao-fase, .me-botao-modo, .me-botao-ia) .me-rotulo { display: inline-block; }
+body.me-barra-justa .me-barra .me-botao:is(.me-botao-projeto, .me-botao-fase, .me-botao-ia) .me-rotulo { display: none; }
+
+/* nem assim coube: a barra ganha uma linha própria */
+body.me-duas-linhas .me-barra {
+	top: 36px; left: 0; right: 0; transform: none; box-sizing: border-box; min-height: 38px; padding: 4px 6px;
+	flex-wrap: wrap; justify-content: center; align-items: center;
+	background: var(--me-vidro); backdrop-filter: var(--me-desfoque); border-bottom: 1px solid var(--me-borda);
+}
+body.me-duas-linhas :is(#viewport, #script, #player) { top: calc(36px + var(--me-faixa)); }
+@media (min-width: 601px) {
+	body.me-duas-linhas :is(#sidebar, #resizer) { top: calc(36px + var(--me-faixa)); }
+}
+@media (max-width: 600px) {
+	body.me-duas-linhas :is(#viewport, #script, #player) { height: calc(100% - 356px - var(--me-faixa)); }
+}
+body.me-duas-linhas :is(.me-painel-ia, .me-painel-ajuda, .me-painel-objeto, .me-painel-fases, .me-painel-terreno, .me-painel-camera, .me-painel-scripts, .me-painel-luz) {
+	top: calc(46px + var(--me-faixa)); max-height: calc(100vh - 110px - var(--me-faixa));
+}
+body.me-duas-linhas .me-menu { top: calc(40px + var(--me-faixa)); }
+body.me-duas-linhas .me-aviso:not(.me-aviso-jogo) { top: calc(46px + var(--me-faixa)); }
+body.me-duas-linhas .me-painel-ia { right: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; }
