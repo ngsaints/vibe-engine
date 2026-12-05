@@ -9,6 +9,7 @@ import { RAIZ, THREE_DIR, PROJETO, ASSETS } from './config.mjs';
 import { carregarProjeto } from './projeto.mjs';
 import { lerJogo } from './fases.mjs';
 import { nomeDeArquivo } from './pacote.mjs';
+import { enxugarFase, enxugarCodigo, separarFisica, assetsUsados } from './otimizar.mjs';
 
 export const PLATAFORMAS = ['web', 'windows'];
 
@@ -81,21 +82,26 @@ async function montar() {
 	const nome = jogo.nome ?? 'Meu jogo';
 	const arquivos = {};
 	let webgpu = false;
+	const projetos = [];
 	for (const fase of jogo.fases) {
 		const projeto = await carregarProjeto(fase.id, { registrar: false });
 		if (!projeto) throw new Error(`A fase "${fase.nome}" está vazia.`);
 		webgpu ||= projeto.project?.renderer === 'WebGPURenderer';
 		delete projeto.history;
-		arquivos[`fases/${fase.id}.json`] = strToU8(JSON.stringify(projeto));
+		projetos.push(projeto);
+		arquivos[`fases/${fase.id}.json`] = strToU8(JSON.stringify(enxugarFase(projeto)));
 	}
 	arquivos['jogo.json'] = strToU8(JSON.stringify({ nome, inicial: jogo.inicial, fases: jogo.fases }));
 	arquivos['index.html'] = strToU8(pagina(nome));
-	for (const [url, dados] of await motor(webgpu ? ['/build/three.webgpu.js'] : [])) arquivos['motor' + url] = dados;
-	for (const e of await readdir(ASSETS, { withFileTypes: true }).catch(() => [])) if (e.isFile()) arquivos['assets/' + e.name] = await readFile(join(ASSETS, e.name));
-	return { nome, arquivos };
+	for (const [url, dados] of await motor(webgpu ? ['/build/three.webgpu.js'] : [])) arquivos['motor' + url] = /\.m?js$/.test(url) ? Buffer.from(enxugarCodigo(dados.toString('utf8'))) : dados;
+	separarFisica(arquivos);
+	const conteudo = (await readdir(ASSETS, { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => e.name);
+	const usados = assetsUsados(conteudo, projetos);
+	for (const arquivo of usados) arquivos['assets/' + arquivo] = await readFile(join(ASSETS, arquivo));
+	return { nome, arquivos, semUso: conteudo.filter((c) => !usados.includes(c)) };
 }
 
-const zipar = (arquivos) => zipSync(Object.fromEntries(Object.entries(arquivos).map(([c, d]) => [c, [d, { level: /\.(png|jpe?g|webp|mp3|ogg)$/i.test(c) ? 0 : 6 }]])));
+const zipar = (arquivos) => zipSync(Object.fromEntries(Object.entries(arquivos).map(([c, d]) => [c, [d, { level: /\.(png|jpe?g|webp|mp3|ogg)$/i.test(c) ? 0 : 9 }]])));
 
 async function web({ nome, arquivos }, saida) {
 	const pasta = join(saida, 'web');
@@ -142,5 +148,5 @@ export async function publicar(plataforma) {
 	const saida = pastaDePublicacao();
 	await mkdir(saida, { recursive: true });
 	const resultado = await (plataforma === 'web' ? web : windows)(jogo, saida);
-	return { plataforma, jogo: jogo.nome, ...resultado };
+	return { plataforma, jogo: jogo.nome, ...resultado, ...(jogo.semUso.length ? { semUso: jogo.semUso } : {}) };
 }

@@ -87,6 +87,8 @@ O `.vibeproj` fica dentro da pasta do projeto e sozinho não leva os arquivos. O
 | **Web** | `<jogo>-web.zip` e a pasta `web/` | No itch.io, envie o ZIP e marque "This file will be played in the browser". Precisa estar num site: abrir o `index.html` com dois cliques não funciona |
 | **Windows** | `<jogo>.exe` | Dois cliques. Usa o Edge, que já vem no Windows, e o compilador do próprio Windows: nada para instalar. Sem assinatura digital, em outro computador o Windows pode pedir "Mais informações > Executar assim mesmo" |
 
+**A publicação já sai otimizada, sem perda de qualidade:** malhas e animações vão na precisão que a placa de vídeo usa, a física vai como arquivo `.wasm`, o código do motor vai sem os blocos de documentação e os arquivos do Conteúdo que nenhuma fase cita ficam de fora (a janela mostra quais). Se um script seu monta o caminho de um arquivo da pasta `assets` por conta própria, todos vão junto.
+
 Android e iOS ainda não: ver `PLANO.md`. No celular também faltam os controles de toque.
 
 ## Primeira abertura
