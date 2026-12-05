@@ -49,6 +49,24 @@ function Viewport( editor ) {
 	const GRID_COLORS_LIGHT = [ 0x999999, 0x777777 ];
 	const GRID_COLORS_DARK = [ 0x555555, 0x888888 ];
 
+	// [Meu Editor] o fundo e a grade seguem o tema do editor (claro ou escuro), não o do sistema
+	function vestirVista() {
+
+		const escuro = document.documentElement.dataset.tema === 'escuro';
+		renderer.setClearColor( escuro ? 0x2b2b2c : 0xaaaaaa );
+		updateGridColors( grid1, grid2, escuro ? GRID_COLORS_DARK : GRID_COLORS_LIGHT );
+
+	}
+
+	window.addEventListener( 'me-tema', function () {
+
+		if ( ! renderer ) return;
+		vestirVista();
+		renderer.getClearColor( editor.viewportColor );
+		render();
+
+	} );
+
 	const grid = new THREE.Group();
 
 	const grid1 = new THREE.GridHelper( 30, 30 );
@@ -373,24 +391,7 @@ function Viewport( editor ) {
 		renderer = newRenderer;
 
 		renderer.setAnimationLoop( animate );
-		renderer.setClearColor( 0xaaaaaa );
-
-		if ( window.matchMedia ) {
-
-			const mediaQuery = window.matchMedia( '(prefers-color-scheme: dark)' );
-			mediaQuery.addEventListener( 'change', function ( event ) {
-
-				renderer.setClearColor( event.matches ? 0x333333 : 0xaaaaaa );
-				updateGridColors( grid1, grid2, event.matches ? GRID_COLORS_DARK : GRID_COLORS_LIGHT );
-
-				render();
-
-			} );
-
-			renderer.setClearColor( mediaQuery.matches ? 0x333333 : 0xaaaaaa );
-			updateGridColors( grid1, grid2, mediaQuery.matches ? GRID_COLORS_DARK : GRID_COLORS_LIGHT );
-
-		}
+		vestirVista(); // [Meu Editor]
 
 		renderer.getClearColor( editor.viewportColor );
 

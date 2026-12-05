@@ -1,19 +1,31 @@
 // Aplica o tema (tema.css) e reúne os ícones SVG e os nomes exibidos na interface.
 // Regra visual: nada de emoji ou caractere fazendo papel de ícone. Ícone novo entra aqui.
 
+const GUARDADO = 'me-tema';
+
+/** O tema escolhido; na primeira vez, o do sistema. */
+export const temaAtual = () => localStorage.getItem(GUARDADO) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+
+/** Veste a página (e avisa a vista 3D, que escolhe o fundo e a grade). */
+export function aplicarTema(tema, lembrar = false) {
+	document.documentElement.dataset.tema = tema;
+	if (lembrar) localStorage.setItem(GUARDADO, tema);
+	window.dispatchEvent(new Event('me-tema'));
+}
+
 export function montarTema() {
 	const link = document.createElement('link');
 	link.rel = 'stylesheet';
 	link.href = '/ponte/interface/tema.css';
 	document.body.appendChild(link); // depois do main.css (que fica no body) para prevalecer
-	// O estilo original escurece sozinho conforme o sistema. O modo escuro será nosso, pelo tema.css.
+	// O estilo original escurece sozinho conforme o sistema. Quem manda no claro e no escuro é o nosso tema.css.
 	for (const folha of document.styleSheets) {
 		if (!folha.href?.endsWith('/css/main.css')) continue;
 		for (let i = folha.cssRules.length - 1; i >= 0; i--) {
 			if (folha.cssRules[i].conditionText?.includes('prefers-color-scheme: dark')) folha.deleteRule(i);
 		}
 	}
-	document.documentElement.dataset.tema = 'claro';
+	aplicarTema(temaAtual());
 }
 
 // Grade de 24, traço 1.75, pontas arredondadas.
@@ -80,6 +92,7 @@ export const ICONES = {
 	grama: svg('<path d="M4 20c.3-4.500 1.6-7.500 4-9.500-.4 3.5.2 6.5 1 9.500M10 20c-.2-7 1-12 3.500-15.500-.6 5.500 0 10.5 1 15.500M16 20c.2-3.800 1.600-6.800 4-8.5-1 2.8-1.2 5.500-1 8.500M3 20h18"/>'),
 	flor: svg('<circle cx="12" cy="8.500" r="2.200"/><path d="M12 6.300c-.8-3-4.5-2-3.7.5-2.8.200-2.500 4 .3 3.8-1.3 2.600 2 4.300 3.4 1.9 1.400 2.4 4.7.7 3.4-1.9 2.800.2 3.100-3.600.3-3.8.800-2.500-2.900-3.500-3.7-.5zM12 12.5V21M12 18c-1.5-2-3.5-2.500-5-2"/>'),
 	arrancar: svg('<path d="m8.500 19.500-4-4a1.800 1.8 0 0 1 0-2.5l8-8a1.800 1.800 0 0 1 2.500 0l4.500 4.500a1.800 1.800 0 0 1 0 2.500l-7.500 7.500zM8 9.500l6.500 6.500M8.500 19.500H20"/>'),
+	tema: svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'),
 	agua: svg('<path d="M12 3.500c3 3.600 5 6.100 5 8.600a5 5 0 0 1-10 0c0-2.500 2-5 5-8.600z"/><path d="M3.500 19.500c1.400-1.600 2.8-1.600 4.300 0s2.800 1.600 4.2 0 2.800-1.600 4.300 0 2.800 1.600 4.2 0"/>'),
 	confete: svg('<path d="M4.500 19.500 9 8.500l6.500 6.5zM14 5.500c1 .8 1 2 0 3M17 11.500c1.200-.8 2.4-.6 3.200.2M18.500 4.500h.01M20 8h.01M10.500 4h.01"/>'),
 };

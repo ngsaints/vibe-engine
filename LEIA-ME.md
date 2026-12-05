@@ -15,6 +15,7 @@ Dê dois cliques em **Abrir Editor.bat** e deixe a janela aberta. O endereço é
 | Ícone de janela ao lado do Jogar | Joga em uma janela pop-up ou em nova guia |
 | **Conteúdo** | Navegador de arquivos: importe e arraste para a cena |
 | **Atalhos** | Lista dos atalhos estilo Unreal |
+| Ícone de meio círculo | Alterna entre **modo claro** e **modo escuro**; a escolha fica lembrada (na primeira vez, segue o sistema) |
 | **MCP** | Liga ou desliga a IA, mostra a configuração e as últimas mudanças |
 
 O ▶ da barra de baixo é só a linha do tempo de animação.

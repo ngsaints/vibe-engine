@@ -8,6 +8,7 @@ import { alternarScripts } from './scripts.js';
 import { alternarLuz } from './luz.js';
 import { alternarEfeitos } from './efeitos.js';
 import { montarVista, alternarModo } from './vista2d.js';
+import { aplicarTema } from './tema.js';
 
 let botaoJogar, botaoIa, painel, menuJogar, ultimaIa = '';
 
@@ -94,6 +95,16 @@ function ajustarLargura(barra) {
 	if (faixa !== antes) estado.editor.signals.windowResize.dispatch(); // a vista 3D mudou de altura
 }
 
+/** Botão claro / escuro. A dica diz para onde ele leva. */
+function botaoDeTema() {
+	const escuro = () => document.documentElement.dataset.tema === 'escuro';
+	const dica = () => (escuro() ? 'Usar o modo claro' : 'Usar o modo escuro');
+	const nomear = (b) => { b.dataset.dica = dica(); b.setAttribute('aria-label', dica()); };
+	const b = botao('', () => { aplicarTema(escuro() ? 'claro' : 'escuro', true); nomear(b); }, { classe: 'me-quadrado', icone: 'tema', titulo: 'Tema' });
+	nomear(b);
+	return b;
+}
+
 export function montarBarra() {
 	const barra = elemento('div', 'me-barra');
 	const botaoModo = botao('3D', alternarModo, { classe: 'me-botao-modo', icone: 'modo', titulo: 'Alternar vista 2D / 3D' });
@@ -110,6 +121,7 @@ export function montarBarra() {
 		botao('Efeitos', alternarEfeitos, { icone: 'efeitos', titulo: 'Efeitos e partículas' }),
 		botao('Conteúdo', alternarNavegador, { icone: 'conteudo', titulo: 'Conteúdo (Ctrl+Espaço)' }),
 		botao('Atalhos', alternarAjuda, { icone: 'atalhos', titulo: 'Atalhos' }),
+		botaoDeTema(),
 		botaoIa);
 	painel = elemento('div', 'me-vidro me-painel me-painel-ia');
 	painel.hidden = true;

@@ -4,6 +4,9 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { APP } from '../editor/js/libs/app.js';
 import { criarSistemas } from './runtime/sistemas.js'; // inclui o registro do terreno
 import { ligarJogo } from './runtime/jogo.js';
+import { temaAtual } from './interface/tema.js';
+
+document.documentElement.dataset.tema = temaAtual();
 
 window.THREE = THREE; // o reprodutor e os scripts dos jogos usam este nome
 THREE.ObjectLoader.registerGeometry('TextGeometry', TextGeometry);

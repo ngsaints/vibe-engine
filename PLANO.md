@@ -53,7 +53,7 @@ Cada fase já fica em pasta própria. Hoje a IA só mexe na fase aberta no edito
 ## Interface
 
 - Sempre moderna, com vidro (glassmorphism).
-- Modo claro hoje; **modo escuro depois** (redefinir as variáveis de `ponte/interface/tema.css`).
+- Dois temas, claro (cinzas, azul fechado) e escuro (carvão, âmbar), sóbrios e fáceis de usar; só as variáveis de `ponte/interface/tema.css` mudam entre eles.
 
 ## Código aberto
 

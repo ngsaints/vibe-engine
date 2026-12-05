@@ -105,6 +105,7 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 | `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker |
 | `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase e `passo()` para o teste automático (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
+| `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema |
 | `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
 
 ## Ações
