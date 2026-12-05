@@ -7,6 +7,7 @@ export function montarAgua() {
 	const vivas = new Map(); // uuid -> { superficie, chave }
 	const inicio = performance.now();
 	setInterval(() => {
+		const agora = (performance.now() - inicio) / 1000; // o mesmo instante para todas as águas
 		const presentes = new Set();
 		if (!estado.jogando && !document.hidden) {
 			editor.scene.traverse((objeto) => {
@@ -29,7 +30,7 @@ export function montarAgua() {
 				objeto.updateWorldMatrix(true, false);
 				viva.superficie.malha.matrix.copy(objeto.matrixWorld);
 				viva.superficie.malha.matrixWorldNeedsUpdate = true;
-				viva.superficie.atualizar(editor.scene, objeto.matrixWorld, (performance.now() - inicio) / 1000);
+				viva.superficie.atualizar(editor.scene, objeto.matrixWorld, agora);
 			});
 		}
 		const sumiram = [...vivas.keys()].filter((id) => !presentes.has(id));

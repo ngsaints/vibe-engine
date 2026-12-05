@@ -12,7 +12,7 @@ import { nomeDeArquivo } from './pacote.mjs';
 import { NOME_DO_EDITOR } from '../compartilhado/marca.mjs';
 
 const ARQUIVOS = ['Abrir Editor.bat', 'CLAUDE.md', 'LEIA-ME.md', 'MAPA.md', 'PLANO.md', 'LICENSE', 'cli.mjs', 'verificar.mjs', 'package.json', 'package-lock.json', 'vendor/three/LICENSE', 'vendor/three/package.json'];
-const PASTAS = ['compartilhado', 'lib', 'mcp', 'ponte', 'servidor', 'testes','vendor/three/build', 'vendor/three/editor', 'vendor/three/examples/jsm', 'vendor/three/examples/fonts', 'vendor/three/files', 'node_modules'];
+const PASTAS = ['exemplos', 'compartilhado', 'lib', 'mcp', 'ponte', 'servidor', 'testes','vendor/three/build', 'vendor/three/editor', 'vendor/three/examples/jsm', 'vendor/three/examples/fonts', 'vendor/three/files', 'node_modules'];
 // node_modules/three veio só como dependência de outras: o editor usa o de vendor/.
 const IGNORAR = new Set(['node_modules/three', 'node_modules/.cache', '.git']);
 

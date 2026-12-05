@@ -1,0 +1,19 @@
+{
+	"formato": "meu-editor-3d/projeto",
+	"versao": 1,
+	"inicial": "fase-1",
+	"atual": "fase-1",
+	"fases": [
+		{
+			"id": "fase-1",
+			"nome": "Vale",
+			"pasta": ""
+		},
+		{
+			"id": "planeta",
+			"nome": "Planeta",
+			"pasta": ""
+		}
+	],
+	"nome": "Primeiro jogo"
+}

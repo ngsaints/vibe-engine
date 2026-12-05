@@ -4,7 +4,7 @@
 // Em qualidade alta usa as mesmas ondas de vento da água plana, projetadas pelos três eixos.
 import * as THREE from 'three';
 import { aguas, criarPaisagem, completarAgua } from './agua.js';
-import { criarOndas } from './agua-ondas.js';
+import { ondasDe } from './agua-ondas.js';
 import { texturaDeEspuma } from './agua-fundo.js';
 import { luzesDaCena } from './iluminacao.js';
 
@@ -247,7 +247,7 @@ export function criarOceano(geometriaDoPlaneta, entrada) {
 		if (usado !== material) return;
 		const v = material.uniforms;
 		if (comVento) {
-			vento ??= criarOndas({ vento: 3 + dados.ondas * 8, alcance: 900 });
+			vento ??= ondasDe(renderer, { pontos: 128, vento: 3 + dados.ondas * 8, alcance: 900 }, dados.velocidade);
 			vento.calcular(renderer, v.tempo.value * dados.velocidade);
 			v.onda1.value = vento.deslocamento[1];
 			v.onda2.value = vento.deslocamento[2];
@@ -256,7 +256,7 @@ export function criarOceano(geometriaDoPlaneta, entrada) {
 			v.lados.value.fromArray(vento.lados);
 		}
 		const debaixo = mar !== null && camera.getWorldPosition(p).distanceTo(v.centro.value) <= mar + 0.02;
-		const pronta = !!paisagem && !!cenaDaFase && !debaixo && paisagem.desenhar(renderer, cenaDaFase, camera, null);
+		const pronta = !!paisagem && !!cenaDaFase && !debaixo && paisagem.desenhar(renderer, cenaDaFase, camera, null, v.tempo.value);
 		v.temPaisagem.value = pronta ? 1 : 0;
 		renderer.getCurrentViewport(v.janela.value);
 		if (pronta) {

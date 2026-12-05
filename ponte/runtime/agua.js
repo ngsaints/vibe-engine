@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { luzesDaCena } from './iluminacao.js';
 import { criarOceano } from './agua-planeta.js';
-import { criarOndas } from './agua-ondas.js';
+import { ondasDe } from './agua-ondas.js';
 import { abrirMascara, medidas, texturaDaMascara } from './agua-pintada.js';
 import { criarAguaDeLado } from './agua-lado.js';
 import { criarVistaDeBaixo, texturaDeEspuma } from './agua-fundo.js';
@@ -302,32 +302,59 @@ function alturaDoTerreno(terreno, x, z, ponto) {
 
 export const aguas = new Set(); // superfícies vivas: nenhuma aparece nos desenhos que alimentam o reflexo
 
+// Cada água desenha os seus passes e se pinta logo em seguida: um só conjunto de telas por renderizador serve a todas.
+let alvos = new WeakMap(), paisagens = 0;
+const criados = new Set();
+function alvosDe(renderer) {
+	if (!alvos.has(renderer)) {
+		const opcoes = { type: THREE.HalfFloatType };
+		const par = {
+			embaixo: new THREE.WebGLRenderTarget(4, 4, { ...opcoes, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) }),
+			reflexo: new THREE.WebGLRenderTarget(4, 4, opcoes),
+			feito: null, espelhado: null, quando: 0, // o que já está desenhado nelas
+		};
+		alvos.set(renderer, par);
+		criados.add(par);
+	}
+	return alvos.get(renderer);
+}
+
 /**
  * Os dois desenhos extras da água de qualidade alta, vistos da câmera atual:
  * "embaixo" (cor e profundidade do que a água cobre) e "reflexo" (a cena espelhada no nível da água).
  */
 export function criarPaisagem() {
-	const opcoes = { type: THREE.HalfFloatType };
-	const embaixo = new THREE.WebGLRenderTarget(4, 4, { ...opcoes, depthTexture: new THREE.DepthTexture(4, 4, THREE.FloatType) });
-	const reflexo = new THREE.WebGLRenderTarget(4, 4, opcoes);
+	paisagens++;
 	const espelho = new THREE.PerspectiveCamera();
 	const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 	const olho = new THREE.Vector3(), frente = new THREE.Vector3(), cima = new THREE.Vector3(), giro = new THREE.Matrix4(), tamanho = new THREE.Vector4();
 
 	return {
-		embaixo, reflexo, espelho,
+		embaixo: null, reflexo: null, espelho,
 		matriz: new THREE.Matrix4(),
-		/** Devolve false quando não dá (vista 2D, câmera embaixo d'água). nivel null = sem reflexo (planeta). */
-		desenhar(renderer, cena, camera, nivel) {
+		/** Devolve false quando não dá (vista 2D, câmera embaixo d'água). nivel null = sem reflexo (planeta).
+		 * "marca" identifica o instante: várias águas no mesmo quadro aproveitam os mesmos desenhos. */
+		desenhar(renderer, cena, camera, nivel, marca) {
 			if (!camera.isPerspectiveCamera) return false;
 			olho.setFromMatrixPosition(camera.matrixWorld);
 			if (nivel !== null && olho.y <= nivel + 0.02) return false;
+			const par = alvosDe(renderer);
+			const { embaixo, reflexo } = par;
+			this.embaixo = embaixo;
+			this.reflexo = reflexo;
 			renderer.getCurrentViewport(tamanho);
 			const largura = Math.max(4, Math.round(tamanho.z)), altura = Math.max(4, Math.round(tamanho.w));
 			if (embaixo.width !== largura || embaixo.height !== altura) {
 				embaixo.setSize(largura, altura);
 				reflexo.setSize(Math.max(4, largura >> 1), Math.max(4, altura >> 1));
+				par.feito = par.espelhado = null;
 			}
+			const agora = performance.now();
+			if (agora - par.quando > 40) par.feito = par.espelhado = null;
+			const instante = marca === undefined ? null : `${marca}|${cena.uuid}|${camera.uuid}|${camera.matrixWorld.elements.join()}`;
+			const temEmbaixo = instante !== null && par.feito === instante;
+			const doNivel = nivel === null || instante === null ? null : `${instante}|${Math.round(nivel * 20)}`;
+			const temReflexo = doNivel !== null && par.espelhado === doNivel;
 			// câmera espelhada no nível da água, olhando para o ponto espelhado
 			giro.extractRotation(camera.matrixWorld);
 			frente.set(0, 0, -1).applyMatrix4(giro).add(olho);
@@ -342,21 +369,27 @@ export function criarPaisagem() {
 			espelho.updateMatrixWorld();
 			this.matriz.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(espelho.projectionMatrix).multiply(espelho.matrixWorldInverse);
 
+			if (temEmbaixo && (nivel === null || temReflexo)) return true; // outra água já desenhou isto neste quadro
 			const antes = { alvo: renderer.getRenderTarget(), cortes: renderer.clippingPlanes, limpar: renderer.autoClear, sombras: renderer.shadowMap.autoUpdate };
 			const visiveis = [...aguas].filter((m) => m.visible);
 			for (const m of visiveis) m.visible = false;
 			renderer.autoClear = true;
 			renderer.shadowMap.autoUpdate = false; // as sombras do quadro já estão prontas
 			try {
-				renderer.setRenderTarget(embaixo);
-				renderer.clear();
-				renderer.render(cena, camera);
+				if (!temEmbaixo) {
+					renderer.setRenderTarget(embaixo);
+					renderer.clear();
+					renderer.render(cena, camera);
+					par.feito = instante;
+					par.quando = agora;
+				}
 				if (nivel === null) return true;
 				plano.constant = -(nivel - 0.03); // no reflexo só entra o que está acima da água
 				renderer.clippingPlanes = [plano];
 				renderer.setRenderTarget(reflexo);
 				renderer.clear();
 				renderer.render(cena, espelho);
+				par.espelhado = doNivel;
 			} finally {
 				renderer.clippingPlanes = antes.cortes;
 				renderer.shadowMap.autoUpdate = antes.sombras;
@@ -366,7 +399,12 @@ export function criarPaisagem() {
 			}
 			return true;
 		},
-		descartar() { embaixo.depthTexture.dispose(); embaixo.dispose(); reflexo.dispose(); },
+		descartar() {
+			if (--paisagens > 0) return;
+			for (const { embaixo, reflexo } of criados) { embaixo.depthTexture.dispose(); embaixo.dispose(); reflexo.dispose(); }
+			criados.clear();
+			alvos = new WeakMap();
+		},
 	};
 }
 
@@ -386,7 +424,8 @@ export function criarSuperficie(entrada) {
 		mascara = texturaDaMascara(m);
 	};
 	if (pintada) abrir(dados.pintada);
-	const lado = pintada ? 128 : 300;
+	// poças e lagos pequenos não precisam da grade de um mar
+	const lado = pintada ? 128 : Math.round(THREE.MathUtils.clamp(Math.max(dados.largura, dados.profundidade) * 8, 96, 300));
 	let geometria = comVento
 		? new THREE.PlaneGeometry(2, 2, lado, lado).rotateX(-Math.PI / 2) // grade de -1 a 1; o sombreador a espalha
 		: plana();
@@ -446,7 +485,7 @@ export function criarSuperficie(entrada) {
 		v.debaixo.value = mergulhada(camera) === null ? 0 : 1;
 		if (comVento) {
 			const grande = !pintada && Math.max(dados.largura, dados.profundidade) >= 80;
-			vento ??= criarOndas({ pontos: grande ? 256 : 128, vento: 3 + dados.ondas * 8, alcance: pintada ? 900 : THREE.MathUtils.clamp(Math.max(dados.largura, dados.profundidade) * 70, 600, 80000) });
+			vento ??= ondasDe(renderer, { pontos: grande ? 256 : 128, vento: 3 + dados.ondas * 8, alcance: pintada ? 900 : THREE.MathUtils.clamp(Math.max(dados.largura, dados.profundidade) * 70, 600, 80000) }, dados.velocidade);
 			vento.calcular(renderer, v.tempo.value * dados.velocidade);
 			vento.deslocamento.forEach((t, i) => (v['onda' + i].value = t));
 			vento.derivadas.forEach((t, i) => (v['inclina' + i].value = t));
@@ -455,7 +494,7 @@ export function criarSuperficie(entrada) {
 			// anda em passos, para os vértices não "nadarem" quando a câmera se mexe
 			v.centro.value.set(Math.round(THREE.MathUtils.clamp(naAgua.x, -dados.largura / 2, dados.largura / 2) * 2) / 2, Math.round(THREE.MathUtils.clamp(naAgua.z, -dados.profundidade / 2, dados.profundidade / 2) * 2) / 2);
 		}
-		const pronta = !!paisagem && !!cenaDaFase && paisagem.desenhar(renderer, cenaDaFase, camera, malha.matrixWorld.elements[13]);
+		const pronta = !!paisagem && !!cenaDaFase && paisagem.desenhar(renderer, cenaDaFase, camera, malha.matrixWorld.elements[13], v.tempo.value);
 		v.temPaisagem.value = pronta ? 1 : 0;
 		renderer.getCurrentViewport(v.janela.value);
 		if (pronta) {

@@ -1,6 +1,6 @@
 // Câmera e atalhos no estilo Unreal. A lista exibida na ajuda fica em LISTA.
 import * as THREE from 'three';
-import { estado, avisar, elemento, botaoFechar, painelLateral } from '../comum.js';
+import { estado, avisar, elemento, botao, botaoFechar, painelLateral } from '../comum.js';
 import { duplicar } from '../acoes/cena.js';
 import { alternarJogo } from './barra.js';
 import { alternarNavegador } from './navegador-assets.js';
@@ -15,6 +15,8 @@ export const LISTA = [
 	['Botão direito + W A S D', 'Voar'],
 	['Botão direito + E / Q', 'Subir / descer'],
 	['Botão direito + roda', 'Mudar a velocidade do voo'],
+	['V (ou o botão Modo livre)', 'Voar sem segurar o mouse; arraste para olhar'],
+	['Controle (joystick)', 'Analógico esquerdo anda, direito olha, gatilhos sobem e descem, LB/RB velocidade'],
 	['Shift enquanto voa', 'Voar mais rápido'],
 	['Botão esquerdo (arrastar)', 'Girar em volta'],
 	['Roda', 'Aproximar / afastar'],
@@ -69,12 +71,26 @@ function montarVoo() {
 	const { editor } = estado;
 	const area = document.getElementById('viewport');
 	const teclas = new Set();
-	let voando = false, velocidade = 6, distancia = 10, anterior = 0;
+	let voando = false, livre = false, arrastando = false, velocidade = 6, distancia = 10, anterior = 0;
+	let botaoLivre = null;
 	const giro = new THREE.Euler(0, 0, 0, 'YXZ');
 	const mudou = () => editor.signals.cameraChanged.dispatch(editor.camera);
 
+	const olhar = (dx, dy) => {
+		giro.setFromQuaternion(editor.camera.quaternion);
+		giro.y -= dx;
+		giro.x = THREE.MathUtils.clamp(giro.x - dy, -1.55, 1.55);
+		editor.camera.quaternion.setFromEuler(giro);
+	};
+	/** Mantém a órbita coerente: o centro fica à frente da nova posição. */
+	const recentrar = () => editor.controls.center.set(0, 0, -distancia).applyQuaternion(editor.camera.quaternion).add(editor.camera.position);
+	const mudarVelocidade = (vezes) => {
+		velocidade = THREE.MathUtils.clamp(velocidade * vezes, 0.5, 200);
+		avisar(`Velocidade do voo: ${velocidade.toFixed(1)}`);
+	};
+
 	function passo(agora) {
-		if (!voando) return;
+		if (!voando && !livre) return;
 		const dt = Math.min((agora - anterior) / 1000, 0.1);
 		anterior = agora;
 		const eixo = (mais, menos) => (teclas.has(mais) ? 1 : 0) - (teclas.has(menos) ? 1 : 0);
@@ -89,47 +105,119 @@ function montarVoo() {
 	}
 
 	function parar() {
+		arrastando = false;
 		if (!voando) return;
 		voando = false;
-		teclas.clear();
-		// Mantém a órbita coerente: o centro fica à frente da nova posição.
-		editor.controls.center.set(0, 0, -distancia).applyQuaternion(editor.camera.quaternion).add(editor.camera.position);
+		if (!livre) teclas.clear();
+		recentrar();
 	}
+
+	const comecar = () => {
+		distancia = Math.max(editor.camera.position.distanceTo(editor.controls.center), 1);
+		anterior = performance.now();
+	};
+
+	/** Modo livre: as teclas voam sem segurar o mouse; arrastar com qualquer botão olha em volta. */
+	function modoLivre(ligar = !livre) {
+		if (ligar && (estado.jogando || !editor.camera.isPerspectiveCamera || editor.viewportCamera !== editor.camera)) return avisar('O modo livre vale na vista 3D do editor.', true);
+		if (ligar === livre) return;
+		livre = ligar;
+		botaoLivre?.classList.toggle('me-destaque', livre);
+		teclas.clear();
+		if (livre) {
+			editor.deselect();
+			comecar();
+			if (!voando) requestAnimationFrame(passo);
+			avisar('Modo livre: W A S D voam, E/Q sobem e descem, arraste para olhar. V ou Esc sai.');
+		} else recentrar();
+	}
+
+	// Controle (joystick): vale sempre que o jogo não está rodando, sem precisar ligar nada.
+	let anteriorDoControle = performance.now(), movendo = false, apertados = '';
+	function controle(agora) {
+		requestAnimationFrame(controle);
+		const dt = Math.min((agora - anteriorDoControle) / 1000, 0.1);
+		anteriorDoControle = agora;
+		if (estado.jogando || document.hidden) return;
+		const pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected);
+		if (!pad) return;
+		const eixo = (n) => (Math.abs(pad.axes[n] ?? 0) < 0.16 ? 0 : pad.axes[n]);
+		const valor = (n) => pad.buttons[n]?.value ?? 0;
+		const andar = [eixo(0), eixo(1)], virar = [eixo(2), eixo(3)], subir = valor(7) - valor(6);
+		const ombros = `${valor(4) > 0.5}${valor(5) > 0.5}`;
+		if (ombros !== apertados) {
+			if (valor(5) > 0.5) mudarVelocidade(1.25);
+			else if (valor(4) > 0.5) mudarVelocidade(0.8);
+			apertados = ombros;
+		}
+		if (!andar[0] && !andar[1] && !virar[0] && !virar[1] && !subir) {
+			if (movendo) { movendo = false; recentrar(); }
+			return;
+		}
+		const camera = editor.camera;
+		if (!movendo) { movendo = true; distancia = Math.max(camera.position.distanceTo(editor.controls.center), 1); }
+		if (camera.isOrthographicCamera) {
+			// no 2D: o analógico arrasta a vista e os gatilhos aproximam
+			camera.position.x += andar[0] * velocidade * 2 * dt;
+			camera.position.y -= andar[1] * velocidade * 2 * dt;
+			editor.controls.center.x = camera.position.x;
+			editor.controls.center.y = camera.position.y;
+			camera.zoom *= 1 + subir * dt;
+			camera.updateProjectionMatrix();
+		} else {
+			olhar(virar[0] * 2.2 * dt, virar[1] * 1.8 * dt);
+			const mover = new THREE.Vector3(andar[0], 0, andar[1]).applyQuaternion(camera.quaternion);
+			mover.y += subir;
+			camera.position.addScaledVector(mover, velocidade * (valor(10) > 0.5 ? 3 : 1) * dt);
+			recentrar();
+		}
+		mudou();
+	}
+	requestAnimationFrame(controle);
 
 	// Captura antes dos controles originais, que usavam o botão direito para arrastar a vista.
 	area.addEventListener('pointerdown', (e) => {
-		if (e.button !== 2 || estado.jogando || e.target.tagName !== 'CANVAS' || editor.viewportCamera !== editor.camera) return;
+		if (estado.jogando || e.target.tagName !== 'CANVAS' || editor.viewportCamera !== editor.camera) return;
 		if (editor.camera.isOrthographicCamera) return; // em 2D o botão direito arrasta a vista
+		if (e.button !== 2 && !livre) return;
 		e.stopPropagation();
 		e.preventDefault();
 		e.target.setPointerCapture(e.pointerId);
-		distancia = Math.max(editor.camera.position.distanceTo(editor.controls.center), 1);
+		if (livre) { arrastando = true; return; }
+		comecar();
 		voando = true;
-		anterior = performance.now();
 		requestAnimationFrame(passo);
 	}, true);
 	area.addEventListener('pointermove', (e) => {
-		if (!voando) return;
-		if (!(e.buttons & 2)) return parar();
-		giro.setFromQuaternion(editor.camera.quaternion);
-		giro.y -= e.movementX * 0.003;
-		giro.x = THREE.MathUtils.clamp(giro.x - e.movementY * 0.003, -1.55, 1.55);
-		editor.camera.quaternion.setFromEuler(giro);
+		if (!voando && !arrastando) return;
+		if (voando && !(e.buttons & 2)) return parar();
+		if (arrastando && !e.buttons) { arrastando = false; return; }
+		e.stopPropagation();
+		olhar(e.movementX * 0.003, e.movementY * 0.003);
 		mudou();
 	}, true);
-	window.addEventListener('pointerup', (e) => { if (e.button === 2) parar(); }, true);
+	window.addEventListener('pointerup', (e) => { if (livre) { arrastando = false; recentrar(); } else if (e.button === 2) parar(); }, true);
 	window.addEventListener('blur', parar);
 	area.addEventListener('wheel', (e) => {
-		if (!voando) return;
+		if (!voando && !livre) return;
 		e.stopPropagation();
 		e.preventDefault();
-		velocidade = THREE.MathUtils.clamp(velocidade * (e.deltaY > 0 ? 0.8 : 1.25), 0.5, 200);
-		avisar(`Velocidade do voo: ${velocidade.toFixed(1)}`);
+		mudarVelocidade(e.deltaY > 0 ? 0.8 : 1.25);
 	}, { capture: true, passive: false });
 
+	botaoLivre = botao('Modo livre', () => modoLivre(), { icone: 'camera', titulo: 'Voar pela fase com W A S D (V)' });
+	botaoLivre.classList.add('me-vidro');
+	Object.assign(botaoLivre.style, { position: 'absolute', right: '12px', bottom: '12px', zIndex: 5 });
+	area.appendChild(botaoLivre);
+	editor.signals.startPlayer.add(() => { modoLivre(false); botaoLivre.hidden = true; });
+	editor.signals.stopPlayer.add(() => (botaoLivre.hidden = false));
+
 	return {
+		modoLivre,
+		get livre() { return livre; },
 		tecla(e, apertada) {
-			if (!voando) return false;
+			if (!voando && !livre) return false;
+			if (livre && (e.ctrlKey || e.metaKey || e.altKey)) return false; // atalhos como Ctrl+S seguem valendo
 			apertada ? teclas.add(e.code) : teclas.delete(e.code);
 			return true;
 		},
@@ -165,7 +253,8 @@ export function montarAtalhos() {
 			if (e.code === 'Escape') { consumir(e); alternarJogo(); return; }
 			return;
 		}
-		if (voo.tecla(e, true)) return consumir(e);
+		if (!digitando(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'KeyV' || (voo.livre && e.code === 'Escape'))) { consumir(e); return voo.modoLivre(); }
+		if (!digitando(e.target) && voo.tecla(e, true)) return consumir(e);
 		if (digitando(e.target)) return;
 		const ctrl = e.ctrlKey || e.metaKey;
 		const selecionado = editor.selected;

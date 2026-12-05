@@ -65,8 +65,8 @@ function ceu({ clima: nome, direcao, altura }) {
 		const textura = criarCeuAtmosferico({ ...c.atmosfera, chao: c.chao, sol: posicaoDoSol(direcao, Math.max(altura, 1)).normalize() });
 		textura.name = 'ceu-' + nome;
 		gerados.add(textura);
-		// arrastar o controle do sol cria muitos céus: guarda só os últimos
-		if (ceus.size > 8) { const [velha, antiga] = ceus.entries().next().value; ceus.delete(velha); antiga.dispose(); }
+		// cada céu ocupa memória da placa de vídeo: guarda só os últimos
+		if (ceus.size > 3) { const [velha, antiga] = ceus.entries().next().value; ceus.delete(velha); antiga.dispose(); }
 		ceus.set(chave, textura);
 		return textura;
 	}

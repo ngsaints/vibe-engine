@@ -139,7 +139,7 @@ export function criarVistaDeBaixo(superficie, paisagem, dentro, cena) {
 	malha.onBeforeRender = (renderer, c, camera, geometria, usado) => {
 		const nivel = usado === material ? dentro(camera) : null;
 		const fase = cena();
-		const ligada = nivel !== null && !!fase && paisagem.desenhar(renderer, fase, camera, null);
+		const ligada = nivel !== null && !!fase && paisagem.desenhar(renderer, fase, camera, null, uniforms.tempo.value);
 		malha.geometry.setDrawRange(0, ligada ? Infinity : 0);
 		if (!ligada) return;
 		uniforms.mapaCor.value = paisagem.embaixo.texture;

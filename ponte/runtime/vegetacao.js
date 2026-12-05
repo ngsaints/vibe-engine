@@ -210,6 +210,7 @@ const PETALAS = ['#ffffff', '#ffd83d', '#ff8fb8', '#b79bff', '#ff7048'];
 
 /** Os tufos de um terreno prontos para desenhar. grupo é filho (ou cópia da posição) do terreno. */
 export function criarVegetacao(geometria, entrada) {
+	const centro = new THREE.Vector3(), olho = new THREE.Vector3();
 	const ajustes = completarVegetacao(entrada);
 	const grade = abrirMapa(ajustes, geometria.dados);
 	const grupo = new THREE.Group();
@@ -249,6 +250,7 @@ export function criarVegetacao(geometria, entrada) {
 		recursos.push(desenho, tinta);
 		const boneco = new THREE.Object3D(), cor = new THREE.Color();
 		for (const tufos of blocos.values()) {
+			tufos.sort((a, b) => a[5] - b[5]); // ordem embaralhada: desenhar só os primeiros rareia por igual
 			const malha = new THREE.InstancedMesh(desenho, tinta, tufos.length);
 			tufos.forEach(([x, y, z, a, b, c], n) => {
 				const alto = ajustes.altura * (0.7 + b * 0.6) * (camada === 'flores' ? 1.05 : 1), largo = Math.max(0.28, ajustes.altura * 0.85) * (0.8 + c * 0.45);
@@ -266,7 +268,13 @@ export function criarVegetacao(geometria, entrada) {
 			malha.userData.particula = true;
 			malha.raycast = () => {};
 			// Passes de oclusão e desfoque trocam o material: milhares de folhas finas só sujariam a imagem.
-			malha.onBeforeRender = (r, s, k, g, usado) => { if (usado !== tinta) malha.count = 0; };
+			// Nível de detalhe: de perto o bloco inteiro; ao longe, cada vez menos tufos; além do alcance, nenhum.
+			malha.onBeforeRender = (r, s, camera, g, usado) => {
+				if (usado !== tinta) { malha.count = 0; return; }
+				centro.copy(malha.boundingSphere.center).applyMatrix4(malha.matrixWorld);
+				const longe = camera.isPerspectiveCamera ? centro.distanceTo(olho.setFromMatrixPosition(camera.matrixWorld)) - malha.boundingSphere.radius : 0;
+				malha.count = Math.ceil(tufos.length * (longe > ALCANCE ? 0 : longe > ALCANCE * 0.55 ? 0.35 : longe > ALCANCE * 0.3 ? 0.65 : 1));
+			};
 			malha.onAfterRender = () => { malha.count = tufos.length; };
 			grupo.add(malha);
 			total += tufos.length;

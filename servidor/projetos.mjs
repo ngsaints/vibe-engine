@@ -2,7 +2,7 @@
 // Cada um mora em projetos/<pasta>/ e é descrito pelo arquivo <pasta> + EXTENSAO_DE_PROJETO (lista de fases).
 import { readdir, readFile, writeFile, mkdir, rm, cp, rename, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { CASA, PROJETOS, EDITOR, EXTENSAO_DE_PROJETO, ASSETS, PROJETO, usarPasta } from './config.mjs';
+import { RAIZ, CASA, PROJETOS, EDITOR, EXTENSAO_DE_PROJETO, ASSETS, PROJETO, usarPasta } from './config.mjs';
 import { gravar, carimbo, salvarProjeto, esquecerSincronia, reobservarScripts, lerSeExiste } from './projeto.mjs';
 import { conferirPacote } from './pacote.mjs';
 import { FORMATO, EXTENSOES_ANTIGAS_DE_PROJETO } from '../compartilhado/marca.mjs';
@@ -86,11 +86,16 @@ export async function prepararProjetos() {
 	const { aberto } = await lerEditor();
 	let id = lista.includes(aberto) ? aberto : lista[0];
 	if (!id) {
-		// Instalação nova: o editor, ao abrir, preenche este projeto com o jogo de exemplo.
+		// Instalação nova: nasce com uma cópia do jogo de demonstração, para a pessoa mexer à vontade.
 		id = 'primeiro-jogo';
-		await mkdir(join(PROJETOS, id), { recursive: true });
-		const jogo = descrever('Primeiro jogo', { inicial: 'fase-1', atual: 'fase-1', exemplo: true, fases: [{ id: 'fase-1', nome: 'Vale', pasta: '' }] });
-		await gravar(join(PROJETOS, id, id + EXTENSAO_DE_PROJETO), JSON.stringify(jogo, null, '\t'));
+		const demonstracao = join(RAIZ, 'exemplos', id);
+		if (await existe(demonstracao)) await cp(demonstracao, join(PROJETOS, id), { recursive: true });
+		else {
+			// sem a pasta de exemplos, o editor monta um exemplo simples ao abrir
+			await mkdir(join(PROJETOS, id), { recursive: true });
+			const jogo = descrever('Primeiro jogo', { inicial: 'fase-1', atual: 'fase-1', exemplo: true, fases: [{ id: 'fase-1', nome: 'Vale', pasta: '' }] });
+			await gravar(join(PROJETOS, id, id + EXTENSAO_DE_PROJETO), JSON.stringify(jogo, null, '\t'));
+		}
 	}
 	await ligar(id);
 	await gravarEditor({ aberto: id });

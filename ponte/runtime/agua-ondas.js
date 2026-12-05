@@ -137,6 +137,27 @@ void main() {
 	derivadas = vec4(b.x, b.y, dxx, dzz);
 }`;
 
+const partilhadas = new WeakMap(); // renderizador -> Map(chave -> { ondas, usos })
+
+/** O mesmo mar serve a todas as águas iguais: uma poça a mais não custa mais memória nem mais cálculo. */
+export function ondasDe(renderer, opcoes, velocidade) {
+	if (!partilhadas.has(renderer)) partilhadas.set(renderer, new Map());
+	const mapa = partilhadas.get(renderer), chave = JSON.stringify([opcoes, velocidade]);
+	if (!mapa.has(chave)) mapa.set(chave, { ondas: criarOndas(opcoes), usos: 0 });
+	const item = mapa.get(chave);
+	item.usos++;
+	const { ondas } = item;
+	return {
+		lados: ondas.lados, deslocamento: ondas.deslocamento, derivadas: ondas.derivadas,
+		calcular: (r, tempo) => ondas.calcular(r, tempo),
+		descartar() {
+			if (--item.usos > 0) return;
+			ondas.descartar();
+			mapa.delete(chave);
+		},
+	};
+}
+
 /** pontos por lado (128 ou 256); vento em m/s; rumo em radianos; alcance em metros; ponta = quanto as cristas afinam. */
 export function criarOndas({ pontos: N = 128, vento = 7, rumo = 0.6, alcance = 8000, ponta = 0.95, semente = 7 } = {}) {
 	const ESTAGIOS = Math.log2(N);
