@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ngsaints/vibe-engine/releases/latest"><strong>Baixar para Windows</strong></a> ·
   <a href="#instalação">Instalação</a> ·
   <a href="#recursos">Recursos</a> ·
   <a href="#integração-com-ia">Integração com IA</a> ·
@@ -58,17 +59,35 @@ As principais operações da interface também estão disponíveis por **MCP** (
 
 ## Instalação
 
-| Requisito | Versão |
+### Instalador para Windows (recomendado)
+
+Para usar a engine, sem instalar mais nada. Requer Windows 10 ou 11, 64 bits.
+
+1. Abra a página da [versão mais recente](https://github.com/ngsaints/vibe-engine/releases/latest) e baixe **vibe-engine-instalar.exe**.
+2. Dê dois cliques no arquivo. Como ele ainda não tem assinatura digital, o Windows pode avisar: clique em **Mais informações** e em **Executar assim mesmo**.
+3. Ao terminar, o editor abre no navegador. Depois, use o atalho **Vibe Engine** na Área de Trabalho ou no menu Iniciar.
+
+O instalador leva o editor, as bibliotecas e o Node.js, não pede senha de administrador e instala em `%LOCALAPPDATA%\Programs\VibeEngine`.
+
+| Tarefa | Como fazer |
 |---|---|
-| Windows | 10 ou 11 |
-| [Node.js](https://nodejs.org) | 22 ou superior |
-| [Git](https://git-scm.com) | qualquer versão recente |
+| **Fechar** | Feche a janela do servidor, que fica minimizada na barra de tarefas |
+| **Atualizar** | Rode o instalador da versão nova. Os projetos são mantidos |
+| **Desinstalar** | Apague a pasta de instalação e os dois atalhos. Os projetos ficam em `projetos`, dentro dela: copie antes |
+
+### Pelo código-fonte
+
+Para quem quer alterar a engine. Requer [Node.js](https://nodejs.org) 22 ou superior e [Git](https://git-scm.com).
 
 ```powershell
 git clone https://github.com/ngsaints/vibe-engine.git
 ```
 
-Execute **Abrir Editor.bat**. Na primeira execução as dependências são instaladas (requer internet) e o editor abre em `http://127.0.0.1:5178/editor/`, já com um jogo de exemplo: aperte **Jogar**, siga o caminho, junte os cristais e atravesse o portal até o planeta. Mantenha a janela do servidor aberta durante o uso.
+Execute **Abrir Editor.bat**, dentro da pasta criada. Na primeira execução as dependências são instaladas (requer internet).
+
+### Primeiros passos
+
+O editor abre em `http://127.0.0.1:5178/editor/`, já com um jogo de exemplo: aperte **Jogar**, siga o caminho, junte os cristais e atravesse o portal até o planeta. Mantenha a janela do servidor aberta durante o uso. Rode uma cópia de cada vez: todas usam o mesmo endereço.
 
 ## Integração com IA
 
