@@ -1,6 +1,6 @@
 // Painel "Câmera": personagem principal, tipo de câmera e visor ao vivo do que o jogador vai ver.
 import * as THREE from 'three';
-import { estado, avisar, elemento, botao, aoMudarFases } from '../comum.js';
+import { estado, avisar, elemento, botao, aoMudarFases, painelLateral } from '../comum.js';
 import { icone } from './tema.js';
 import { TIPOS_DE_CAMERA, posar, alvoDaCamera, personagemPrincipal, aplicarVistaFixa } from '../runtime/camera.js';
 import { mudarCamera, definirPrincipal } from '../acoes/camera.js';
@@ -71,7 +71,7 @@ export function verPelaCameraDoJogo(largura, altura, desenhar, ajustes = {}) {
 function atualizarVisor() {
 	if (painel.hidden) return;
 	visor.hidden = estado.jogando; // com o jogo rodando, o ajuste aparece direto nele
-	if (estado.jogando || document.hidden) return;
+	if (estado.jogando || estado.editor.carregando || document.hidden) return;
 	const largura = visor.clientWidth || 276, altura = Math.round(largura * 0.6);
 	pintor.setSize(largura, altura);
 	verPelaCameraDoJogo(largura, altura, (cena, camera) => pintor.render(cena, camera), previa);
@@ -133,6 +133,7 @@ export function montarCamera() {
 	controles = elemento('div');
 	painel.append(topo, visor, controles);
 	document.body.appendChild(painel);
+	painelLateral(painel, alternarCamera);
 	aoMudarFases.ouvir(() => { previa = {}; desenhar(); });
 	estado.editor.signals.historyChanged.add(() => { aoVivo(); if (!painel.contains(document.activeElement)) desenhar(); });
 	estado.editor.signals.startPlayer.add(() => { if (!painel.hidden) alternarCamera(); });

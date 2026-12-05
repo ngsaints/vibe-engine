@@ -1,5 +1,5 @@
 // Menu "Efeitos" (partículas) e a prévia animada delas dentro do editor.
-import { estado, avisar, elemento, botao } from '../comum.js';
+import { estado, avisar, elemento, botao, botaoFechar } from '../comum.js';
 import { TIPOS, criarEmissor } from '../runtime/particulas.js';
 import { nomeDe } from './tema.js';
 import { criarParticulasNaCena } from '../acoes/efeitos.js';
@@ -50,7 +50,9 @@ function montarPrevia() {
 export function montarEfeitos() {
 	menu = elemento('div', 'me-vidro me-painel me-menu me-menu-efeitos');
 	menu.hidden = true;
-	menu.append(elemento('div', 'me-subtitulo', 'Partículas'));
+	const topo = elemento('div', 'me-cabecalho');
+	topo.append(elemento('div', 'me-subtitulo', 'Partículas'), botaoFechar(alternarEfeitos));
+	menu.append(topo);
 	const grade = elemento('div', 'me-grade-efeitos');
 	for (const tipo of Object.keys(TIPOS)) {
 		grade.append(botao(nomeDe(tipo), () => {

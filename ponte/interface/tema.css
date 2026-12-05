@@ -197,10 +197,18 @@ body:has(#viewport:not(.with-animation)) #animation-resizer { display: none; }
 .me-aviso.me-aviso-jogo { top: 12px; left: 50%; max-width: 90%; }
 
 .me-painel-fases { top: 46px; left: 12px; width: 290px; max-height: calc(100vh - 110px); overflow: auto; z-index: 1002; }
-body.me-fases-aberto .me-painel-objeto { left: 314px; }
+body.me-fases-aberto .me-painel-objeto { left: 344px; } /* ao lado das fases, sem cobrir */
 .me-barra .me-botao-fase .me-rotulo { display: inline-block; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
-.me-cabecalho { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.me-cabecalho .me-titulo { margin: 0; }
+.me-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.me-cabecalho .me-titulo, .me-cabecalho .me-subtitulo { margin: 0; }
+.me-cabecalho > .me-titulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-cabecalho > .me-botao { flex: none; }
+.me-topo-botoes { display: flex; align-items: center; gap: 4px; }
+/* o título e o "x" ficam à vista mesmo com o painel rolado */
+:is(.me-painel-fases, .me-painel-terreno, .me-painel-luz, .me-painel-camera, .me-painel-scripts, .me-painel-hud, .me-painel-objeto, .me-painel-ia, .me-painel-ajuda) > .me-cabecalho:first-child {
+	position: sticky; top: -14px; z-index: 3; margin: -14px -14px 6px; padding: 10px 9px 8px 14px;
+	background: var(--me-vidro-forte); backdrop-filter: var(--me-desfoque); border-bottom: 1px solid var(--me-linha);
+}
 .me-fase { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 5px 0 10px; margin: 2px 0; border-radius: 9px; cursor: pointer; font-weight: 500; transition: background-color 0.12s; }
 .me-fase:hover, .me-fase.me-com-menu { background: var(--me-campo); }
 .me-fase.me-atual { background: var(--me-campo-ativo); box-shadow: 0 0 0 1px var(--me-destaque); font-weight: 600; }

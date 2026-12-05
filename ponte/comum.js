@@ -39,6 +39,23 @@ export async function chamar(caminho, corpo) {
 	return dados;
 }
 
+/**
+ * Troca o que está na vista sem desenhar pela metade. Os sombreadores são preparados antes, em segundo plano:
+ * a tela continua com a fase anterior e responde, em vez de congelar.
+ */
+export async function trocarCena(carregar) {
+	const { editor } = estado;
+	editor.carregando = true;
+	try {
+		await carregar();
+		const preparo = editor.renderizador?.compileAsync?.(editor.scene, editor.viewportCamera);
+		if (preparo) await Promise.race([preparo, new Promise((ok) => setTimeout(ok, 20000))]).catch((e) => console.warn(e.message));
+	} finally {
+		editor.carregando = false;
+		editor.signals.cameraChanged.dispatch(editor.camera);
+	}
+}
+
 /** Aparência sempre por classes de interface/tema.css, nunca por estilo solto. */
 export function elemento(tag, classe = '', texto) {
 	const e = document.createElement(tag);
@@ -62,6 +79,18 @@ export function botao(texto, aoClicar, { classe = '', icone, titulo } = {}) {
 	if (titulo || !texto) b.setAttribute('aria-label', titulo ?? icone);
 	b.addEventListener('click', () => { b.blur(); aoClicar(); }); // sem foco: Espaço no jogo não reaciona o botão
 	return b;
+}
+
+/** O "x" dos painéis flutuantes, sempre no canto de cima. */
+export const botaoFechar = (fechar) => botao('', fechar, { classe: 'me-quadrado me-mais', icone: 'fechar', titulo: 'Fechar' });
+
+const laterais = new Map(); // painel -> função que o fecha
+/** Os painéis grandes ocupam o mesmo canto: abrir um fecha os outros, para não ficarem empilhados. */
+export function painelLateral(painel, alternar) {
+	laterais.set(painel, alternar);
+	new MutationObserver(() => {
+		if (!painel.hidden) for (const [outro, fechar] of laterais) if (outro !== painel && !outro.hidden) fechar();
+	}).observe(painel, { attributes: true, attributeFilter: ['hidden'] });
 }
 
 export const arred = (v) => Math.round(v * 1000) / 1000;

@@ -192,7 +192,7 @@
 
 				function saveState() {
 
-					if ( editor.config.getKey( 'autosave' ) === false ) {
+					if ( editor.config.getKey( 'autosave' ) === false || editor.salvoPelaPonte ) { // [Meu Editor] quem salva é a pasta do projeto
 
 						return;
 

@@ -1,7 +1,7 @@
 // Painel "Iluminação": climas prontos, sol, sombras, neblina, efeitos visuais e luzes pontuais.
 import * as THREE from 'three';
 import { AddObjectCommand } from '../../editor/js/commands/AddObjectCommand.js';
-import { estado, avisar, chamar, elemento, botao, aoMudarFases, enviarAsset } from '../comum.js';
+import { estado, avisar, chamar, elemento, botao, aoMudarFases, enviarAsset, painelLateral } from '../comum.js';
 import { icone } from './tema.js';
 import { CLIMAS, completar, aplicarIluminacao, esquecerOriginais, ARQUIVO_DE_CEU } from '../runtime/iluminacao.js';
 import { mudarIluminacao, mudarComCeu, sincronizarLuz } from '../acoes/iluminacao.js';
@@ -108,7 +108,7 @@ function atualizarVisor() {
 	if (painel.hidden || !visor) return;
 	const dados = visualDeAgora();
 	visor.hidden = !temVisual(dados) || estado.jogando;
-	if (visor.hidden || document.hidden) return;
+	if (visor.hidden || estado.editor.carregando || document.hidden) return;
 	if (!pintor) {
 		pintor = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
 		desenhista = criarDesenhista(pintor);
@@ -213,6 +213,7 @@ export function montarLuz() {
 	visor.appendChild(elemento('span', 'me-visor-selo', 'Ao vivo'));
 	visor.hidden = true;
 	document.body.appendChild(painel);
+	painelLateral(painel, alternarLuz);
 	setInterval(atualizarVisor, 120);
 	const { signals } = estado.editor;
 	aoMudarFases.ouvir(() => { sincronizarLuz(); desenhar(); });

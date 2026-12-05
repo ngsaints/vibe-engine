@@ -1,7 +1,7 @@
 // Ações do grupo "fases" (registro: compartilhado/acoes.mjs). A interface usa as mesmas funções.
 import * as THREE from 'three';
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
-import { estado, chamar, aoMudarFases, executar } from '../comum.js';
+import { estado, chamar, aoMudarFases, executar, avisar, trocarCena } from '../comum.js';
 import { mudarModo } from '../interface/vista2d.js';
 import { salvarAgora } from '../ponte.js';
 import { projetoDePlaneta } from '../modelos-de-fase.js';
@@ -80,11 +80,14 @@ export async function abrir(ref) {
 		throw e;
 	}
 	// Se a carga falhar no meio, o editor continua sem salvar para não estragar nenhuma fase.
-	estado.editor.clear();
-	await estado.editor.fromJSON(dados.projeto);
-	estado.fase = dados.fase;
-	estado.ativo = true;
-	aoMudarFases.avisar();
+	avisar(`Abrindo ${dados.fase.nome}...`);
+	await trocarCena(async () => {
+		estado.editor.clear();
+		await estado.editor.fromJSON(dados.projeto);
+		estado.fase = dados.fase;
+		estado.ativo = true;
+		aoMudarFases.avisar(); // luz, céu e vista 2D entram antes de preparar os sombreadores
+	});
 	return dados.fase;
 }
 

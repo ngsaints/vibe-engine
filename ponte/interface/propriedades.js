@@ -1,5 +1,5 @@
 // Painel flutuante do objeto selecionado: física, controle, animações, movimento, sprite e partículas.
-import { estado, avisar, elemento, botao, definirDado, chamar, enviarAsset } from '../comum.js';
+import { estado, avisar, elemento, botao, botaoFechar, definirDado, chamar, enviarAsset } from '../comum.js';
 import { mudarFisica } from '../acoes/fisica.js';
 import { mudarSprite } from '../acoes/sprites.js';
 import { mudarAnimacao, mudarMovimento, mudarParticulas } from '../acoes/efeitos.js';
@@ -235,7 +235,9 @@ function desenhar() {
 	if (painel.hidden) return;
 	const titulo = elemento('div', 'me-titulo me-com-icone');
 	titulo.append(icone(objeto.isSprite ? 'imagem' : ehPlaneta(objeto) ? 'planeta' : ehRelevo(objeto) ? 'terreno' : objeto.userData.particulas ? 'efeitos' : objeto.userData.agua ? 'agua' : 'objeto'), elemento('span', '', objeto.name || objeto.type));
-	const itens = [titulo];
+	const topo = elemento('div', 'me-cabecalho');
+	topo.append(titulo, botaoFechar(() => editor.deselect()));
+	const itens = [topo];
 	if (!ehRelevo(objeto)) {
 		if (editor.scene.userData.principal === objeto.uuid) {
 			const selo = elemento('div', 'me-selo me-selo-principal');

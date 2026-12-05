@@ -2,7 +2,7 @@
 import { AddScriptCommand } from '../../editor/js/commands/AddScriptCommand.js';
 import { RemoveScriptCommand } from '../../editor/js/commands/RemoveScriptCommand.js';
 import { SetScriptValueCommand } from '../../editor/js/commands/SetScriptValueCommand.js';
-import { estado, avisar, elemento, botao, aoMudarFases } from '../comum.js';
+import { estado, avisar, elemento, botao, botaoFechar, painelLateral, aoMudarFases } from '../comum.js';
 import { icone } from './tema.js';
 import { MODELOS_DE_SCRIPT } from '../runtime/modelos-script.js';
 import { abrirMenu } from './menu.js';
@@ -111,7 +111,9 @@ function desenhar() {
 	const topo = elemento('div', 'me-cabecalho');
 	const titulo = elemento('div', 'me-titulo me-com-icone');
 	titulo.append(icone('codigo'), elemento('span', '', 'Scripts'), elemento('span', 'me-contagem', String(lista.reduce((n, o) => n + editor.scripts[o.uuid].length, 0))));
-	topo.append(titulo, botao('Novo script', () => novoScript(), { classe: 'me-destaque', icone: 'mais' }));
+	const botoes = elemento('span', 'me-topo-botoes');
+	botoes.append(botao('Novo script', () => novoScript(), { classe: 'me-destaque', icone: 'mais' }), botaoFechar(alternarScripts));
+	topo.append(titulo, botoes);
 	const itens = [topo];
 	if (formulario) itens.push(formulario);
 	else if (!lista.length) itens.push(elemento('div', 'me-texto', 'Nenhum script nesta fase. Um script dá comportamento a um objeto.'));
@@ -149,6 +151,7 @@ export function montarScripts() {
 	painel = elemento('div', 'me-vidro me-painel me-painel-scripts');
 	painel.hidden = true;
 	document.body.appendChild(painel);
+	painelLateral(painel, alternarScripts);
 	const { signals } = estado.editor;
 	for (const s of [signals.scriptAdded, signals.scriptChanged, signals.scriptRemoved, signals.historyChanged]) s.add(() => { if (!formulario) desenhar(); });
 	aoMudarFases.ouvir(() => { formulario = null; aberto = null; desenhar(); });

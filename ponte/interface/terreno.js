@@ -1,6 +1,6 @@
 // Construtor de terrenos: criar, esculpir com pincel, pintar e ampliar.
 import * as THREE from 'three';
-import { estado, avisar, elemento, botao, aoMudarFases, chamar, enviarAsset, definirDado } from '../comum.js';
+import { estado, avisar, elemento, botao, aoMudarFases, chamar, enviarAsset, definirDado, painelLateral } from '../comum.js';
 import { TerrenoGeometry, MATERIAIS, LADOS, RELEVOS, gerarRelevo, pincelar, copiar, ehTerreno } from '../runtime/terreno.js';
 import { criarTerreno, ampliarTerreno, trocarGeometria, configurarTerreno, detalharTerreno, criarPlaneta, redimensionarPlaneta } from '../acoes/terreno.js';
 import { RELEVOS_DE_PLANETA, PINCEIS_DE_PLANETA, gerarPlaneta, pincelarPlaneta, ehPlaneta } from '../runtime/planeta.js';
@@ -296,7 +296,7 @@ function desenhar() {
 		}), { icone: 'atualizar' }));
 		itens.push(elemento('div', 'me-subtitulo', 'Outro terreno'));
 	} else {
-		itens.push(...secaoDoPincelDeAgua(null), elemento('div', 'me-subtitulo', 'Terreno'), elemento('div', 'me-texto', 'Esta fase ainda não tem terreno. Se houver um chão plano, você pode apagá-lo depois.'));
+		itens.push(...secaoDoPincelDeAgua(null), elemento('div', 'me-subtitulo', 'Terreno'), elemento('div', 'me-texto', 'Esta fase ainda não tem terreno. Ao criar um, o chão plano sai junto (Ctrl+Z desfaz).'));
 	}
 	itens.push(linha('Lado (metros)', deslizante(pincel.tamanho, 10, 120, 5, (v) => (pincel.tamanho = v))));
 	if (!terreno) itens.push(linha('Relevo', selecao(RELEVOS.map((r) => [r, nomeDe(r)]), pincel.relevo, (v) => (pincel.relevo = v))));
@@ -532,6 +532,7 @@ export function montarTerreno() {
 	painel = elemento('div', 'me-vidro me-painel me-painel-terreno');
 	painel.hidden = true;
 	document.body.appendChild(painel);
+	painelLateral(painel, alternarTerreno);
 	montarPincel();
 	// Mantém as camadas ligadas em todo terreno da cena aberta (criado, carregado ou alterado).
 	const vestir = () => { let mudou = false; estado.editor.scene.traverse((o) => { mudou = vestirTerreno(o) || mudou; }); if (mudou) estado.editor.signals.cameraChanged.dispatch(estado.editor.camera); };

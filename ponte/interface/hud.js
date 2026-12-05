@@ -1,16 +1,11 @@
 // Painel "Interface": menus e placar do jogo, com a prévia por cima da vista (arraste para mover e redimensionar).
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { RemoveObjectCommand } from '../../editor/js/commands/RemoveObjectCommand.js';
-import { estado, avisar, chamar, elemento, botao, executar, enviarAsset, aoMudarFases } from '../comum.js';
+import { estado, avisar, chamar, elemento, botao, painelLateral, executar, enviarAsset, aoMudarFases } from '../comum.js';
 import { icone } from './tema.js';
 import { TIPOS, ACOES_DE_CLIQUE, TECLAS, FONTES, ehTela, ehInterface, telasDa, telaDe, dentro, criarCamada } from '../runtime/hud.js';
 import { MODELOS_DE_TELA, criarTela, criarItem, mudarUi, mudarClique, moverPara, reordenar, copiarAparencia } from '../acoes/hud.js';
 import { duplicar } from '../acoes/cena.js';
-import { alternarTerreno } from './terreno.js';
-import { alternarLuz } from './luz.js';
-import { alternarCamera } from './camera.js';
-import { alternarFases } from './fases.js';
-import { alternarScripts } from './scripts.js';
 
 let painel, previa, camada, marca, alca, vista, abriuSozinho = false, larguraDeDesenho = 0;
 const abertos = new Set(); // seções recolhidas que o usuário abriu
@@ -433,22 +428,11 @@ async function listar() {
 	fontesDosAssets = assets.assets.filter((a) => a.tipo === 'fonte').map((a) => a.nome);
 }
 
-/** Os painéis da esquerda ocupam o mesmo lugar. */
-function fecharOutros() {
-	for (const [classe, alternar] of [['.me-painel-terreno', alternarTerreno], ['.me-painel-luz', alternarLuz], ['.me-painel-camera', alternarCamera], ['.me-painel-fases', alternarFases], ['.me-painel-scripts', alternarScripts]]) {
-		const p = document.querySelector(classe);
-		if (p && !p.hidden) alternar();
-	}
-}
-
 export function alternarHud() {
 	painel.hidden = !painel.hidden;
 	abriuSozinho = false;
 	document.body.classList.toggle('me-hud-aberto', !painel.hidden);
-	if (!painel.hidden) {
-		fecharOutros();
-		listar().then(desenhar);
-	}
+	if (!painel.hidden) listar().then(desenhar);
 	desenhar();
 }
 
@@ -465,6 +449,7 @@ export function montarHud() {
 	previa.append(camada.elemento, marca);
 	vista.appendChild(previa);
 	document.body.appendChild(painel);
+	painelLateral(painel, alternarHud);
 	ligarArraste();
 	const { signals } = estado.editor;
 	signals.objectSelected.add((objeto) => {

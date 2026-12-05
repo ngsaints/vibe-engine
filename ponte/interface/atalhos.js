@@ -1,6 +1,6 @@
 // Câmera e atalhos no estilo Unreal. A lista exibida na ajuda fica em LISTA.
 import * as THREE from 'three';
-import { estado, avisar, elemento } from '../comum.js';
+import { estado, avisar, elemento, botaoFechar, painelLateral } from '../comum.js';
 import { duplicar } from '../acoes/cena.js';
 import { alternarJogo } from './barra.js';
 import { alternarNavegador } from './navegador-assets.js';
@@ -148,8 +148,11 @@ export function montarAtalhos() {
 		linha.insertCell().append(elemento('span', 'me-tecla', tecla));
 		linha.insertCell().textContent = efeito;
 	}
-	ajuda.append(elemento('div', 'me-titulo', 'Atalhos (estilo Unreal)'), tabela);
+	const topo = elemento('div', 'me-cabecalho');
+	topo.append(elemento('div', 'me-titulo', 'Atalhos (estilo Unreal)'), botaoFechar(alternarAjuda));
+	ajuda.append(topo, tabela);
 	document.body.appendChild(ajuda);
+	painelLateral(ajuda, alternarAjuda);
 
 	const digitando = (alvo) => alvo instanceof HTMLElement && (alvo.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName));
 	const consumir = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };

@@ -1,5 +1,5 @@
 // Painel de fases: pastas, ordem, fase inicial, criar, duplicar, renomear, excluir e ajustes.
-import { estado, avisar, elemento, botao, definirBotao, aoMudarFases } from '../comum.js';
+import { estado, avisar, elemento, botao, botaoFechar, painelLateral, definirBotao, aoMudarFases } from '../comum.js';
 import { icone } from './tema.js';
 import * as fases from '../acoes/fases.js';
 import { mostrarProjetos, exportarProjeto } from './projeto.js';
@@ -127,10 +127,10 @@ function cabecalho() {
 	const topo = elemento('div', 'me-cabecalho');
 	const titulo = elemento('div', 'me-titulo me-com-icone');
 	titulo.append(icone('fases'), elemento('span', '', 'Fases'), elemento('span', 'me-contagem', String(jogo.fases.length)));
-	topo.append(titulo, botao('Nova fase', nova, { classe: 'me-destaque', icone: 'mais' }));
-	const caixa = elemento('div');
-	caixa.append(topo, elemento('div', 'me-texto', `Níveis do projeto "${estado.jogo?.nome ?? ''}"`));
-	return caixa;
+	const botoes = elemento('span', 'me-topo-botoes');
+	botoes.append(botao('Nova fase', nova, { classe: 'me-destaque', icone: 'mais' }), botaoFechar(alternarFases));
+	topo.append(titulo, botoes);
+	return [topo, elemento('div', 'me-texto', `Níveis do projeto "${estado.jogo?.nome ?? ''}"`)];
 }
 
 function desenhar() {
@@ -140,7 +140,7 @@ function desenhar() {
 		if (!grupos.has(fase.pasta)) grupos.set(fase.pasta, []);
 		grupos.get(fase.pasta).push(fase);
 	}
-	const itens = [cabecalho()];
+	const itens = cabecalho();
 	for (const [pasta, lista] of grupos) {
 		if (pasta) {
 			const titulo = elemento('div', 'me-subtitulo me-pasta me-com-icone');
@@ -193,6 +193,7 @@ export function montarFases() {
 	painel = elemento('div', 'me-vidro me-painel me-painel-fases');
 	painel.hidden = true;
 	document.body.appendChild(painel);
+	painelLateral(painel, alternarFases);
 	aoMudarFases.ouvir(() => atualizar(true));
 	estado.editor.signals.startPlayer.add(() => { if (!painel.hidden) alternarFases(); });
 	setInterval(() => atualizar(), 3000);

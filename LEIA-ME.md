@@ -257,6 +257,8 @@ No painel **Terreno**, botão **Adicionar água** (a IA usa a ação `criar_agua
 
 **Tom de cinema:** em **Luz > Efeitos visuais** (ou `cinema` em `configurar_iluminacao`) liga a curva de cor de filme. Com um pouco de **Bloom**, o rastro do sol na água brilha. Aparece ao Jogar e na prévia do painel.
 
+Os painéis têm um **x** no canto de cima, e abrir um painel grande fecha os outros. Ao criar um terreno numa fase básica, o chão plano sai junto (Ctrl+Z desfaz). Ao trocar de fase, a nova é preparada antes de aparecer, sem congelar a tela.
+
 **Pincel de água:** no painel **Terreno**, em **Água com pincel**, escolha **Pintar água** e arraste na vista; **Secar** apaga. Vale em qualquer fase: no terreno e no planeta o leito é cavado (ajuste a **Fundura**) e passar o pincel por um caminho faz um rio; num chão plano fica uma poça rasa; nas fases 2D a água é pintada de lado. Cada traço é um único desfazer. Pela IA: `criar_agua` com `pintar` (lista de pontos), `fundura` e `apagar`.
 
 Limites: ainda não há nado nem objetos boiando (o personagem anda pelo fundo), não há vista de baixo d'água, e na vista 2D vale a versão leve. Na lista de objetos é onde se seleciona a água (o clique na vista atravessa). Precisa do renderizador WebGL.

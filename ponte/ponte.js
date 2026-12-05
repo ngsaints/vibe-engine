@@ -2,7 +2,7 @@
 import { ACOES as REGISTRO } from '../compartilhado/acoes.mjs';
 import { APP } from '../editor/js/libs/app.js';
 import { SetScriptValueCommand } from '../editor/js/commands/SetScriptValueCommand.js';
-import { estado, avisar, chamar, aoMudarFases } from './comum.js';
+import { estado, avisar, chamar, aoMudarFases, trocarCena } from './comum.js';
 import cena from './acoes/cena.js';
 import scripts, { acharScript } from './acoes/scripts.js';
 import jogo from './acoes/jogo.js';
@@ -149,20 +149,23 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		const { projeto: salvo, fase, jogo: aberto, exemplo } = await chamar('/api/projeto');
 		estado.fase = fase;
 		estado.jogo = aberto;
-		if (salvo) {
-			editor.clear();
-			await editor.fromJSON(salvo);
-		} else if (exemplo) {
-			// Primeira abertura de quem acabou de instalar: um jogo pronto, em vez da tela vazia.
-			const configuracao = editor.toJSON().project;
-			editor.clear();
-			await editor.fromJSON(projetoDeExemplo(configuracao));
-		} else {
-			// Projeto novo: aproveita o que já houver salvo no navegador.
-			await new Promise((ok) => editor.storage.get(async (salvo) => { await restaurarDoNavegador(salvo); ok(); }));
-		}
-		estado.ativo = true;
-		aoMudarFases.avisar();
+		await trocarCena(async () => {
+			if (salvo) {
+				editor.clear();
+				await editor.fromJSON(salvo);
+			} else if (exemplo) {
+				// Primeira abertura de quem acabou de instalar: um jogo pronto, em vez da tela vazia.
+				const configuracao = editor.toJSON().project;
+				editor.clear();
+				await editor.fromJSON(projetoDeExemplo(configuracao));
+			} else {
+				// Projeto novo: aproveita o que já houver salvo no navegador.
+				await new Promise((ok) => editor.storage.get(async (salvo) => { await restaurarDoNavegador(salvo); ok(); }));
+			}
+			editor.salvoPelaPonte = true; // dispensa a cópia no navegador, refeita a cada mudança
+			estado.ativo = true;
+			aoMudarFases.avisar();
+		});
 		const s = editor.signals;
 		for (const sinal of [s.cameraResetted, s.geometryChanged, s.objectAdded, s.objectChanged, s.objectRemoved, s.materialChanged, s.sceneBackgroundChanged, s.sceneEnvironmentChanged, s.sceneFogChanged, s.sceneGraphChanged, s.scriptAdded, s.scriptChanged, s.scriptRemoved, s.historyChanged]) sinal.add(agendarSalvar);
 		if (!salvo) await salvarAgora();

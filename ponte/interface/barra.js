@@ -1,5 +1,5 @@
 // Barra no topo: Jogar/Parar, Conteúdo, Atalhos e o botão da ligação com a IA (MCP).
-import { estado, comandosDaIA, avisar, chamar, elemento, botao, definirBotao } from '../comum.js';
+import { estado, comandosDaIA, avisar, chamar, elemento, botao, botaoFechar, definirBotao } from '../comum.js';
 import { alternarNavegador } from './navegador-assets.js';
 import { alternarAjuda } from './atalhos.js';
 import { alternarTerreno } from './terreno.js';
@@ -47,8 +47,14 @@ async function atualizarIa() {
 	if (painel.hidden || !(mudou || !painel.childElementCount)) return;
 	if (info) desenharPainel(info);
 	else painel.replaceChildren(
-		elemento('div', 'me-titulo', 'Servidor local desligado'),
+		topoDaIa('Servidor local desligado'),
 		elemento('div', 'me-texto', 'Nada está sendo salvo e a IA não consegue se conectar. Abra o "Abrir Editor.bat" e deixe a janela aberta.'));
+}
+
+function topoDaIa(texto) {
+	const topo = elemento('div', 'me-cabecalho');
+	topo.append(elemento('div', 'me-titulo', texto), botaoFechar(() => (painel.hidden = true)));
+	return topo;
 }
 
 function desenharPainel(info) {
@@ -57,7 +63,7 @@ function desenharPainel(info) {
 	const copiar = (texto) => navigator.clipboard.writeText(texto).then(() => avisar('Copiado'), () => avisar('Não consegui copiar: selecione o texto.', true));
 	const linhas = info.historico.slice().reverse().map((h) => elemento('div', 'me-registro', `${new Date(h.quando).toLocaleTimeString('pt-BR')}  ${h.acao}  ${h.args.objeto ?? h.args.nome ?? h.args.arquivo ?? ''}`));
 	painel.replaceChildren(
-		elemento('div', 'me-titulo', 'Ligação com a IA (MCP)'),
+		topoDaIa('Ligação com a IA (MCP)'),
 		botao(info.ligado ? 'Desligar' : 'Ligar', async () => {
 			await chamar('/api/ia', { ligado: !info.ligado }).catch((e) => avisar(e.message, true));
 			atualizarIa();

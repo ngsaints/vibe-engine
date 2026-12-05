@@ -7,7 +7,8 @@ let grade, aplicado = '3d', vista3d = null, botaoModo = null;
 
 export const modoAtual = () => (estado.editor.scene.userData.modo === '2d' ? '2d' : '3d');
 
-function aplicar(modo) {
+/** trocouDeFase: a câmera salva na fase que entrou vale mais que a lembrança da anterior. */
+function aplicar(modo, trocouDeFase = false) {
 	const { editor } = estado;
 	if (botaoModo) definirBotao(botaoModo, modo === '2d' ? '2D' : '3D', 'modo');
 	grade.visible = modo === '2d';
@@ -25,7 +26,7 @@ function aplicar(modo) {
 			camera.zoom = (camera.top - camera.bottom) / 14;
 			camera.updateProjectionMatrix();
 		}
-	} else if (aplicado === '2d' || editor.camera.isOrthographicCamera) {
+	} else if (editor.camera.isOrthographicCamera || (aplicado === '2d' && !trocouDeFase)) {
 		editor.setCameraType('perspective');
 		editor.controls.center.copy(vista3d?.centro ?? new THREE.Vector3());
 		editor.camera.position.copy(vista3d?.posicao ?? new THREE.Vector3(0, 5, 10));
@@ -55,6 +56,6 @@ export function montarVista(botao) {
 	grade.position.z = -0.5;
 	grade.visible = false;
 	editor.sceneHelpers.add(grade);
-	aoMudarFases.ouvir(() => aplicar(modoAtual()));
+	aoMudarFases.ouvir(() => aplicar(modoAtual(), true));
 	editor.signals.historyChanged.add(() => { if (estado.ativo && modoAtual() !== aplicado) aplicar(modoAtual()); });
 }

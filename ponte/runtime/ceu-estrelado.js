@@ -5,14 +5,23 @@ import * as THREE from 'three';
 const LARGURA = 4096, ALTURA = 2048, MENOR_X = 1024, MENOR_Y = 512;
 
 const acaso = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+// Pontos vizinhos caem quase sempre na mesma célula do ruído: guardar os oito cantos dela corta o tempo pela metade.
+const CASAS = 1 << 15;
+const chaves = new Int32Array(CASAS * 3).fill(0x7fffffff), cantos = new Float64Array(CASAS * 8);
 function ruido(x, y, z) {
 	const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
 	let u = x - i, v = y - j, w = z - k;
 	u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+	const casa = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) & (CASAS - 1);
+	const c = casa * 8, q = casa * 3;
+	if (chaves[q] !== i || chaves[q + 1] !== j || chaves[q + 2] !== k) {
+		chaves[q] = i; chaves[q + 1] = j; chaves[q + 2] = k;
+		for (let n = 0; n < 8; n++) cantos[c + n] = acaso(i + (n & 1), j + ((n >> 1) & 1), k + (n >> 2));
+	}
 	const m = THREE.MathUtils.lerp;
 	return m(
-		m(m(acaso(i, j, k), acaso(i + 1, j, k), u), m(acaso(i, j + 1, k), acaso(i + 1, j + 1, k), u), v),
-		m(m(acaso(i, j, k + 1), acaso(i + 1, j, k + 1), u), m(acaso(i, j + 1, k + 1), acaso(i + 1, j + 1, k + 1), u), v), w);
+		m(m(cantos[c], cantos[c + 1], u), m(cantos[c + 2], cantos[c + 3], u), v),
+		m(m(cantos[c + 4], cantos[c + 5], u), m(cantos[c + 6], cantos[c + 7], u), v), w);
 }
 function nuvem(x, y, z, camadas = 5) {
 	let soma = 0, peso = 0.5;

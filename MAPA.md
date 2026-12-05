@@ -114,11 +114,11 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 
 | Arquivo | Mudança |
 |---|---|
-| `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker, tela de abertura enquanto a nossa interface se monta |
+| `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker, tela de abertura enquanto a nossa interface se monta; sem a cópia no navegador quando a ponte salva na pasta (`salvoPelaPonte`) |
 | `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase, `passo()` para o teste automático, pausa pelos menus (scripts esperam), camada da interface para fotos e testes, e `dispose` solta os sistemas (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
 | `editor/js/Animation.js` | a barra de animação só aparece quando o objeto selecionado tem animação |
-| `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema; objetos da interface do jogo não ganham alças 3D |
+| `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema; objetos da interface do jogo não ganham alças 3D; expõe o renderizador e não desenha enquanto a fase entra (`carregando`, ver `trocarCena` em `ponte/comum.js`) |
 | `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
 
 ## Ações

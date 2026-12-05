@@ -365,6 +365,8 @@ function Viewport( editor ) {
 
 	signals.rendererCreated.add( function ( newRenderer ) {
 
+		editor.renderizador = newRenderer; // [Meu Editor] para preparar os sombreadores antes do primeiro desenho
+
 		if ( renderer !== null ) {
 
 			renderer.setAnimationLoop( null );
@@ -965,6 +967,7 @@ function Viewport( editor ) {
 	function render() {
 
 		if ( renderer === null ) return;
+		if ( editor.carregando ) return; // [Meu Editor] fase entrando: desenhar pela metade compilava sombreadores à toa
 
 		startTime = performance.now();
 

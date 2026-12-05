@@ -1,13 +1,24 @@
 // Ações do grupo "terreno" (registro: compartilhado/acoes.mjs). A interface usa as mesmas funções.
 import * as THREE from 'three';
 import { AddObjectCommand } from '../../editor/js/commands/AddObjectCommand.js';
+import { RemoveObjectCommand } from '../../editor/js/commands/RemoveObjectCommand.js';
 import { SetGeometryCommand } from '../../editor/js/commands/SetGeometryCommand.js';
 import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
-import { estado, achar, descrever, executar, mesclar, definirDado } from '../comum.js';
+import { estado, achar, descrever, executar, mesclar, definirDado, avisar } from '../comum.js';
 import { vestirTerreno } from '../runtime/camadas.js';
 import { TerrenoGeometry, novosDados, gerarRelevo, pincelar, ampliar, refinar, copiar, ehTerreno } from '../runtime/terreno.js';
 import { PlanetaGeometry, novoPlaneta, gerarPlaneta, pincelarPlaneta, ehPlaneta, planetaDe, cimaEm, direcaoDe, superficie } from '../runtime/planeta.js';
+
+/** O chão plano de uma fase básica fica na mesma altura: esconderia os vales e a água do terreno. */
+function chaoCoberto(terreno) {
+	const chao = estado.editor.scene.children.find((o) => o.name === 'chao' && o.isMesh && !estado.editor.scripts[o.uuid]?.length);
+	if (!chao) return null;
+	const caixa = new THREE.Box3().setFromObject(chao), { largura, profundidade } = terreno.geometry.dados, meio = terreno.position;
+	const plano = caixa.max.y - caixa.min.y < 0.1 && Math.abs(caixa.max.y - meio.y) < 0.3;
+	const dentro = caixa.min.x >= meio.x - largura / 2 - 0.1 && caixa.max.x <= meio.x + largura / 2 + 0.1 && caixa.min.z >= meio.z - profundidade / 2 - 0.1 && caixa.max.z <= meio.z + profundidade / 2 + 0.1;
+	return plano && dentro ? chao : null;
+}
 
 export function criarTerreno({ nome = 'terreno', largura = 40, profundidade = 40, relevo = 'plano', altura, semente, posicao }, daIA = true) {
 	const dados = novosDados(largura, profundidade);
@@ -17,7 +28,9 @@ export function criarTerreno({ nome = 'terreno', largura = 40, profundidade = 40
 	malha.position.copy(mesclar(new THREE.Vector3(0, 0.02, 0), posicao));
 	malha.receiveShadow = true;
 	malha.userData.fisica = { tipo: 'fixo' };
-	executar([new AddObjectCommand(estado.editor, malha)], `criar ${nome}`, daIA);
+	const chao = chaoCoberto(malha);
+	executar([...(chao ? [new RemoveObjectCommand(estado.editor, chao)] : []), new AddObjectCommand(estado.editor, malha)], `criar ${nome}`, daIA);
+	if (chao) avisar('O chão plano saiu junto, para não cobrir o terreno (Ctrl+Z desfaz)');
 	return malha;
 }
 
@@ -99,7 +112,9 @@ function pincelarNaBola(planeta, dados, op) {
 
 export default {
 	criar_terreno(opcoes) {
-		return resumo(criarTerreno(opcoes));
+		const tinhaChao = estado.editor.scene.children.some((o) => o.name === 'chao');
+		const terreno = criarTerreno(opcoes);
+		return { ...resumo(terreno), ...(tinhaChao && !estado.editor.scene.getObjectByName('chao') ? { chaoPlanoRetirado: true } : {}) };
 	},
 
 	criar_planeta(opcoes) {
