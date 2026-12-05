@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vibe-engine": {
+      "command": "node",
+      "args": ["CAMINHO/DA/PASTA/vibe-engine/mcp/mcp.mjs"]
+    }
+  }
+}

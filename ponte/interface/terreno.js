@@ -1,0 +1,380 @@
+// Construtor de terrenos: criar, esculpir com pincel, pintar e ampliar.
+import * as THREE from 'three';
+import { estado, avisar, elemento, botao, aoMudarFases, chamar, enviarAsset } from '../comum.js';
+import { TerrenoGeometry, MATERIAIS, LADOS, RELEVOS, gerarRelevo, pincelar, copiar, ehTerreno } from '../runtime/terreno.js';
+import { criarTerreno, ampliarTerreno, trocarGeometria, configurarTerreno, detalharTerreno, criarPlaneta, redimensionarPlaneta } from '../acoes/terreno.js';
+import { RELEVOS_DE_PLANETA, PINCEIS_DE_PLANETA, gerarPlaneta, pincelarPlaneta, ehPlaneta } from '../runtime/planeta.js';
+import { criar as criarFase, listar as listarFases } from '../acoes/fases.js';
+import { CAMADAS, desenhoDaCamada, vestirTerreno } from '../runtime/camadas.js';
+import { icone, nomeDe } from './tema.js';
+
+const NOMES = { subir: 'Subir', descer: 'Descer', suavizar: 'Suavizar', aplanar: 'Aplanar', pintar: 'Pintar', furar: 'Furar', tapar: 'Tapar' };
+const ICONE_DA_FERRAMENTA = { subir: 'cima', descer: 'baixo', suavizar: 'suavizar', aplanar: 'aplanar', pintar: 'pintar', furar: 'furo', tapar: 'tapar' };
+const ICONE_DO_LADO = { norte: 'cima', sul: 'baixo', leste: 'direita', oeste: 'esquerda' };
+const pincel = { ferramenta: null, raio: 3, forca: 4, material: 'terra', ampliarMetros: 10, relevo: 'colinas', tamanho: 40, relevoDePlaneta: 'colinas', raioDePlaneta: 12 };
+let painel, anel, disco, atualId = null;
+let imagens = [];
+const miniaturas = new Map();
+
+async function buscarImagens() {
+	const dados = await chamar('/api/assets').catch(() => null);
+	const lista = dados?.assets.filter((a) => a.tipo === 'imagem').map((a) => a.nome) ?? imagens;
+	if (lista.join() === imagens.join()) return;
+	imagens = lista;
+	desenhar();
+}
+
+/** origem: nome de um arquivo do Conteúdo ou um arquivo do computador. */
+async function trocarImagem(terreno, camada, origem) {
+	if (!origem) return;
+	try {
+		const arquivo = typeof origem === 'string' ? origem : await enviarAsset(origem);
+		if (!/.(png|jpe?g|webp)$/i.test(arquivo)) throw new Error('Use uma imagem PNG, JPG ou WEBP.');
+		configurarTerreno(terreno, { camada, arquivo }, false);
+		pincel.ferramenta = 'pintar';
+		pincel.material = camada;
+		await buscarImagens();
+	} catch (e) {
+		avisar(e.message, true);
+	}
+	desenhar();
+}
+
+/** Paleta de camadas (como na Unity e na Unreal): clicar escolhe o que o pincel pinta. */
+function paleta(terreno) {
+	const dados = terreno.userData.terreno ?? {};
+	const grade = elemento('div', 'me-camadas');
+	for (const camada of MATERIAIS) {
+		const b = elemento('button', 'me-camada' + (pincel.ferramenta === 'pintar' && pincel.material === camada ? ' me-escolhida' : ''));
+		b.type = 'button';
+		const amostra = elemento('span', 'me-amostra');
+		if (camada === 'automatico') amostra.append(icone('efeitos'));
+		else {
+			if (!miniaturas.has(camada)) miniaturas.set(camada, desenhoDaCamada(camada).toDataURL());
+			const proprio = dados.imagens?.[camada];
+			amostra.style.backgroundImage = `url("${proprio ? '/assets/' + encodeURIComponent(proprio) : miniaturas.get(camada)}")`;
+		}
+		b.append(amostra, elemento('span', '', camada === 'automatico' ? 'Auto' : nomeDe(camada)));
+		if (camada !== 'automatico') {
+			b.title = 'Clique para pintar. Solte uma imagem aqui para trocar a textura.';
+			b.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].some((t) => t === 'Files' || t === 'application/x-meu-asset')) { e.preventDefault(); e.stopPropagation(); b.classList.add('me-alvo'); } });
+			b.addEventListener('dragleave', () => b.classList.remove('me-alvo'));
+			b.addEventListener('drop', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				const doConteudo = e.dataTransfer.getData('application/x-meu-asset');
+				trocarImagem(terreno, camada, doConteudo || e.dataTransfer.files[0]);
+			});
+		}
+		b.addEventListener('click', () => {
+			pincel.ferramenta = 'pintar';
+			pincel.material = camada;
+			estado.editor.deselect();
+			desenhar();
+		});
+		grade.append(b);
+	}
+	const itens = [elemento('div', 'me-subtitulo', 'Camadas de textura'), grade];
+	if (pincel.ferramenta === 'pintar' && CAMADAS.includes(pincel.material)) {
+		const nomes = [['', 'Padrão'], ...imagens.map((n) => [n, n])];
+		itens.push(linha('Imagem da camada', selecao(nomes, dados.imagens?.[pincel.material] ?? '', (arquivo) => tentar(() => configurarTerreno(terreno, { camada: pincel.material, arquivo }, false)))));
+		const seletor = elemento('input');
+		seletor.type = 'file';
+		seletor.hidden = true;
+		seletor.accept = '.png,.jpg,.jpeg,.webp';
+		const camada = pincel.material;
+		seletor.addEventListener('change', () => trocarImagem(terreno, camada, seletor.files[0]));
+		itens.push(botao(`Usar minha imagem em ${nomeDe(camada)}`, () => seletor.click(), { classe: 'me-largo', icone: 'imagem' }), seletor);
+	}
+	itens.push(linha('Tamanho da textura (m)', deslizante(dados.escala ?? 4, 1, 20, 0.5, (v) => { clearTimeout(paleta.espera); paleta.espera = setTimeout(() => tentar(() => configurarTerreno(terreno, { escala: v }, false)), 300); })));
+	return itens;
+}
+
+const terrenos = () => estado.editor.scene.children.filter((o) => ehTerreno(o) || ehPlaneta(o));
+const atual = () => terrenos().find((t) => t.uuid === atualId) ?? terrenos()[0] ?? null;
+
+function tentar(fn) {
+	try { fn(); } catch (e) { avisar(e.message, true); }
+	desenhar();
+}
+
+function linha(rotulo, controle) {
+	const l = elemento('label', 'me-linha');
+	l.append(elemento('span', '', rotulo), controle);
+	return l;
+}
+
+function selecao(opcoes, valor, aoMudar) {
+	const s = elemento('select', 'me-campo');
+	for (const [v, t] of opcoes) s.add(new Option(t, v, false, v === valor));
+	s.addEventListener('change', () => aoMudar(s.value));
+	return s;
+}
+
+function deslizante(valor, min, max, passo, aoMudar) {
+	const caixa = elemento('span', 'me-deslizante');
+	const i = elemento('input'), numero = elemento('b', '', valor);
+	Object.assign(i, { type: 'range', min, max, step: passo, value: valor });
+	i.addEventListener('input', () => { numero.textContent = i.value; aoMudar(Number(i.value)); });
+	caixa.append(i, numero);
+	return caixa;
+}
+
+function escolher(ferramenta) {
+	pincel.ferramenta = pincel.ferramenta === ferramenta ? null : ferramenta;
+	if (!pincel.ferramenta) disco.visible = false;
+	if (pincel.ferramenta) estado.editor.deselect(); // sem o controle de mover por cima do pincel
+	anel.visible = disco.visible = false;
+	desenhar();
+}
+
+const opcoesDeRelevo = (lista) => lista.map((r) => [r, nomeDe(r)]);
+
+/** Tamanho e relevo pronto do planeta escolhido. */
+function secaoDoPlaneta(planeta) {
+	let raio = planeta.geometry.dados.raio;
+	return [
+		elemento('div', 'me-subtitulo', 'Tamanho'),
+		linha('Raio (m)', deslizante(raio, 4, 60, 1, (v) => (raio = v))),
+		botao('Aplicar tamanho', () => tentar(() => redimensionarPlaneta(planeta, raio, false)), { classe: 'me-largo', icone: 'planeta' }),
+		elemento('div', 'me-subtitulo', 'Relevo pronto'),
+		linha('Tipo', selecao(opcoesDeRelevo(RELEVOS_DE_PLANETA), pincel.relevoDePlaneta, (v) => (pincel.relevoDePlaneta = v))),
+		botao('Gerar de novo', () => tentar(() => {
+			const dados = copiar(planeta.geometry.dados);
+			gerarPlaneta(dados, pincel.relevoDePlaneta, { semente: Math.floor(Math.random() * 1000) });
+			trocarGeometria(planeta, dados, `relevo de ${planeta.name}`, false);
+		}), { icone: 'atualizar' }),
+	];
+}
+
+async function faseDePlaneta() {
+	try {
+		const { fases } = await listarFases();
+		let nome = 'Planeta';
+		for (let n = 2; fases.some((f) => f.nome === nome); n++) nome = `Planeta ${n}`;
+		alternarTerreno();
+		await criarFase({ nome, base: 'planeta' });
+		avisar(`Fase "${nome}" pronta: aperte Jogar`);
+	} catch (e) {
+		avisar(e.message, true);
+	}
+}
+
+/** Um segundo planeta (uma lua) ao lado do último: o personagem é puxado pelo mais próximo. */
+function outroPlaneta() {
+	const planetas = terrenos().filter(ehPlaneta);
+	const ultimo = planetas.at(-1);
+	const raio = pincel.raioDePlaneta;
+	const x = ultimo.position.x + ultimo.geometry.dados.raio * ultimo.scale.x + raio + 4;
+	const novo = criarPlaneta({ nome: `planeta_${planetas.length + 1}`, raio, relevo: pincel.relevoDePlaneta, semente: planetas.length * 7 + 1, posicao: { x, y: ultimo.position.y, z: ultimo.position.z } }, false);
+	atualId = novo.uuid;
+	estado.editor.deselect();
+}
+
+function desenhar() {
+	if (painel.hidden) return;
+	const terreno = atual();
+	atualId = terreno?.uuid ?? null;
+	const redondo = ehPlaneta(terreno);
+	if (redondo && pincel.ferramenta && !PINCEIS_DE_PLANETA.includes(pincel.ferramenta)) pincel.ferramenta = 'subir';
+	const cabecalho = elemento('div', 'me-cabecalho');
+	const titulo = elemento('div', 'me-titulo me-com-icone');
+	titulo.append(icone(redondo ? 'planeta' : 'terreno'), elemento('span', '', redondo ? 'Planeta' : 'Terreno'));
+	cabecalho.append(titulo, botao('', alternarTerreno, { classe: 'me-quadrado', icone: 'fechar', titulo: 'Fechar' }));
+	const itens = [cabecalho];
+	if (terreno) {
+		if (terrenos().length > 1) itens.push(linha('Editando', selecao(terrenos().map((t) => [t.uuid, t.name]), terreno.uuid, (v) => { atualId = v; desenhar(); })));
+		const ferramentas = elemento('div', 'me-ferramentas');
+		for (const [id, nome] of Object.entries(NOMES).filter(([id]) => !redondo || PINCEIS_DE_PLANETA.includes(id))) ferramentas.append(botao(nome, () => escolher(id), { classe: 'me-bloco' + (pincel.ferramenta === id ? ' me-destaque' : ''), icone: ICONE_DA_FERRAMENTA[id] }));
+		itens.push(ferramentas,
+			linha('Raio do pincel (m)', deslizante(pincel.raio, 0.25, 20, 0.25, (v) => (pincel.raio = v))),
+			linha('Força', deslizante(pincel.forca, 0.5, 15, 0.5, (v) => (pincel.forca = v))));
+		itens.push(elemento('div', 'me-texto', pincel.ferramenta ? `Passe o mouse no ${redondo ? 'planeta' : 'terreno'} e segure o botão esquerdo. O círculo azul é o pincel.` : 'Escolha uma ferramenta ou uma camada para começar.'));
+		itens.push(...paleta(terreno));
+	}
+	if (redondo) {
+		itens.push(...secaoDoPlaneta(terreno), elemento('div', 'me-subtitulo', 'Outro planeta'),
+			linha('Raio do novo (m)', deslizante(pincel.raioDePlaneta, 4, 40, 1, (v) => (pincel.raioDePlaneta = v))),
+			botao('Criar outro planeta', () => tentar(outroPlaneta), { classe: 'me-destaque', icone: 'mais' }));
+		return painel.replaceChildren(...itens);
+	}
+	if (terreno) {
+		const { dados } = terreno.geometry;
+		itens.push(elemento('div', 'me-subtitulo', 'Detalhe'), linha(`Células de ${Math.round((dados.largura / (dados.nx - 1)) * 100)} cm`, botao('Mais detalhe', () => tentar(() => detalharTerreno(terreno, false)), { icone: 'mais' })));
+
+		itens.push(elemento('div', 'me-subtitulo', 'Ampliar'));
+		itens.push(linha('Metros', deslizante(pincel.ampliarMetros, 2, 40, 1, (v) => (pincel.ampliarMetros = v))));
+		const lados = elemento('div', 'me-lados');
+		for (const lado of LADOS) lados.append(botao(nomeDe(lado), () => tentar(() => ampliarTerreno(terreno, lado, pincel.ampliarMetros, false)), { icone: ICONE_DO_LADO[lado] }));
+		itens.push(lados, elemento('div', 'me-subtitulo', 'Relevo pronto'));
+		itens.push(linha('Tipo', selecao(RELEVOS.map((r) => [r, nomeDe(r)]), pincel.relevo, (v) => (pincel.relevo = v))));
+		itens.push(botao('Gerar de novo', () => tentar(() => {
+			const dados = copiar(terreno.geometry.dados);
+			gerarRelevo(dados, pincel.relevo, { semente: Math.floor(Math.random() * 1000) });
+			trocarGeometria(terreno, dados, `relevo de ${terreno.name}`, false);
+		}), { icone: 'atualizar' }));
+		itens.push(elemento('div', 'me-subtitulo', 'Outro terreno'));
+	} else {
+		itens.push(elemento('div', 'me-texto', 'Esta fase ainda não tem terreno. Se houver um chão plano, você pode apagá-lo depois.'));
+	}
+	itens.push(linha('Lado (metros)', deslizante(pincel.tamanho, 10, 120, 5, (v) => (pincel.tamanho = v))));
+	if (!terreno) itens.push(linha('Relevo', selecao(RELEVOS.map((r) => [r, nomeDe(r)]), pincel.relevo, (v) => (pincel.relevo = v))));
+	itens.push(botao('Criar terreno', () => tentar(() => {
+		const novo = criarTerreno({ nome: terrenos().length ? `terreno_${terrenos().length + 1}` : 'terreno', largura: pincel.tamanho, profundidade: pincel.tamanho, relevo: pincel.relevo }, false);
+		atualId = novo.uuid;
+		pincel.ferramenta = 'subir'; // o pincel já fica na mão
+		estado.editor.deselect();
+	}), { classe: 'me-destaque', icone: 'mais' }));
+	itens.push(elemento('div', 'me-subtitulo', 'Planeta'), elemento('div', 'me-texto', 'Uma fase nova, já jogável, em que se anda em volta de uma bola.'),
+		botao('Nova fase de planeta', faseDePlaneta, { classe: 'me-largo', icone: 'planeta' }));
+	painel.replaceChildren(...itens);
+}
+
+export function alternarTerreno() {
+	painel.hidden = !painel.hidden;
+	if (painel.hidden) { anel.visible = disco.visible = false; estado.editor.signals.cameraChanged.dispatch(estado.editor.camera); }
+	document.body.classList.toggle('me-terreno-aberto', !painel.hidden);
+	if (!painel.hidden) {
+		if (atual()) pincel.ferramenta ??= 'subir';
+		if (pincel.ferramenta) estado.editor.deselect();
+		buscarImagens();
+	}
+	desenhar();
+}
+
+function montarPincel() {
+	const { editor } = estado;
+	const area = document.getElementById('viewport');
+	const raio = new THREE.Raycaster();
+	const mouse = new THREE.Vector2();
+	let traco = null;
+
+	anel = new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(64 * 3), 3)), new THREE.LineBasicMaterial({ color: '#4c63f0', depthTest: false }));
+	anel.visible = false;
+	anel.frustumCulled = false;
+	anel.renderOrder = 999;
+	editor.sceneHelpers.add(anel);
+	// miolo translúcido, para o pincel ficar fácil de ver
+	const indices = [];
+	for (let n = 0; n < 64; n++) indices.push(64, n, (n + 1) % 64);
+	disco = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(65 * 3), 3)), new THREE.MeshBasicMaterial({ color: '#4c63f0', transparent: true, opacity: 0.22, depthTest: false, side: THREE.DoubleSide }));
+	disco.geometry.setIndex(indices);
+	disco.visible = false;
+	disco.frustumCulled = false;
+	disco.renderOrder = 998;
+	disco.raycast = () => {};
+	editor.sceneHelpers.add(disco);
+
+	const redesenhar = () => editor.signals.cameraChanged.dispatch(editor.camera);
+
+	function toque(e) {
+		const terreno = atual();
+		if (!terreno) return null;
+		const r = area.getBoundingClientRect();
+		mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+		raio.setFromCamera(mouse, editor.viewportCamera);
+		const achado = raio.intersectObject(terreno, false)[0];
+		return achado && { terreno, ponto: achado.point, local: terreno.worldToLocal(achado.point.clone()) };
+	}
+
+	function desenharAnel(t) {
+		const p = anel.geometry.attributes.position;
+		const { dados } = t.terreno.geometry;
+		const redondo = ehPlaneta(t.terreno);
+		// No planeta o anel deita sobre a bola; no terreno, acompanha a altura de cada ponto.
+		const alcance = t.local.length();
+		const lado = new THREE.Vector3(0, 0, 1).cross(t.local).normalize();
+		if (!lado.lengthSq()) lado.set(1, 0, 0);
+		const outro = t.local.clone().normalize().cross(lado);
+		const alturaEm = (x, z) => {
+			const i = Math.round(THREE.MathUtils.clamp(x / dados.largura + 0.5, 0, 1) * (dados.nx - 1));
+			const j = Math.round(THREE.MathUtils.clamp(z / dados.profundidade + 0.5, 0, 1) * (dados.nz - 1));
+			return dados.alturas[j * dados.nx + i];
+		};
+		const v = new THREE.Vector3();
+		for (let n = 0; n < 64; n++) {
+			const c = (Math.cos((n / 64) * Math.PI * 2) * pincel.raio) / t.terreno.scale.x;
+			const s = (Math.sin((n / 64) * Math.PI * 2) * pincel.raio) / t.terreno.scale.x;
+			if (redondo) t.terreno.localToWorld(v.copy(t.local).addScaledVector(lado, c).addScaledVector(outro, s).setLength(alcance + 0.12));
+			else t.terreno.localToWorld(v.set(t.local.x + c, alturaEm(t.local.x + c, t.local.z + s) + 0.08, t.local.z + s));
+			p.setXYZ(n, v.x, v.y, v.z);
+		}
+		p.needsUpdate = true;
+		anel.visible = true;
+		const miolo = disco.geometry.attributes.position;
+		for (let n = 0; n < 64; n++) miolo.setXYZ(n, p.getX(n), p.getY(n), p.getZ(n));
+		if (redondo) t.terreno.localToWorld(v.copy(t.local).setLength(alcance + 0.12));
+		else t.terreno.localToWorld(v.set(t.local.x, alturaEm(t.local.x, t.local.z) + 0.08, t.local.z));
+		miolo.setXYZ(64, v.x, v.y, v.z);
+		miolo.needsUpdate = true;
+		disco.visible = true;
+	}
+
+	function aplicar() {
+		if (!traco) return;
+		const agora = performance.now();
+		const dt = Math.min((agora - traco.antes) / 1000, 0.1);
+		traco.antes = agora;
+		if (traco.alvo) {
+			const geometria = traco.terreno.geometry;
+			const passada = { acao: pincel.ferramenta, raio: pincel.raio / traco.terreno.scale.x, intensidade: pincel.forca * dt * (pincel.ferramenta === 'suavizar' || pincel.ferramenta === 'aplanar' ? 1.5 : 1), altura: traco.altura, material: pincel.material };
+			if (ehPlaneta(traco.terreno)) pincelarPlaneta(geometria.dados, { ...passada, ponto: traco.alvo });
+			else pincelar(geometria.dados, { ...passada, x: traco.alvo.x, z: traco.alvo.z });
+			geometria.atualizar();
+			traco.mudou = true;
+			redesenhar();
+		}
+		requestAnimationFrame(aplicar);
+	}
+
+	function terminar() {
+		if (!traco) return;
+		const { terreno, antesDoTraco, mudou } = traco;
+		traco = null;
+		if (!mudou) return;
+		const depois = copiar(terreno.geometry.dados);
+		terreno.geometry.dados.alturas.set(antesDoTraco.alturas); // o "desfazer" volta a este estado
+		terreno.geometry.dados.pintura.set(antesDoTraco.pintura);
+		terreno.geometry.atualizar();
+		trocarGeometria(terreno, depois, `${NOMES[pincel.ferramenta ?? 'subir'].toLowerCase()} ${terreno.name}`, false);
+		redesenhar();
+	}
+
+	const ativo = () => !painel.hidden && pincel.ferramenta && !estado.jogando;
+	area.addEventListener('pointerdown', (e) => {
+		if (!ativo() || e.button !== 0 || e.target.tagName !== 'CANVAS') return;
+		const t = toque(e);
+		if (!t) return;
+		e.preventDefault();
+		e.stopPropagation();
+		e.target.setPointerCapture(e.pointerId);
+		traco = { terreno: t.terreno, alvo: t.local, altura: ehPlaneta(t.terreno) ? t.local.length() - t.terreno.geometry.dados.raio : t.local.y, antes: performance.now() - 33, antesDoTraco: copiar(t.terreno.geometry.dados), mudou: false };
+		aplicar();
+	}, true);
+	area.addEventListener('pointermove', (e) => {
+		if (!ativo()) return;
+		const t = toque(e);
+		if (traco) traco.alvo = t?.local ?? null;
+		if (t) desenharAnel(t);
+		else anel.visible = disco.visible = false;
+		redesenhar();
+	}, true);
+	window.addEventListener('pointerup', terminar, true);
+}
+
+export function montarTerreno() {
+	painel = elemento('div', 'me-vidro me-painel me-painel-terreno');
+	painel.hidden = true;
+	document.body.appendChild(painel);
+	montarPincel();
+	// Mantém as camadas ligadas em todo terreno da cena aberta (criado, carregado ou alterado).
+	const vestir = () => { let mudou = false; estado.editor.scene.traverse((o) => { mudou = vestirTerreno(o) || mudou; }); if (mudou) estado.editor.signals.cameraChanged.dispatch(estado.editor.camera); };
+	setInterval(vestir, 500);
+	window.addEventListener('me-textura', () => estado.editor.signals.cameraChanged.dispatch(estado.editor.camera));
+	aoMudarFases.ouvir(vestir);
+	for (const s of [estado.editor.signals.objectAdded, estado.editor.signals.materialChanged, estado.editor.signals.historyChanged]) s.add(vestir);
+	aoMudarFases.ouvir(() => { atualId = null; desenhar(); });
+	const { signals } = estado.editor;
+	for (const s of [signals.objectAdded, signals.objectRemoved]) s.add(() => desenhar());
+	signals.startPlayer.add(() => { if (!painel.hidden) alternarTerreno(); });
+}

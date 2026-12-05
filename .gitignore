@@ -1,0 +1,18 @@
+# Jogos do usuário, estado do editor e o que é só desta máquina
+projetos/
+editor.json
+instalador/
+.mcp.json
+.claude/
+PLANO.local.md
+*.tmp
+
+# Instalado por "npm install"
+node_modules/
+
+# three.js: entra só o que o editor usa (o histórico original fica à parte, fora deste repositório)
+vendor/three/.git-upstream/
+vendor/three/src/
+vendor/three/examples/*
+!vendor/three/examples/jsm/
+!vendor/three/examples/fonts/

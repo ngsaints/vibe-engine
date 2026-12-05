@@ -1,0 +1,203 @@
+# Vibe Engine
+
+Editor oficial do Three.js (r187, licença MIT) rodando na sua máquina, salvando em pasta e ligado à IA.
+
+## Abrir
+
+Dê dois cliques em **Abrir Editor.bat** e deixe a janela aberta. O endereço é http://127.0.0.1:5178/editor/
+
+## Botões do topo
+
+| Botão | Faz |
+|---|---|
+| **Fases** (nome da fase) | Cria, abre, ordena e organiza as fases em pastas |
+| **▶ Jogar** | Roda o jogo. Parar: o mesmo botão ou `Esc` |
+| Ícone de janela ao lado do Jogar | Joga em uma janela pop-up ou em nova guia |
+| **Conteúdo** | Navegador de arquivos: importe e arraste para a cena |
+| **Atalhos** | Lista dos atalhos estilo Unreal |
+| **MCP** | Liga ou desliga a IA, mostra a configuração e as últimas mudanças |
+
+O ▶ da barra de baixo é só a linha do tempo de animação.
+
+## Exemplo
+
+Aperte **▶ Jogar**: as setas ou `WASD` movem o robô e `Espaço` pula. A parede segura, as caixas caem e podem ser empurradas, a moeda gira.
+
+## Fases
+
+Clique no nome da fase no topo. **Nova fase** cria uma com chão e luzes. Clique abre, arraste ordena, `⋯` renomeia, move para pasta, duplica, define a inicial ou exclui (com cópia nos backups).
+
+**Jogar** começa pela fase aberta. Nos scripts:
+
+```js
+jogo.irPara('fase-2');    // pelo id ou pelo nome
+jogo.proxima();           // segue a ordem da lista
+jogo.reiniciar();
+jogo.dados.pontos = 10;   // continua valendo na fase seguinte
+```
+
+## Texturas
+
+Arraste uma imagem (PNG, JPG, WEBP) do computador para o **Conteúdo** e depois para cima de um objeto: escolha **Textura**. Ou selecione o objeto e, no painel, **Textura > Importar imagem do computador**. Há três usos: **cor** (a foto da superfície), **relevo** (mapa normal, o azulado) e **rugosidade** (o que brilha ou é fosco). **Repetir** controla quantas vezes a imagem se repete.
+
+## Conteúdo
+
+Tudo o que você importa fica em `assets/` dentro do projeto, vale para todas as fases dele e aparece separado em **Modelos**, **Texturas** e **Sons**.
+
+## Guardar, mandar e abrir projetos
+
+Um **projeto** é um jogo (por exemplo, "Mario Galaxy"); uma **fase** é um nível dentro dele. Cada projeto tem a própria pasta em `projetos/`, com um arquivo `.vibeproj`, e o editor salva nela sozinho. O botão com o nome do projeto, no topo, abre a lista de projetos: criar, abrir, renomear e excluir (a pasta vai para `projetos/.lixeira`).
+
+| File | O que faz |
+|---|---|
+| **Novo projeto** | Cria outro jogo, em pasta própria; os demais não mudam |
+| **Abrir projeto** | Mostra a lista de projetos |
+| **Salvar** | Grava na pasta (já acontece sozinho) |
+| **Importar projeto** | Cria um projeto a partir de um arquivo `.vibe` |
+| **Exportar projeto** | Baixa o jogo inteiro num `.vibe` |
+| **Nova fase** | Acrescenta um nível ao jogo aberto |
+| **Importar arquivos** | Leva ao Conteúdo: GLB, GLTF, FBX, PNG, JPG, WEBP, HDR, EXR, MP3, OGG, WAV |
+| **Exportar fase como** | Só a fase aberta, em GLB, OBJ, STL e outros, para usar em outros programas |
+
+No `.vibe` vão todas as fases, os scripts e os arquivos importados. Backups, histórico e a chave da IA ficam de fora.
+
+**Importar projeto** mostra o que há no arquivo antes de criar o projeto. Um projeto traz códigos que rodam no seu editor: abra só os de quem você confia. Quem receber o arquivo precisa deste editor para abrir; ele ainda não é um jogo publicado para o jogador.
+
+## Mudar o nome da pasta do editor
+
+**Renomear pasta.bat** troca o nome desta pasta para o do editor (ex.: `VibeEngine`). Feche o Claude Code antes. Ele pergunta antes de fechar o editor, ajusta o `.mcp.json` e leva as anotações do Claude sobre o projeto. Se a pasta estiver em uso, nada muda.
+
+## Instalar o editor em outro computador
+
+**File > Instalar em outro PC** cria `instalador/<editor>-instalar.exe`, com o editor, as bibliotecas e o Node: no outro computador, dois cliques e abre. Instala na pasta do usuário (sem senha de administrador) e cria atalhos na Área de Trabalho e no menu Iniciar. Dá para levar o projeto aberto junto. Rodar um instalador novo por cima atualiza o editor e não toca nos projetos que já estão lá (feche o editor antes). Não é preciso internet; só Windows 10 ou 11.
+
+## Levar para outro computador
+
+1. No computador atual: **File > Exportar projeto** gera um arquivo `.vibe` com tudo (fases, scripts e arquivos importados).
+2. No outro, com o editor aberto: **File > Importar projeto** e escolha o `.vibe`.
+
+O `.vibeproj` fica dentro da pasta do projeto e sozinho não leva os arquivos. O outro computador precisa do editor: use o instalador acima.
+
+## Publicar para quem vai jogar
+
+**File > Publicar jogo** (a IA usa a ação `publicar`). Sai em `publicado/`, dentro do projeto:
+
+| Destino | Sai | Como usar |
+|---|---|---|
+| **Web** | `<jogo>-web.zip` e a pasta `web/` | No itch.io, envie o ZIP e marque "This file will be played in the browser". Precisa estar num site: abrir o `index.html` com dois cliques não funciona |
+| **Windows** | `<jogo>.exe` | Dois cliques. Usa o Edge, que já vem no Windows, e o compilador do próprio Windows: nada para instalar. Sem assinatura digital, em outro computador o Windows pode pedir "Mais informações > Executar assim mesmo" |
+
+Android e iOS ainda não: ver `PLANO.md`. No celular também faltam os controles de toque.
+
+## Planeta
+
+**Fases > Nova fase > Planeta: andar em volta** (ou **Terreno > Nova fase de planeta**) cria uma fase pronta para jogar, como em Super Mario Galaxy: o personagem anda em volta da bola, pula, desvia de árvores e pega as gemas. A câmera acompanha e, arrastando o mouse, gira em volta.
+
+Com o painel **Terreno** aberto numa fase dessas dá para subir, descer, suavizar, aplanar e pintar o planeta, mudar o raio, gerar outro relevo (liso, colinas, montanhas, crateras) e criar um segundo planeta (o personagem é puxado pelo mais próximo). Modelos e imagens arrastados do Conteúdo já ficam em pé; **End** assenta o objeto selecionado. Uma textura de planeta em formato mapa-múndi (2:1) pode ser arrastada sobre ele.
+
+## Iluminação
+
+Botão **Luz**: escolha **Amanhecer, Dia, Entardecer, Noite, Nublado** ou **Espaço**. Céu, sol, sombras e neblina entram juntos. Ajuste direção e altura do sol, intensidade e neblina em tempo real. **Lâmpada** e **Tocha** acrescentam luzes no centro da vista. No jogo, as sombras acompanham o personagem principal.
+
+**Céu próprio:** em Luz > Céu, use **Importar céu** com uma imagem 360°: HDRI (**.hdr** ou **.exr**, o padrão da Unity e da Unreal) ou panorama PNG/JPG na proporção 2:1. Ele aparece no fundo, ilumina e reflete nos objetos; **Giro do céu** vira o panorama. No Conteúdo, os HDRIs ficam na aba **Céus** (dois cliques aplicam). Sites como o Poly Haven oferecem HDRIs gratuitos (CC0). A direção do sol não é lida da imagem: ajuste no controle para a sombra combinar.
+
+## Scripts
+
+Botão **Scripts** no topo: lista os scripts da fase por objeto. **Novo script** parte de um modelo pronto (girar, item coletável, porta para a próxima fase, inimigo que persegue, ação por tecla ou em branco). Clique abre o código.
+
+## Botão direito
+
+Na lista **Scene** e na vista: focar, renomear, duplicar, novo script, personagem principal, física, assentar e excluir. Na câmera: configurar ou fixar a vista. No chão ou no vazio: adicionar objetos ali.
+
+## Câmera
+
+Escolha o **personagem principal** na janela da Câmera, ou no painel do objeto. O **visor ao vivo** mostra o que o jogador vai ver enquanto você ajusta.
+
+Botão **Câmera**: **Do editor** (padrão), **Fixa** (salva a vista de agora), **3ª pessoa**, **1ª pessoa**, **De cima** ou **Lateral**. Escolha quem seguir, a distância e a altura. Em 3ª e 1ª pessoa, arraste com o mouse para olhar em volta; o controle pronto anda na direção da câmera. É uma câmera por fase.
+
+## Terreno
+
+Botão **Terreno**: crie com relevo pronto, esculpa com **Subir, Descer, Suavizar, Aplanar, Pintar, Furar, Tapar** (segure o botão esquerdo) e amplie cada lado. O terreno já tem colisão. O pincel vai de 25 cm a 20 m de raio; **Mais detalhe** divide as células de um terreno antigo.
+
+Cavernas: este tipo de terreno (mapa de altura, como na Unity e na Unreal) não faz teto. Use **Furar** e encaixe um modelo de caverna ou túnel.
+
+Ele já vem com **camadas de textura**: grama, areia nas baixadas, pedra nas encostas e neve no alto. Clique numa camada na paleta e pinte. **Auto** devolve a escolha automática. Dá para trocar a imagem de cada camada por uma sua (clique na camada > **Usar minha imagem**, ou solte a imagem em cima dela) e ajustar o tamanho da repetição. Prefira imagens sem emenda ("seamless") de 1K ou 2K; o mapa de **cor** é o que entra na camada.
+
+## 2D
+
+O botão **3D / 2D** alterna a vista; o modo fica salvo na fase. Em **Fases > Nova fase > 2D: plataforma pronta** vem um jogo de plataforma para testar. No modo 2D o botão direito arrasta a vista.
+
+## Animações, movimentos, partículas e gravidade
+
+Tudo no painel do objeto selecionado:
+
+| Item | Como funciona |
+|---|---|
+| **Controle: Teclado (pronto)** | Personagem anda com setas/WASD, corre com Shift e pula com Espaço, sem script |
+| **Animações do modelo** | Escolha qual toca parado, andando, correndo e pulando: a troca é automática |
+| **Sprite com controle** | Usa sozinho as animações chamadas parado, andando, correndo e pulando |
+| **Movimento pronto** | Girar, flutuar, ir e voltar, pulsar. Objeto fixo que se move vira plataforma móvel |
+| **Partículas** | Menu **Efeitos**: fogo, fumaça, chuva, neve, faísca, magia, poeira, explosão, confete |
+| **Gravidade** | Da fase: **Fases > Ajustes desta fase**. De um objeto: campo **Gravidade (x)** |
+
+## Mixamo
+
+1. No Mixamo, baixe o personagem em **FBX, With Skin**, e arraste para o **Conteúdo** e depois para a cena.
+2. Baixe cada animação **do mesmo personagem** em **FBX, Without Skin**. Dê nomes como `parado.fbx`, `andando.fbx`, `correndo.fbx`, `pulando.fbx`.
+3. Selecione o personagem e arraste cada arquivo para a cena. Os estados são reconhecidos pelo nome.
+
+## Física e sprites
+
+Selecione um objeto: o painel à esquerda mostra **Física** (fixo, dinâmico, personagem). Para uma folha de sprites, informe colunas, linhas, quadros por segundo e animações (`andar:0-3, pular:4-5`).
+
+Em scripts:
+
+```js
+this.userData.fisica.noChao          // personagem está no chão?
+this.userData.fisica.pular = 5;      // pula
+this.userData.sprite.atual = 'andar'; // troca a animação
+```
+
+## Onde fica cada projeto (`projetos/<nome>/`)
+
+| Item | Conteúdo |
+|---|---|
+| `<nome>.vibeproj` | Nome do jogo, lista, ordem e pastas das fases, e qual é a inicial |
+| `fases/<id>/cena.json` | Cena, objetos, materiais e modelos importados da fase |
+| `fases/<id>/scripts/` | Um arquivo `.js` por script. Pode editar por fora: o editor recebe a mudança |
+| `assets/` | Modelos, imagens e sons do navegador de conteúdo |
+| `backups/` | Cópias anteriores da cena e dos scripts |
+| `historico-ia.jsonl` | O que a IA ou a linha de comando mudaram |
+
+## IA e linha de comando
+
+O arquivo `.mcp.json` registra o servidor `vibe-engine`: abra uma sessão do Claude Code nesta pasta.
+A IA precisa do editor aberto. Só uma aba fica ativa por vez (a última aberta).
+
+```
+node cli.mjs ajuda
+node cli.mjs ver_cena
+```
+
+## Mudar o editor
+
+Veja **MAPA.md**. Depois de mudar código: `node verificar.mjs`
+
+## Limites atuais
+
+- **File > Publish** (exportar o jogo) ainda não leva física nem animação de sprite.
+- Física só em objetos direto na raiz da cena: caixa, esfera, cápsula ou a malha do terreno.
+- Personagem em cima de plataforma móvel não é carregado por ela.
+- Importação de FBX do Mixamo ainda não foi testada com um arquivo real.
+- Modelos animados grandes deixam o arquivo da fase pesado.
+- No terreno, uma textura aplicada em **Cor** cobre as camadas.
+- As camadas padrão são desenhadas pelo editor; para visual realista, troque por imagens próprias.
+- Texturas ficam embutidas no arquivo da fase.
+- Sons entram no Conteúdo, mas ainda não vão para a cena.
+- Sem editor visual de lógica (tipo Blueprints).
+- Cada fase tem os próprios scripts; ainda não há objetos ou scripts compartilhados entre fases.
+- Não edite `cena.json` por fora com o editor aberto: ele será sobrescrito.
+- O histórico de desfazer não é mantido ao recarregar a página.
+- Modelos importados ficam dentro de `cena.json`, que cresce com eles.
+- A exportação com compressão Draco ainda baixa um componente da internet. O uso sem internet não foi testado.
+- Scripts rodam no seu navegador: não dê Play em projetos de origem desconhecida.

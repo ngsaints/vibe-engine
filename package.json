@@ -1,0 +1,17 @@
+{
+  "name": "vibe-engine",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "editor": "node servidor/servidor.mjs --abrir"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "three-gpu-pathtracer": "^0.0.23",
+    "three-mesh-bvh": "^0.7.4",
+    "zod": "^4.6.7"
+  }
+}

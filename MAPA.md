@@ -1,0 +1,150 @@
+# Mapa do projeto
+
+Onde está cada coisa e o que atualizar junto. Para onde o produto vai: `PLANO.md`. Depois de qualquer mudança: `node verificar.mjs`.
+
+## Caminho de um pedido
+
+```
+IA (mcp/mcp.mjs)  ─┐
+                   ├─> lib/cliente.mjs ─> servidor/ ─> ponte/ (dentro do editor) ─> projetos/<projeto>/
+Terminal (cli.mjs) ─┘
+```
+
+## Quero mudar...
+
+| O quê | Mexa em |
+|---|---|
+| **Criar ou mudar uma ação da IA** | `compartilhado/acoes.mjs` + o arquivo da coluna "Implementada em" abaixo. **MCP e CLI se atualizam sozinhos** |
+| **Aparência: cores, vidro, tamanhos, ícones** | `ponte/interface/tema.css` e `ponte/interface/tema.js` |
+| Botões do topo (Jogar, Conteúdo, Atalhos, MCP) | `ponte/interface/barra.js` |
+| **Fases**: painel | `ponte/interface/fases.js` |
+| Fases: criar, abrir, organizar (usado pelo painel e pela IA) | `ponte/acoes/fases.js` |
+| Fases: arquivos, ordem e migração | `servidor/fases.mjs` |
+| `jogo.irPara`, `jogo.proxima`, `jogo.dados` | `ponte/runtime/jogo.js` |
+| Jogo em janela ou guia própria | `ponte/jogar.html` e `ponte/jogar.js` |
+| Atalhos e câmera estilo Unreal | `ponte/interface/atalhos.js` (a lista da ajuda é `LISTA`) |
+| Navegador de conteúdo, arrastar para a cena | `ponte/interface/navegador-assets.js` |
+| Tipos de arquivo aceitos | `servidor/assets.mjs` (`TIPOS_DE_ASSET`) e o `accept` do navegador |
+| Texturas (aplicar, repetir, remover) | `ponte/acoes/texturas.js`; arrastar em `navegador-assets.js`, painel em `propriedades.js` |
+| Terreno: pincel e painel | `ponte/interface/terreno.js` |
+| **Planeta** (bola em que se anda em volta): geometria, relevo, pincel e "para cima" | `ponte/runtime/planeta.js`; fase pronta em `ponte/modelos-de-fase.js`; gravidade em `runtime/fisica.js`, andar em `runtime/controle.js`, câmera em `runtime/camera.js` |
+| Iluminação (climas, céu próprio HDRI, sombras, neblina) | `ponte/runtime/iluminacao.js`; painel em `interface/luz.js`, ação em `acoes/iluminacao.js` |
+| Painel de scripts | `ponte/interface/scripts.js`; modelos prontos em `ponte/runtime/modelos-script.js` |
+| Menus do botão direito | `ponte/interface/menu.js` |
+| Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
+| Texturas do terreno em camadas | `ponte/runtime/camadas.js` (paleta em `interface/terreno.js`) |
+| Terreno: geometria, relevo e pincéis | `ponte/runtime/terreno.js` (ações em `ponte/acoes/terreno.js`) |
+| Partículas (tipos prontos) | `ponte/runtime/particulas.js`; menu e prévia em `ponte/interface/efeitos.js` |
+| Animação automática de modelos e sprites | `ponte/runtime/animacoes.js` |
+| Movimentos prontos (girar, flutuar...) | `ponte/runtime/movimento.js` |
+| Controle pronto por teclado | `ponte/runtime/controle.js` |
+| Modo 2D | `ponte/interface/vista2d.js` (fase pronta em `ponte/acoes/fases.js`) |
+| Importar FBX / Mixamo | `ponte/acoes/assets.js` e `ponte/acoes/efeitos.js` |
+| Painel do objeto selecionado | `ponte/interface/propriedades.js` |
+| Comportamento da física | `ponte/runtime/fisica.js` |
+| Animação de sprite | `ponte/runtime/sprites.js` |
+| Novo sistema que roda durante o jogo | novo arquivo em `ponte/runtime/` + `CRIADORES` em `ponte/runtime/sistemas.js` |
+| Como cada fase é salva na pasta | `servidor/projeto.mjs` |
+| **Projetos** (um jogo cada): criar, abrir, importar, excluir, migração | `servidor/projetos.mjs`; pacote em `servidor/pacote.mjs`; janelas, menu File e botão do topo em `ponte/interface/projeto.js` |
+| **Publicar** (Web e .exe) | `servidor/publicar.mjs`; entrada do jogo publicado em `ponte/publicado.js`; programa Windows em `servidor/lancador.cs`; janela em `ponte/interface/projeto.js` |
+| **Instalador do editor** para outro PC (leva o Node junto) | `servidor/instalador.mjs` (o que vai dentro: `ARQUIVOS` e `PASTAS`), `servidor/instalador.cs`, ícone em `servidor/icone.mjs`. Pasta nova na raiz que o editor use precisa entrar em `PASTAS` |
+| Onde o jogo busca arquivos (editor ou publicado) | `ponte/runtime/caminhos.js` e `globalThis.MEU_JOGO` |
+| **Nome do editor, extensões e repositório** | `compartilhado/marca.mjs` (um lugar só) |
+| Chave liga/desliga da IA e histórico | `servidor/ia.mjs` |
+| Rotas e segurança do servidor | `servidor/servidor.mjs` |
+| Porta e pastas | `servidor/config.mjs` |
+| Utilidades da ponte (histórico, avisos, busca de objeto) | `ponte/comum.js` |
+
+## Para criar uma ação nova
+
+1. Declare em `compartilhado/acoes.mjs` (nome, grupo, onde, descrição, campos).
+2. Implemente em `ponte/acoes/<grupo>.js` (grupo novo: importe o arquivo em `ponte/ponte.js`).
+3. `node verificar.mjs --atualizar-mapa`
+4. Recarregue o editor. Para a IA enxergar a ferramenta nova, reinicie o servidor MCP (ou abra outra sessão). Se mudou algo em `servidor/`, feche e abra o editor.
+
+## Dados dentro do projeto
+
+| Dado | Onde |
+|---|---|
+| Física | `objeto.userData.fisica` = `{ tipo, forma, massa, atrito, quique }` |
+| Textura aplicada | `objeto.userData.textura` = `{ cor|relevo|rugosidade: { arquivo, repetir } }` |
+| Sprite | `objeto.userData.sprite` = `{ colunas, linhas, fps, animacoes, atual }` |
+| Animação automática | `objeto.userData.animacao` = `{ parado, andando, correndo, pulando, tocar }` |
+| Controle pronto | `objeto.userData.controle` = `{ velocidade, pulo }` |
+| Movimentos | `objeto.userData.movimento` = `[{ tipo, eixo, velocidade, distancia }]` |
+| Partículas | `objeto.userData.particulas` = `{ tipo, quantidade, cor, tamanho, ativo }` |
+| Fase 2D e gravidade | `cena.userData.modo` e `cena.userData.gravidade` |
+| Câmera do jogo | `cena.userData.camera` = `{ tipo, alvo, distancia, altura, suavidade, vista }` |
+| Personagem principal | `cena.userData.principal` (uuid) |
+| Iluminação | `cena.userData.iluminacao` = `{ clima, direcao, altura, forca, neblina, sombras, ceu, giroCeu }` (os céus não são gravados em `cena.json`) |
+| Planeta | geometria `PlanetaGeometry` = `{ raio, nivel, alturas, pintura }`; se há um na cena, a gravidade é para o centro dele |
+| Projeto | pasta `projetos/<pasta>/` com `<pasta>.vibeproj` = `{ formato, versao, nome, inicial, atual, fases }`, mais `fases/`, `assets/`, `backups/` |
+| Projeto aberto e chave da IA | `editor.json` na raiz |
+| Pacote | `.vibe` = ZIP com `meu3d.json`, `jogo.json`, `fases/` e `assets/` |
+| Lista de fases | `projetos/<p>/<p>.vibeproj` |
+| Cena de cada fase | `projetos/<p>/fases/<id>/cena.json` |
+| Scripts de cada fase | `projetos/<p>/fases/<id>/scripts/*.js` |
+| Arquivos importáveis | `projetos/<p>/assets/` |
+
+## Alterações no código original (`vendor/three`)
+
+Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698fa108b1dd59825d0`. Na máquina de origem, para comparar: `git --git-dir=vendor/three/.git-upstream --work-tree=vendor/three diff`.
+
+| Arquivo | Mudança |
+|---|---|
+| `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker |
+| `editor/js/libs/app.js` | ganchos de sistemas do jogo, troca de fase e `passo()` para o teste automático (marcados com `[Meu Editor]`) |
+| `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
+| `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
+
+## Ações
+
+Tabela gerada pelo `verificar.mjs`; não edite à mão.
+
+<!-- acoes:inicio -->
+| Ação (MCP e CLI) | O que faz | Implementada em |
+|---|---|---|
+| `situacao` | Endereço do editor, pasta do projeto, se há editor aberto e se a ligação com a IA está ligada | `lib/cliente.mjs` |
+| `historico` | Últimas mudanças feitas pela IA ou pela linha de comando | `servidor/ia.mjs` |
+| `listar_projetos` | Projetos (jogos) do usuário, com nome, número de fases e qual está aberto | `servidor/ia.mjs` |
+| `criar_projeto` | Cria um jogo novo, em pasta própria, e abre no editor | `ponte/acoes/projeto.js` |
+| `abrir_projeto` | Salva e abre outro projeto no editor | `servidor/ia.mjs` |
+| `exportar_projeto` | Empacota o projeto aberto inteiro (fases, scripts e assets) num arquivo único na pasta exportados dele e devolve o caminho | `servidor/ia.mjs` |
+| `importar_projeto` | Cria um projeto novo a partir de um pacote exportado e abre | `servidor/ia.mjs` |
+| `publicar` | Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe) | `servidor/ia.mjs` |
+| `listar_fases` | Fases do jogo na ordem, com pasta, a inicial e a aberta no editor | `servidor/ia.mjs` |
+| `criar_fase` | Cria uma fase e abre | `ponte/acoes/fases.js` |
+| `configurar_fase` | Modo 2D ou 3D e gravidade (Terra = 9.81) da fase aberta | `ponte/acoes/fases.js` |
+| `abrir_fase` | Salva a fase atual e abre outra no editor | `ponte/acoes/fases.js` |
+| `organizar_fase` | Renomeia, muda de pasta ou de posição, ou define a fase inicial | `ponte/acoes/fases.js` |
+| `remover_fase` | Tira uma fase do jogo; uma cópia fica nos backups | `ponte/acoes/fases.js` |
+| `ver_cena` | Lista os objetos da cena: posição, rotação, escala, scripts, animações, física e sprite | `ponte/acoes/cena.js` |
+| `ver_tela` | Captura a cena vista pela câmera do editor | `ponte/acoes/cena.js` |
+| `adicionar_objeto` | Adiciona forma, luz ou grupo | `ponte/acoes/cena.js` |
+| `alterar_objeto` | Altera só os campos informados; o restante fica como o usuário deixou | `ponte/acoes/cena.js` |
+| `duplicar_objeto` | Duplica um objeto com seus scripts | `ponte/acoes/cena.js` |
+| `remover_objeto` | Remove um objeto da cena (dá para desfazer) | `ponte/acoes/cena.js` |
+| `desfazer` | Desfaz a última mudança, somente se ela foi feita pela IA | `ponte/acoes/cena.js` |
+| `ler_script` | Lê os scripts de um objeto, com a versão de cada um | `ponte/acoes/scripts.js` |
+| `salvar_script` | Cria ou substitui um script | `ponte/acoes/scripts.js` |
+| `remover_script` | Remove um script de um objeto | `ponte/acoes/scripts.js` |
+| `testar_jogo` | Roda o jogo numa cópia segurando teclas (ArrowUp, KeyW, Space...) e informa posições antes e depois, erros e uma imagem | `ponte/acoes/jogo.js` |
+| `ler_console` | Últimas mensagens e erros do console do editor | `ponte/acoes/jogo.js` |
+| `listar_assets` | Lista os arquivos (assets) do projeto aberto | `servidor/ia.mjs` |
+| `importar_asset` | Coloca na cena um modelo (GLB/GLTF) ou uma imagem (como sprite) dos assets do projeto | `ponte/acoes/assets.js` |
+| `criar_sprite` | Cria um sprite 2D a partir de uma imagem; com colunas/linhas vira folha de animação | `ponte/acoes/sprites.js` |
+| `configurar_sprite` | Altera quadros, velocidade e animações de um sprite | `ponte/acoes/sprites.js` |
+| `configurar_fisica` | Define a física de um objeto da raiz da cena: fixo (chão, parede), dinamico (cai e é empurrado), personagem (movido por script, com colisão e gravidade) ou nenhuma | `ponte/acoes/fisica.js` |
+| `configurar_camera` | Câmera do jogo na fase aberta: vista (usa a do editor), fixa (salva a vista atual) ou seguindo um objeto em terceira, primeira, cima ou lateral | `ponte/acoes/camera.js` |
+| `configurar_iluminacao` | Clima da fase aberta num passo: céu, sol, sombras e neblina | `ponte/acoes/iluminacao.js` |
+| `criar_terreno` | Cria terreno com relevo pronto e colisão | `ponte/acoes/terreno.js` |
+| `esculpir_terreno` | Aplica várias pinceladas de uma vez (um único desfazer) | `ponte/acoes/terreno.js` |
+| `configurar_terreno` | Texturas do terreno por camada (grama, terra, pedra, areia, neve): troca a imagem de uma camada, o tamanho da repetição em metros ou volta para cores lisas | `ponte/acoes/terreno.js` |
+| `ampliar_terreno` | Aumenta um lado do terreno (norte = z negativo, leste = x positivo) | `ponte/acoes/terreno.js` |
+| `criar_planeta` | Cria um planeta (bola com relevo) em que se anda em volta: com ele na cena, gravidade, controle pronto e câmera giram para o centro | `ponte/acoes/terreno.js` |
+| `aplicar_textura` | Aplica uma imagem da pasta assets na superfície de um objeto ou terreno, muda a repetição ou remove | `ponte/acoes/texturas.js` |
+| `configurar_animacao` | Define qual animação o modelo usa parado, andando, correndo e pulando (troca sozinho) | `ponte/acoes/efeitos.js` |
+| `adicionar_animacoes` | Junta a um personagem as animações de um FBX/GLB da pasta assets (Mixamo, mesmo esqueleto) | `ponte/acoes/efeitos.js` |
+| `configurar_movimento` | Animação pronta sem script (2D ou 3D) | `ponte/acoes/efeitos.js` |
+| `criar_particulas` | Cria um emissor de partículas ou, com objeto, liga/ajusta partículas nele | `ponte/acoes/efeitos.js` |
+<!-- acoes:fim -->
