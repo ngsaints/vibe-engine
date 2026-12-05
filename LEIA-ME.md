@@ -18,7 +18,7 @@ Dê dois cliques em **Abrir Editor.bat** e deixe a janela aberta. O endereço é
 | Ícone de meio círculo | Alterna entre **modo claro** e **modo escuro**; a escolha fica lembrada (na primeira vez, segue o sistema) |
 | **MCP** | Liga ou desliga a IA, mostra a configuração e as últimas mudanças |
 
-O ▶ da barra de baixo é só a linha do tempo de animação.
+A barra de baixo, com **▶ ❚❚ ■**, é o player de animações: ela só aparece quando o objeto selecionado tem animação própria (um personagem GLB ou FBX). Para rodar o jogo, use **Jogar**, no topo.
 
 ## Exemplo
 
@@ -78,6 +78,10 @@ No `.vibe` vão todas as fases, os scripts e os arquivos importados. Backups, hi
 2. No outro, com o editor aberto: **File > Importar projeto** e escolha o `.vibe`.
 
 O `.vibeproj` fica dentro da pasta do projeto e sozinho não leva os arquivos. O outro computador precisa do editor: use o instalador acima.
+
+## Foto e vídeo do jogo
+
+Menu **Render**: **Foto do jogo** salva um PNG e **Vídeo do jogo** grava alguns segundos (MP4 ou WebM, conforme o navegador), pela câmera do jogo ou pela vista de agora. Saem com tudo o que aparece ao Jogar. Durante a gravação dá para controlar o personagem pelo teclado; trocar de fase no meio não é suportado.
 
 ## Publicar para quem vai jogar
 

@@ -13,10 +13,12 @@ export function aplicarTema(tema, lembrar = false) {
 	window.dispatchEvent(new Event('me-tema'));
 }
 
+/** Veste o editor. Devolve uma promessa que termina quando a folha de estilo chegou. */
 export function montarTema() {
 	const link = document.createElement('link');
 	link.rel = 'stylesheet';
 	link.href = '/ponte/interface/tema.css';
+	const vestido = new Promise((ok) => { link.onload = link.onerror = ok; });
 	document.body.appendChild(link); // depois do main.css (que fica no body) para prevalecer
 	// O estilo original escurece sozinho conforme o sistema. Quem manda no claro e no escuro é o nosso tema.css.
 	for (const folha of document.styleSheets) {
@@ -26,7 +28,11 @@ export function montarTema() {
 		}
 	}
 	aplicarTema(temaAtual());
+	return vestido;
 }
+
+/** Tira a tela de abertura (posta pelo index.html do editor). */
+export const mostrarEditor = () => document.documentElement.classList.remove('me-abrindo');
 
 // Grade de 24, traço 1.75, pontas arredondadas.
 const svg = (conteudo) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${conteudo}</svg>`;

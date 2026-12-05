@@ -8,6 +8,27 @@
 		<link rel="manifest" href="manifest.json">
 		<link rel="shortcut icon" href="../files/favicon_white.ico" media="(prefers-color-scheme: dark)"/>
 		<link rel="shortcut icon" href="../files/favicon.ico" media="(prefers-color-scheme: light)" />
+		<!-- [Meu Editor] tela de abertura: o editor original não aparece enquanto a nossa interface se monta -->
+		<style>
+			html.me-abrindo { background: #e4e6e9; }
+			html.me-abrindo[data-tema="escuro"] { background: #161616; }
+			html.me-abrindo body { visibility: hidden; }
+			html.me-abrindo::after { content: ""; position: fixed; inset: 0; background: url(/files/favicon.ico) center / 72px no-repeat; animation: me-abrindo 1.2s ease-in-out infinite alternate; }
+			@keyframes me-abrindo { from { opacity: 0.55; } }
+		</style>
+		<script>
+			( function () {
+
+				var raiz = document.documentElement;
+				var tema = null;
+				try { tema = localStorage.getItem( 'me-tema' ); } catch ( e ) {}
+				raiz.dataset.tema = tema || ( matchMedia( '(prefers-color-scheme: dark)' ).matches ? 'escuro' : 'claro' );
+				raiz.classList.add( 'me-abrindo' );
+				// se algo falhar no caminho, a tela aparece mesmo assim
+				setTimeout( function () { raiz.classList.remove( 'me-abrindo' ); }, 10000 );
+
+			} )();
+		</script>
 	</head>
 	<body>
 		<link rel="stylesheet" href="css/main.css">

@@ -10,13 +10,13 @@ import { salvarAgora } from '../ponte.js';
 
 let fundo = null, botaoProjeto;
 
-function fechar() {
+export function fechar() {
 	fundo?.remove();
 	fundo = null;
 }
 
 /** Caixa no centro, com o resto do editor desfocado. */
-function mostrar(caixa) {
+export function mostrar(caixa) {
 	fechar();
 	fundo = elemento('div', 'me-fundo-janela');
 	fundo.append(caixa);
@@ -25,14 +25,14 @@ function mostrar(caixa) {
 	document.body.appendChild(fundo);
 }
 
-function cabecalho(nomeIcone, titulo) {
+export function cabecalho(nomeIcone, titulo) {
 	const e = elemento('div', 'me-titulo me-com-icone');
 	e.append(icone(nomeIcone), elemento('span', '', titulo));
 	return e;
 }
 
 /** Formulário em janela. aoConfirmar pode lançar erro, que aparece nela. */
-function janela(nomeIcone, titulo, itens, { confirmar, aoConfirmar, perigo = false, extra }) {
+export function janela(nomeIcone, titulo, itens, { confirmar, aoConfirmar, perigo = false, extra }) {
 	const caixa = elemento('form', 'me-vidro me-painel me-janela');
 	const erro = elemento('div', 'me-texto me-texto-erro');
 	const rodape = elemento('div', 'me-rodape');
@@ -61,19 +61,19 @@ const peso = (bytes) => (bytes > 1e6 ? (bytes / 1e6).toFixed(1).replace('.', ','
 const quando = (data) => new Date(data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Linha "rótulo + campo" dos formulários. */
-function campo(rotulo, controle) {
+export function campo(rotulo, controle) {
 	const linha = elemento('label', 'me-linha');
 	linha.append(elemento('span', '', rotulo), controle);
 	return linha;
 }
 
-function entrada(valor, dica) {
+export function entrada(valor, dica) {
 	const e = elemento('input', 'me-campo');
 	Object.assign(e, { value: valor, placeholder: dica ?? '', maxLength: 60 });
 	return e;
 }
 
-function escolha(opcoes) {
+export function escolha(opcoes) {
 	const s = elemento('select', 'me-campo');
 	for (const [valor, nome] of opcoes) s.add(new Option(nome, valor));
 	return s;

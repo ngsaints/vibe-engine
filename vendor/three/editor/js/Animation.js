@@ -297,17 +297,21 @@ function Animation( editor ) {
 
 	}
 
+	let aVista = false; // [Meu Editor]
+
 	function update() {
 
 		trackListContainer.innerHTML = '';
 
-		container.setDisplay( 'flex' );
-		container.dom.style.height = panelHeight + 'px';
-		signals.animationPanelChanged.dispatch( panelHeight );
-
 		const clips = getAnimationClips();
 
-		if ( clips.length === 0 ) {
+		// [Meu Editor] a barra só aparece quando o objeto selecionado tem animação: sem isso, os botões não fazem nada
+		aVista = clips.length > 0;
+		container.setDisplay( aVista ? 'flex' : 'none' );
+		container.dom.style.height = panelHeight + 'px';
+		signals.animationPanelChanged.dispatch( aVista ? panelHeight : false );
+
+		if ( ! aVista ) {
 
 			return;
 
@@ -582,10 +586,13 @@ function Animation( editor ) {
 	signals.objectAdded.add( update );
 	signals.objectRemoved.add( update );
 
-	// Show panel on initial load
-	container.setDisplay( 'flex' );
-	container.dom.style.height = panelHeight + 'px';
-	signals.animationPanelChanged.dispatch( panelHeight );
+	// [Meu Editor] começa escondida; animações juntadas ao objeto já selecionado (Mixamo) fazem a barra aparecer
+	container.setDisplay( 'none' );
+	signals.objectChanged.add( function ( object ) {
+
+		if ( object === editor.selected && ( getAnimationClips().length > 0 ) !== aVista ) onObjectSelected( object );
+
+	} );
 
 	return container;
 

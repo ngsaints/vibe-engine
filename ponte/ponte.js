@@ -25,7 +25,7 @@ import { montarEfeitos } from './interface/efeitos.js';
 import { ligarJogo } from './runtime/jogo.js';
 import { montarFases } from './interface/fases.js';
 import { criarSistemas } from './runtime/sistemas.js';
-import { montarTema } from './interface/tema.js';
+import { montarTema, mostrarEditor } from './interface/tema.js';
 import { montarBarra } from './interface/barra.js';
 import { montarAtalhos } from './interface/atalhos.js';
 import { montarNavegador } from './interface/navegador-assets.js';
@@ -36,6 +36,7 @@ import agua from './acoes/agua.js';
 import { montarAgua } from './interface/agua.js';
 import vegetacao from './acoes/vegetacao.js';
 import { montarVegetacao } from './interface/vegetacao.js';
+import { montarRender } from './interface/render.js';
 
 const ACOES = { ...cena, ...scripts, ...jogo, ...assets, ...sprites, ...fisica, ...fases, ...terreno, ...efeitos, ...texturas, ...camera, ...iluminacao, ...projeto, ...agua, ...vegetacao, salvar_antes: () => ({}) }; // salvar_antes: interno (o salvamento vem em seguida)
 const cliente = crypto.randomUUID();
@@ -123,11 +124,13 @@ export async function iniciar(editor, restaurarDoNavegador) {
 	estado.editor = editor;
 	const faltando = REGISTRO.filter((a) => a.onde === 'editor' && !ACOES[a.nome]).map((a) => a.nome);
 	if (faltando.length) console.error('Ações do registro sem implementação no editor: ' + faltando.join(', '));
+	let vestido;
 	try {
-		montarTema();
+		vestido = montarTema();
 		montarBarra();
 		montarFases();
 		montarProjeto();
+		montarRender();
 		montarTerreno();
 		montarCamera();
 		montarLuz();
@@ -164,5 +167,8 @@ export async function iniciar(editor, restaurarDoNavegador) {
 	} catch (e) {
 		avisar('O projeto da pasta não pôde ser aberto, nada será salvo: ' + e.message, true);
 		console.error(e);
+	} finally {
+		await vestido;
+		mostrarEditor(); // só agora: interface montada e projeto na tela
 	}
 }

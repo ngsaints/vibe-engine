@@ -140,6 +140,11 @@ select option { background: var(--me-solido); color: var(--me-texto); }
 #toolbar .Button img { opacity: 0.68; }
 :root[data-tema="escuro"] #toolbar .Button img { filter: invert(1); opacity: 0.75; }
 
+/* sem animação selecionada, a barra de baixo some e a vista usa o espaço */
+#viewport:not(.with-animation) { bottom: 0; }
+#toolbar:not(.with-animation) { bottom: 20px; }
+body:has(#viewport:not(.with-animation)) #animation-resizer { display: none; }
+
 #animation { background: var(--me-vidro); backdrop-filter: var(--me-desfoque); border-top: 1px solid var(--me-borda); }
 #animation .Panel { color: var(--me-suave); border-color: var(--me-linha) !important; }
 #animation input[type="range"] { accent-color: var(--me-destaque); }
@@ -408,6 +413,9 @@ body { font-feature-settings: "cv11", "ss01"; letter-spacing: -0.003em; }
 .me-janela .me-botao:disabled { opacity: 0.55; cursor: progress; }
 #menubar .menu .options { white-space: nowrap; }
 .me-janela .me-rodape .me-esquerda { margin-right: auto; }
+.me-previa { display: block; max-width: 100%; max-height: 46vh; margin: 8px auto 0; border-radius: 8px; }
+.me-previa canvas { display: block; max-width: 100%; max-height: 40vh; width: auto !important; height: auto !important; margin: 0 auto; border-radius: 8px; }
+div.me-previa:empty { display: none; }
 #menubar .menu .options .option .key { float: right; margin-left: 18px; }
 #menubar .menu .options .option:hover .key { color: var(--me-sobre-destaque); border-color: currentColor; }
 
