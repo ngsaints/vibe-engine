@@ -9,7 +9,8 @@ import jogo from './acoes/jogo.js';
 import assets from './acoes/assets.js';
 import sprites from './acoes/sprites.js';
 import fisica from './acoes/fisica.js';
-import fases from './acoes/fases.js';
+import fases, { criar as criarFase } from './acoes/fases.js';
+import { projetoDeExemplo } from './modelos-de-fase.js';
 import terreno from './acoes/terreno.js';
 import efeitos from './acoes/efeitos.js';
 import texturas from './acoes/texturas.js';
@@ -133,12 +134,17 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		montarNavegador();
 		montarPropriedades();
 		conectar();
-		const { projeto: salvo, fase, jogo: aberto } = await chamar('/api/projeto');
+		const { projeto: salvo, fase, jogo: aberto, exemplo } = await chamar('/api/projeto');
 		estado.fase = fase;
 		estado.jogo = aberto;
 		if (salvo) {
 			editor.clear();
 			await editor.fromJSON(salvo);
+		} else if (exemplo) {
+			// Primeira abertura de quem acabou de instalar: um jogo pronto, em vez da tela vazia.
+			const configuracao = editor.toJSON().project;
+			editor.clear();
+			await editor.fromJSON(projetoDeExemplo(configuracao));
 		} else {
 			// Projeto novo: aproveita o que já houver salvo no navegador.
 			await new Promise((ok) => editor.storage.get(async (salvo) => { await restaurarDoNavegador(salvo); ok(); }));
@@ -148,6 +154,7 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		const s = editor.signals;
 		for (const sinal of [s.cameraResetted, s.geometryChanged, s.objectAdded, s.objectChanged, s.objectRemoved, s.materialChanged, s.sceneBackgroundChanged, s.sceneEnvironmentChanged, s.sceneFogChanged, s.sceneGraphChanged, s.scriptAdded, s.scriptChanged, s.scriptRemoved, s.historyChanged]) sinal.add(agendarSalvar);
 		if (!salvo) await salvarAgora();
+		if (!salvo && exemplo) await criarFase({ nome: 'Planeta', base: 'planeta', abrir: false });
 	} catch (e) {
 		avisar('O projeto da pasta não pôde ser aberto, nada será salvo: ' + e.message, true);
 		console.error(e);

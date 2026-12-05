@@ -89,6 +89,10 @@ O `.vibeproj` fica dentro da pasta do projeto e sozinho não leva os arquivos. O
 
 Android e iOS ainda não: ver `PLANO.md`. No celular também faltam os controles de toque.
 
+## Primeira abertura
+
+Uma instalação nova abre o **Primeiro jogo**: a fase **Vale** (caminho, cristais para juntar e um portal) e a fase **Planeta**. Serve para experimentar; pode ser apagado depois de criar outro projeto.
+
 ## Planeta
 
 **Fases > Nova fase > Planeta: andar em volta** (ou **Terreno > Nova fase de planeta**) cria uma fase pronta para jogar, como em Super Mario Galaxy: o personagem anda em volta da bola, pula, desvia de árvores e pega as gemas. A câmera acompanha e, arrastando o mouse, gira em volta.

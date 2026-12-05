@@ -61,6 +61,9 @@ function png(lado) {
 	return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloco('IHDR', cabecalho), bloco('IDAT', deflateSync(linhas)), bloco('IEND', Buffer.alloc(0))]);
 }
 
+/** O ícone como imagem PNG, no tamanho pedido. */
+export const pngDoIcone = (lado) => png(lado);
+
 /** Arquivo .ico do Windows com vários tamanhos. */
 export function iconeDoEditor() {
 	const tamanhos = [256, 64, 48, 32, 16];

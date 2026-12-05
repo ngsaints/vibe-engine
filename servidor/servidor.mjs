@@ -75,7 +75,8 @@ const API = {
 	'GET /api/projeto': () => emFila(async () => {
 		const jogo = await lerJogo();
 		const fase = achar(jogo, jogo.atual);
-		return { fase, jogo: { id: await idAberto(), nome: jogo.nome ?? 'Meu jogo' }, projeto: await carregarProjeto(fase.id) };
+		const projeto = await carregarProjeto(fase.id);
+		return { fase, jogo: { id: await idAberto(), nome: jogo.nome ?? 'Meu jogo' }, projeto, exemplo: !projeto && !!jogo.exemplo };
 	}),
 	'POST /api/projeto': async (req) => {
 		const { cliente, jogo: aberto, fase, projeto } = await corpoJson(req);

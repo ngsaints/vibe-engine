@@ -1,5 +1,6 @@
-// Conteúdo pronto de fases novas que são jogáveis de cara. Hoje: o planeta.
+// Conteúdo pronto de fases que são jogáveis de cara: o planeta e o vale da primeira abertura.
 import * as THREE from 'three';
+import { TerrenoGeometry, novosDados, gerarRelevo, pincelar } from './runtime/terreno.js';
 import { PlanetaGeometry, novoPlaneta, gerarPlaneta, direcaoDe, emPeNoPlaneta } from './runtime/planeta.js';
 import { completar, aplicarIluminacao } from './runtime/iluminacao.js';
 import { MODELOS_DE_SCRIPT } from './runtime/modelos-script.js';
@@ -13,14 +14,15 @@ function peca(nome, geometria, cor, [x, y, z] = [0, 0, 0], extra) {
 	return malha;
 }
 
-/** Bonequinho simples: troque por um modelo seu (GLB/FBX) quando quiser. A frente é +Z. */
+/** Personagem provisório, de linhas sóbrias: troque por um modelo seu (GLB/FBX) quando quiser. A frente é +Z. */
 function jogador() {
 	const g = new THREE.Group();
 	g.name = 'jogador';
 	g.add(
-		peca('corpo', new THREE.CapsuleGeometry(0.34, 0.5, 8, 20), '#5b6ef5', [0, 0.59, 0], { roughness: 0.5 }),
-		peca('visor', new THREE.BoxGeometry(0.42, 0.17, 0.14), '#141830', [0, 0.84, 0.28], { roughness: 0.25 }),
-		...[-0.09, 0.09].map((x) => peca('olho', new THREE.SphereGeometry(0.038, 12, 8), '#ffffff', [x, 0.84, 0.355], { emissive: '#bfe9ff' })));
+		peca('corpo', new THREE.CapsuleGeometry(0.3, 0.58, 10, 28), '#e4e8f2', [0, 0.59, 0], { roughness: 0.4, metalness: 0.2, emissive: '#1c1f2b' }),
+		peca('faixa', new THREE.CylinderGeometry(0.308, 0.308, 0.13, 32), '#12151f', [0, 0.86, 0], { roughness: 0.2, metalness: 0.4 }),
+		peca('visor', new THREE.BoxGeometry(0.28, 0.035, 0.03), '#9fe8ff', [0, 0.86, 0.305], { emissive: '#52cdf5', emissiveIntensity: 1.6 }),
+		peca('cinto', new THREE.CylinderGeometry(0.306, 0.306, 0.045, 32), '#3a4054', [0, 0.46, 0], { roughness: 0.4, metalness: 0.7 }));
 	g.userData = { fisica: { tipo: 'personagem' }, controle: { velocidade: 4, pulo: 6.5 } };
 	return g;
 }
@@ -52,6 +54,105 @@ function gema(nome) {
 const GEMAS = [[70, 180], [35, 180], [-10, 195], [-60, 150], [25, 65], [5, 300]];
 const ARVORES = [[62, 75], [55, 285], [38, 128], [30, 232], [5, 22], [10, 158], [-20, 100], [-35, 250], [-55, 330], [-75, 40]];
 const PEDRAS = [[72, 322], [45, 200], [14, 272], [-5, 62], [-45, 192], [-66, 112]];
+
+// ---------- o vale da primeira abertura ----------
+
+function monolito(nome, altura) {
+	const g = new THREE.Group();
+	g.name = nome;
+	g.add(
+		peca('pedra', new THREE.BoxGeometry(0.9, altura, 0.45), '#3b3a45', [0, altura / 2, 0], { roughness: 0.7, flatShading: true }),
+		peca('veio', new THREE.BoxGeometry(0.05, altura * 0.72, 0.47), '#7fd8ff', [0.16, altura * 0.5, 0], { emissive: '#2c9fd1', emissiveIntensity: 1.3 }));
+	g.userData = { fisica: { tipo: 'fixo' } };
+	return g;
+}
+
+function cristal(nome) {
+	const malha = peca(nome, new THREE.OctahedronGeometry(0.22, 0), '#a8ecff', [0, 0, 0], { emissive: '#1f8fc4', emissiveIntensity: 1.1, metalness: 0.3, roughness: 0.15, flatShading: true });
+	malha.scale.set(0.8, 1.7, 0.8);
+	malha.userData = { movimento: [{ tipo: 'girar', eixo: 'y', velocidade: 60 }, { tipo: 'flutuar', distancia: 0.1, velocidade: 1.8 }] };
+	return malha;
+}
+
+/** A origem fica no chão, para o script "porta" medir a distância até os pés do personagem. */
+function portal() {
+	const g = new THREE.Group();
+	g.name = 'portal';
+	const anel = peca('anel', new THREE.TorusGeometry(1.45, 0.09, 16, 72), '#c9b8ff', [0, 1.55, 0], { emissive: '#7b5cf0', emissiveIntensity: 1.8 });
+	anel.userData = { movimento: [{ tipo: 'pulsar', distancia: 0.025, velocidade: 2 }] };
+	const luz = new THREE.PointLight('#8f6bff', 14, 12);
+	luz.name = 'brilho';
+	luz.position.y = 1.6;
+	g.add(anel, luz);
+	return g;
+}
+
+/** Primeira fase de quem acaba de instalar: um caminho com cristais para juntar e um portal para o planeta. */
+export function projetoDeExemplo(projeto) {
+	const cena = new THREE.Scene();
+	cena.name = 'Scene';
+	const dados = novosDados(60, 60);
+	gerarRelevo(dados, 'colinas', { semente: 11, altura: 3.2, centroPlano: 6 });
+	for (const [x, z, raio, quanto] of [[-19, -17, 13, 8], [-11, -24, 9, 5], [21, -20, 12, 7], [24, 6, 10, 4], [-24, 9, 11, 3.5]]) pincelar(dados, { acao: 'subir', x, z, raio, intensidade: quanto });
+	const caminho = (z) => Math.sin(z * 0.3) * 0.45; // quase reto: andando em frente passa pelos cristais
+	for (let z = 12; z >= -14; z -= 1) {
+		pincelar(dados, { acao: 'aplanar', x: caminho(z), z, raio: 4.5, intensidade: 0.5, altura: 0 });
+		pincelar(dados, { acao: 'pintar', x: caminho(z), z, raio: 1.25, material: 'terra' });
+	}
+	const terreno = new THREE.Mesh(new TerrenoGeometry(dados), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+	terreno.name = 'terreno';
+	terreno.position.y = 0.02;
+	terreno.userData = { fisica: { tipo: 'fixo' } };
+	cena.add(terreno);
+
+	const chao = (x, z) => {
+		const i = Math.round((x / dados.largura + 0.5) * (dados.nx - 1)), j = Math.round((z / dados.profundidade + 0.5) * (dados.nz - 1));
+		return dados.alturas[j * dados.nx + i] + 0.02;
+	};
+	const pousar = (objeto, x, z, folga = 0, giro = 0) => {
+		objeto.position.set(x, chao(x, z) + folga, z);
+		objeto.rotation.y = giro;
+		cena.add(objeto);
+		return objeto;
+	};
+	const heroi = pousar(jogador(), 0, 9, 0.05, Math.PI); // de costas para a câmera, olhando o caminho
+	[[-6.5, 3, 2.6, 0.5], [7.5, -3, 3.4, -0.4], [-9, -11, 4.2, 0.9], [10, -14, 3, 0.2], [6, 7, 1.7, -0.8], [-3.6, -15.5, 3.8, 0.15], [3.9, -15.8, 3.8, -0.15]]
+		.forEach(([x, z, altura, giro], i) => pousar(monolito(`monolito_${i + 1}`, altura), x, z, -0.15, giro));
+	[[-4, 6, 1.1], [4.6, 2, 0.8], [-5.2, -4, 1.5], [3.8, -8, 1], [-13, -2, 2], [12, 3, 1.8]]
+		.forEach(([x, z, tamanho], i) => {
+			const rocha = pousar(pedra(`rocha_${i + 1}`, tamanho), x, z, -0.05, i * 1.7);
+			rocha.material.color.set('#6d6670');
+		});
+
+	const scripts = {};
+	[3.5, -2, -7.5].forEach((z, i) => {
+		const item = pousar(cristal(`cristal_${i + 1}`), 0, z, 0.8);
+		scripts[item.uuid] = [{ name: 'coletar', source: MODELOS_DE_SCRIPT.coletavel.codigo }];
+	});
+	const saida = pousar(portal(), 0, -13);
+	scripts[saida.uuid] = [{ name: 'porta', source: MODELOS_DE_SCRIPT.porta.codigo }];
+
+	const ceu = new THREE.HemisphereLight('#ffffff', '#555555', 2);
+	ceu.name = 'luz_ceu';
+	ceu.position.set(0, 10, 0);
+	const sol = new THREE.DirectionalLight('#ffffff', 2);
+	sol.name = 'sol';
+	cena.add(ceu, sol);
+
+	cena.userData = { principal: heroi.uuid, camera: { tipo: 'terceira', distancia: 7, altura: 3 }, iluminacao: completar({ clima: 'entardecer', direcao: -52, altura: 17, neblina: 0.34 }) };
+	aplicarIluminacao(cena);
+	cena.updateMatrixWorld(true);
+
+	const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 5000);
+	camera.name = 'Camera';
+	camera.position.set(8.5, 6.5, 17);
+	camera.lookAt(0, 1.2, -2);
+	camera.updateMatrixWorld();
+	return {
+		metadata: {}, project: { ...projeto, shadows: true }, camera: camera.toJSON(), controls: { center: [0, 1.2, -2] },
+		scene: cena.toJSON(), scripts, backgroundType: 'Default', environmentType: 'Default',
+	};
+}
 
 /** Fase de planeta completa: relevo, personagem, enfeites, itens para pegar, céu espacial e câmera. */
 export function projetoDePlaneta(projeto) {

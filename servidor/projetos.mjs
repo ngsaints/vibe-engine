@@ -86,8 +86,11 @@ export async function prepararProjetos() {
 	const { aberto } = await lerEditor();
 	let id = lista.includes(aberto) ? aberto : lista[0];
 	if (!id) {
-		id = 'meu-jogo';
+		// Instalação nova: o editor, ao abrir, preenche este projeto com o jogo de exemplo.
+		id = 'primeiro-jogo';
 		await mkdir(join(PROJETOS, id), { recursive: true });
+		const jogo = descrever('Primeiro jogo', { inicial: 'fase-1', atual: 'fase-1', exemplo: true, fases: [{ id: 'fase-1', nome: 'Vale', pasta: '' }] });
+		await gravar(join(PROJETOS, id, id + EXTENSAO_DE_PROJETO), JSON.stringify(jogo, null, '\t'));
 	}
 	await ligar(id);
 	await gravarEditor({ aberto: id });

@@ -1,57 +1,81 @@
-# Vibe Engine
+<p align="center">
+  <img src="docs/imagens/logo.png" width="88" alt="">
+</p>
 
-Editor local de jogos 3D e 2D, feito para criar junto com uma IA: o que se faz na interface também se faz por **MCP** e por linha de comando. Roda no seu computador, sem conta e sem assinatura.
+<h1 align="center">Vibe Engine</h1>
 
-Construído sobre o editor do [three.js](https://threejs.org), com atalhos e termos familiares a quem vem da Unity ou da Unreal.
+<p align="center">
+  <strong>Editor de jogos 3D e 2D, local, com integração nativa a agentes de IA.</strong>
+</p>
 
-![Editor com o painel de terreno aberto](docs/imagens/terreno.jpg)
+<p align="center">
+  <img src="https://img.shields.io/badge/licen%C3%A7a-MIT-4c63f0?style=flat-square" alt="Licença MIT">
+  <img src="https://img.shields.io/badge/plataforma-Windows-2b2f45?style=flat-square" alt="Windows">
+  <img src="https://img.shields.io/badge/MCP-compat%C3%ADvel-7b5cf0?style=flat-square" alt="Compatível com MCP">
+  <img src="https://img.shields.io/badge/three.js-r187-2b2f45?style=flat-square" alt="three.js r187">
+</p>
 
-## Imagens
+<p align="center">
+  <a href="#instalação">Instalação</a> ·
+  <a href="#recursos">Recursos</a> ·
+  <a href="#integração-com-ia">Integração com IA</a> ·
+  <a href="LEIA-ME.md">Manual</a> ·
+  <a href="PLANO.md">Roteiro</a>
+</p>
 
-| Câmera do jogo, com visor ao vivo | Planetas em que se anda em volta |
+![Editor com a ferramenta de terreno](docs/imagens/terreno.jpg)
+
+## Visão geral
+
+O Vibe Engine é um ambiente de desenvolvimento de jogos executado inteiramente na máquina do desenvolvedor. Parte do editor do [three.js](https://threejs.org) e acrescenta o que é preciso para produzir um jogo: projetos e fases, física, terreno, iluminação, câmera, scripts e publicação.
+
+As principais operações da interface também estão disponíveis por **MCP** (Model Context Protocol) e por linha de comando. Uma pessoa e um agente de IA trabalham sobre o mesmo projeto, com histórico e desfazer.
+
+- **Local:** sem conta, assinatura ou envio do projeto a um servidor
+- **Formatos de mercado:** GLB/glTF, FBX, texturas, HDRI
+- **Convenções conhecidas:** atalhos e termos próximos aos da Unity e da Unreal
+
+## Recursos
+
+| Área | O que inclui |
 |---|---|
-| ![Painel da câmera](docs/imagens/camera.jpg) | ![Painel do planeta](docs/imagens/planeta.jpg) |
+| **Projetos** | Vários projetos (`.vibeproj`), cada um com fases organizadas em pastas; pacote único (`.vibe`) para backup e transferência |
+| **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; modo 2D |
+| **Renderização** | Predefinições de iluminação com sombras e neblina, céu HDRI, materiais com textura, partículas |
+| **Gameplay** | Física [Rapier](https://rapier.rs), controlador de personagem, câmera em primeira pessoa, terceira, superior e lateral |
+| **Animação** | Clipes de modelos GLB e FBX (inclusive Mixamo), sprites e movimentos procedurais |
+| **Scripts** | JavaScript por objeto, com modelos iniciais e edição dentro ou fora do editor |
+| **Publicação** | Web (ZIP para itch.io ou hospedagem própria) e executável para Windows; instalador do editor para outra máquina |
 
-| Jogando dentro do editor | Um projeto para cada jogo |
+## Interface
+
+| Câmera do jogo com pré-visualização ao vivo | Edição de planetas |
+|:---:|:---:|
+| ![Painel de câmera](docs/imagens/camera.jpg) | ![Ferramenta de planeta](docs/imagens/planeta.jpg) |
+| **Execução dentro do editor** | **Gerenciador de projetos** |
+| ![Jogo em execução](docs/imagens/jogando.jpg) | ![Lista de projetos](docs/imagens/projetos.jpg) |
+
+## Instalação
+
+| Requisito | Versão |
 |---|---|
-| ![Jogo rodando](docs/imagens/jogando.jpg) | ![Lista de projetos](docs/imagens/projetos.jpg) |
-
-## O que já faz
-
-- **Projetos e fases:** cada jogo em sua pasta (`.vibeproj`), com várias fases, pastas e ordem
-- **Mundo:** terreno com pincel, camadas de textura e furos para cavernas; planetas com gravidade para o centro; modo 2D
-- **Visual:** climas prontos com sombras e neblina, céu HDRI, texturas, partículas
-- **Jogo:** física ([Rapier](https://rapier.rs)), controle de personagem sem escrever código, câmera em primeira pessoa, terceira, de cima e lateral, animações (incluindo FBX do Mixamo) e sprites
-- **Scripts** em JavaScript, com modelos prontos (coletável, porta, inimigo...)
-- **Arquivos:** GLB, GLTF, FBX, PNG, JPG, WEBP, HDR, EXR, MP3, OGG, WAV
-- **Entrega:** publica o jogo para **Web** (itch.io) e **Windows (.exe)**; exporta o projeto em um arquivo (`.vibe`); gera um instalador do editor para outro computador
-
-Em construção: sons na cena, controles de toque, Android e iOS. O que está testado e o que falta está em [PLANO.md](PLANO.md) e [LEIA-ME.md](LEIA-ME.md).
-
-## Como rodar
-
-Feito e testado no **Windows 10/11**. Precisa do [Node.js](https://nodejs.org) 22 ou mais novo e do [Git](https://git-scm.com).
+| Windows | 10 ou 11 |
+| [Node.js](https://nodejs.org) | 22 ou superior |
+| [Git](https://git-scm.com) | qualquer versão recente |
 
 ```powershell
 git clone https://github.com/ngsaints/vibe-engine.git
 ```
 
-1. Dê dois cliques em **Abrir Editor.bat**. Na primeira vez ele instala as bibliotecas (precisa de internet).
-2. O editor abre no navegador, em `http://127.0.0.1:5178/editor/`.
-3. Crie um jogo em **File > Novo projeto**: 3D, 2D ou planeta.
-4. Aperte **Jogar**.
+Execute **Abrir Editor.bat**. Na primeira execução as dependências são instaladas (requer internet) e o editor abre em `http://127.0.0.1:5178/editor/`, já com um jogo de exemplo: aperte **Jogar**, siga o caminho, junte os cristais e atravesse o portal até o planeta. Mantenha a janela do servidor aberta durante o uso.
 
-Deixe a janela do servidor aberta enquanto usa o editor. Só uma aba salva por vez.
+## Integração com IA
 
-## Criando com uma IA (MCP)
+As ações do editor são declaradas em um registro único, que gera o servidor MCP e a linha de comando. Há mais de 40, cobrindo cena, fases, terreno, física, câmera, scripts, testes automáticos e publicação.
 
-Mais de 40 ações (cena, fases, terreno, física, câmera, scripts, testes, publicação) vêm de um registro único, que gera o servidor MCP e a linha de comando.
-
-1. Copie `.mcp.exemplo.json` para `.mcp.json` e ajuste o caminho (ou copie a configuração pronta no botão **MCP** do editor).
-2. Abra o seu assistente com suporte a MCP (por exemplo, o Claude Code) na pasta do projeto.
-3. Peça: *"crie uma fase com um terreno de colinas, ao entardecer, e um personagem com câmera em terceira pessoa"*.
-
-A IA enxerga a cena, testa o jogo e pode desfazer as próprias mudanças. O botão **MCP** desliga o acesso a qualquer momento.
+1. Copie `.mcp.exemplo.json` para `.mcp.json` e ajuste o caminho, ou use a configuração exibida no botão **MCP** do editor.
+2. Abra um assistente compatível com MCP, como o Claude Code, na pasta do projeto.
+3. Descreva a tarefa. Por exemplo: *"Crie uma fase com terreno montanhoso ao entardecer e câmera em terceira pessoa."*
 
 Pelo terminal:
 
@@ -59,29 +83,37 @@ Pelo terminal:
 node cli.mjs ajuda
 ```
 
+O acesso da IA pode ser desligado a qualquer momento pelo botão **MCP**.
+
+## Arquitetura
+
+```
+Agente de IA (MCP)  ─┐
+                     ├─>  servidor local  ─>  editor no navegador  ─>  projetos/
+Terminal (CLI)      ─┘
+```
+
+O [MAPA.md](MAPA.md) indica onde fica cada parte do código. Antes de enviar uma alteração, rode `node verificar.mjs`.
+
+## Estado do projeto
+
+Em desenvolvimento ativo. Próximos itens: áudio na cena, controles de toque, texturas PBR completas, mapa de altura e publicação para Android e iOS. Detalhes no [PLANO.md](PLANO.md).
+
 ## Segurança
 
-O servidor só atende a própria máquina. Os scripts de um jogo rodam dentro do editor: **abra apenas projetos de quem você confia**.
-
-## Documentação
-
-| Arquivo | Conteúdo |
-|---|---|
-| [LEIA-ME.md](LEIA-ME.md) | Como usar cada parte do editor |
-| [MAPA.md](MAPA.md) | Onde está cada coisa no código |
-| [PLANO.md](PLANO.md) | Para onde o projeto vai |
-
-Para mudar o código: leia o `MAPA.md` e rode `node verificar.mjs` antes de enviar.
+O servidor aceita conexões apenas da própria máquina. Os scripts de um jogo são executados dentro do editor: **abra somente projetos de origem confiável**.
 
 ## Créditos
 
-- [three.js](https://github.com/mrdoob/three.js) (MIT): em `vendor/three`, só as partes usadas, com pequenas alterações listadas no MAPA
-- [Rapier](https://rapier.rs) (Apache-2.0)
-- [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) e [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) (MIT)
-- [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) e [zod](https://github.com/colinhacks/zod) (MIT)
-- [fflate](https://github.com/101arrowz/fflate) (MIT)
-- Robô das imagens: *RobotExpressive*, de Tomás Laulhé (CC0), distribuído com os exemplos do three.js
+| Componente | Licença |
+|---|---|
+| [three.js](https://github.com/mrdoob/three.js), em `vendor/three`, com alterações listadas no MAPA | MIT |
+| [Rapier](https://rapier.rs) | Apache-2.0 |
+| [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) e [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) | MIT |
+| [MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) e [zod](https://github.com/colinhacks/zod) | MIT |
+| [fflate](https://github.com/101arrowz/fflate) | MIT |
+| *RobotExpressive*, de Tomás Laulhé (personagem das imagens) | CC0 |
 
 ## Licença
 
-[MIT](LICENSE). As bibliotecas de terceiros mantêm as próprias licenças.
+Distribuído sob a licença [MIT](LICENSE). Componentes de terceiros mantêm as próprias licenças.
