@@ -11,6 +11,7 @@ import { definirPrincipal, mudarCamera } from '../acoes/camera.js';
 import { ehTerreno } from '../runtime/terreno.js';
 import { ehPlaneta, planetaDe, cimaEm, emPeNoPlaneta } from '../runtime/planeta.js';
 import { assentar } from './atalhos.js';
+import { agrupar, desagrupar, copiarParaIA, apagarSelecionados } from './selecao.js';
 import { alternarCamera } from './camera.js';
 import { alternarTerreno } from './terreno.js';
 import { alternarEfeitos } from './efeitos.js';
@@ -97,7 +98,16 @@ function menuDaCamera(x, y) {
 	]);
 }
 
-function menuDaCena(x, y, ponto) {
+/** O chão ou o terreno sob o cursor: além de adicionar ali, dá para escolher ou excluir o próprio chão. */
+function opcoesDoChao(chao) {
+	const { editor } = estado;
+	if (!chao) return [];
+	return ['-',
+		{ icone: 'olho', texto: `Escolher "${chao.name}"`, acao: () => editor.select(chao) },
+		{ icone: 'lixeira', texto: `Excluir "${chao.name}"`, perigo: true, acao: () => editor.execute(new RemoveObjectCommand(editor, chao)) }];
+}
+
+function menuDaCena(x, y, ponto, chao) {
 	abrirMenu(x, y, 'Adicionar na fase', [
 		{ icone: 'objeto', texto: 'Cubo', acao: () => adicionar('cubo', ponto) },
 		{ icone: 'efeitos', texto: 'Esfera', acao: () => adicionar('esfera', ponto) },
@@ -113,7 +123,20 @@ function menuDaCena(x, y, ponto) {
 		'-',
 		{ icone: 'camera', texto: 'Câmera do jogo', acao: abrirPainel('.me-painel-camera', alternarCamera) },
 		{ icone: 'ajustes', texto: 'Fases e ajustes', acao: abrirPainel('.me-painel-fases', alternarFases) },
+		...opcoesDoChao(chao),
 	]);
+}
+
+/** Vários objetos escolhidos: o menu vale para todos. */
+function menuDaSelecao(x, y) {
+	const { editor } = estado;
+	const n = editor.selector.selection.length;
+	abrirMenu(x, y, `${n} objetos escolhidos`, [
+		{ icone: 'agrupar', texto: 'Agrupar', atalho: 'Ctrl+G', acao: agrupar },
+		{ icone: 'desagrupar', texto: 'Desfazer o grupo', atalho: 'Ctrl+Shift+G', acao: desagrupar },
+		{ icone: 'copiar_ia', texto: 'Copiar para a IA', atalho: 'Alt+C', acao: copiarParaIA },
+		'-',
+		{ icone: 'lixeira', texto: `Excluir ${n} objetos`, atalho: 'Del', perigo: true, acao: apagarSelecionados }]);
 }
 
 function menuDoObjeto(x, y, objeto) {
@@ -126,6 +149,7 @@ function menuDoObjeto(x, y, objeto) {
 		{ icone: 'editar', texto: 'Renomear', acao: () => perguntarNome(x, y, objeto.name, (nome) => editor.execute(new SetValueCommand(editor, objeto, 'name', nome))) },
 		{ icone: 'duplicar', texto: 'Duplicar', atalho: 'Ctrl+D', acao: () => duplicar(objeto, { daIA: false }) },
 		{ icone: 'codigo', texto: 'Novo script', acao: () => novoScript(objeto) },
+		{ icone: 'copiar_ia', texto: 'Copiar para a IA', atalho: 'Alt+C', acao: copiarParaIA },
 	];
 	if (solido) {
 		itens.push('-');
@@ -143,10 +167,11 @@ function menuDoObjeto(x, y, objeto) {
 	abrirMenu(x, y, objeto.name || objeto.type, itens);
 }
 
-function menuPara(x, y, objeto, ponto) {
+function menuPara(x, y, objeto, ponto, chao) {
 	const { editor } = estado;
-	if (objeto === editor.camera) menuDaCamera(x, y);
-	else if (!objeto || objeto === editor.scene) menuDaCena(x, y, ponto);
+	if (objeto && editor.selector.selection.length > 1 && editor.selector.selection.includes(objeto)) menuDaSelecao(x, y);
+	else if (objeto === editor.camera) menuDaCamera(x, y);
+	else if (!objeto || objeto === editor.scene) menuDaCena(x, y, ponto, chao);
 	else menuDoObjeto(x, y, objeto);
 }
 
@@ -154,6 +179,13 @@ export function montarMenus() {
 	const { editor } = estado;
 	window.addEventListener('pointerdown', (e) => { if (aberto && !aberto.contains(e.target)) fecharMenu(); }, true);
 	window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); }, true);
+	// O menu do navegador nunca aparece junto: o do editor abre sob o cursor e o clique direito acaba nele,
+	// fora da vista 3D. Só os campos de texto mantêm o menu normal (copiar e colar).
+	window.addEventListener('contextmenu', (e) => {
+		const alvo = e.target;
+		if (alvo instanceof HTMLElement && (alvo.isContentEditable || ['INPUT', 'TEXTAREA'].includes(alvo.tagName))) return;
+		e.preventDefault();
+	}, true);
 
 	// Lista "Scene": cada linha guarda o id numérico do objeto.
 	document.getElementById('sidebar').addEventListener('contextmenu', (e) => {
@@ -187,6 +219,6 @@ export function montarMenus() {
 		const ponto = toque?.point ?? raio.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
 		// Sobre o chão ou o terreno, oferece adicionar ali; sobre um objeto, as opções dele.
 		const eChao = objeto && (ehTerreno(objeto) || ehPlaneta(objeto) || objeto.name === 'chao');
-		menuPara(e.clientX, e.clientY, eChao ? null : objeto, ponto);
+		menuPara(e.clientX, e.clientY, eChao ? null : objeto, ponto, eChao ? objeto : null);
 	}, true);
 }

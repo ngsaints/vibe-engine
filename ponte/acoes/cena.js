@@ -92,6 +92,7 @@ export default {
 			fase: estado.fase.id,
 			principal: editor.scene.getObjectByProperty('uuid', editor.scene.userData.principal)?.name,
 			selecionado: editor.selected?.name,
+			...(editor.selector.selection.length > 1 ? { selecionados: editor.selector.selection.map((o) => o.name || o.uuid) } : {}),
 			objetos: filhos.map((o, i) => (detalhes ? descrever(o) : resumir(o, nomes.indexOf(o.name) !== nomes.lastIndexOf(o.name) || !nomes[i]))),
 		};
 	},

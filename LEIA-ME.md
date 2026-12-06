@@ -200,7 +200,7 @@ Nas fotos e nos vídeos o CSS e o HTML aparecem, mas sem as animações do seu C
 
 ## Botão direito
 
-Na lista **Scene** e na vista: focar, renomear, duplicar, novo script, personagem principal, física, assentar e excluir. Na câmera: configurar ou fixar a vista. No chão ou no vazio: adicionar objetos ali.
+Na lista **Scene** e na vista: focar, renomear, duplicar, novo script, copiar para a IA, personagem principal, física, assentar e excluir. Com vários objetos escolhidos: agrupar, desagrupar, copiar para a IA e excluir todos. Na câmera: configurar ou fixar a vista. No chão ou no vazio: adicionar objetos ali, ou escolher e excluir o próprio chão ou terreno. O menu do navegador não aparece junto; só os campos de texto mantêm o menu normal (copiar e colar).
 
 ## Câmera
 
@@ -260,6 +260,10 @@ No painel **Terreno**, botão **Adicionar água** (a IA usa a ação `criar_agua
 Os painéis têm um **x** no canto de cima, e abrir um painel grande fecha os outros. Ao criar um terreno numa fase básica, o chão plano sai junto (Ctrl+Z desfaz). Ao trocar de fase, a nova é preparada antes de aparecer, sem congelar a tela.
 
 **Modo livre:** aperte **V** (ou o botão **Modo livre**, no canto da vista) para voar pela fase com **W A S D**, **E/Q** para subir e descer, Shift para correr e a roda para a velocidade; arraste para olhar. **Controle (joystick)** funciona direto, sem ligar nada: analógico esquerdo anda, direito olha, gatilhos sobem e descem, LB/RB mudam a velocidade.
+
+**Selecionar vários, agrupar e desfazer:** **Shift + arrastar** desenha uma caixa de seleção, como nos programas de CAD: da esquerda para a direita escolhe só o que cabe inteiro dentro; da direita para a esquerda (caixa pontilhada), tudo o que ela toca. **Shift + clique** soma ou tira um objeto, **Ctrl+A** escolhe todos e **Delete** apaga os escolhidos. **Ctrl+G** agrupa os escolhidos, com a base do grupo como ponto de apoio, e **Ctrl+Shift+G** desfaz o grupo. Luzes, câmeras, terreno, planeta, personagem principal e objetos com física ainda não entram em grupo, porque a física e a luz só valem para o que está solto na fase. Na caixinha de ferramentas, no canto da vista, ficam os botões **Desfazer**, **Refazer**, **Agrupar**, **Desagrupar** e **Copiar para a IA**.
+
+**Copiar para a IA:** com um objeto escolhido, **Alt+C** (ou o último botão da caixinha) copia o nome, o tipo, onde ele está dentro da fase, a posição, a rotação, a escala, os scripts e o id. Cole na conversa para a IA saber exatamente de qual objeto você fala. A IA também vê o que você escolheu: a ação `ver_cena` mostra `selecionado` e, com vários, `selecionados`.
 
 **Pincel de água:** no painel **Terreno**, em **Água com pincel**, escolha **Pintar água** e arraste na vista; **Secar** apaga. Vale em qualquer fase: no terreno e no planeta o leito é cavado (ajuste a **Fundura**) e passar o pincel por um caminho faz um rio; num chão plano fica uma poça rasa; nas fases 2D a água é pintada de lado. Cada traço é um único desfazer. Pela IA: `criar_agua` com `pintar` (lista de pontos), `fundura` e `apagar`.
 

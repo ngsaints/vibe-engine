@@ -9,8 +9,14 @@ import { ehPlaneta, planetaDe, cimaEm, emPeNoPlaneta } from '../runtime/planeta.
 import { executar } from '../comum.js';
 import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
 import { SetRotationCommand } from '../../editor/js/commands/SetRotationCommand.js';
+import { montarSelecao } from './selecao.js';
 
 export const LISTA = [
+	['Shift + arrastar', 'Caixa de seleção (esquerda para a direita: só o que cabe dentro; direita para a esquerda: tudo o que toca)'],
+	['Shift + clique', 'Somar ou tirar um objeto da seleção'],
+	['Ctrl+G / Ctrl+Shift+G', 'Agrupar / desagrupar os objetos escolhidos'],
+	['Ctrl+A', 'Escolher todos os objetos'],
+	['Alt+C', 'Copiar as informações do objeto para a IA'],
 	['Botão direito + mouse', 'Olhar ao redor'],
 	['Botão direito + W A S D', 'Voar'],
 	['Botão direito + E / Q', 'Subir / descer'],
@@ -227,6 +233,7 @@ function montarVoo() {
 export function montarAtalhos() {
 	const { editor } = estado;
 	const voo = montarVoo();
+	montarSelecao(voo);
 
 	ajuda = elemento('div', 'me-vidro me-painel me-painel-ajuda');
 	ajuda.hidden = true;

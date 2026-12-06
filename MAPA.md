@@ -53,6 +53,7 @@ Terminal (cli.mjs) ─┘
 | Modo 2D | `ponte/interface/vista2d.js` (fase pronta em `ponte/acoes/fases.js`) |
 | Modo livre (tecla V) e navegação por controle/joystick | `ponte/interface/atalhos.js` (`montarVoo`) |
 | Jogo de demonstração que a instalação nova recebe | `exemplos/primeiro-jogo/` (copiado por `servidor/projetos.mjs`; vai no instalador) |
+| Seleção por caixa, agrupar, desfazer/refazer e copiar para a IA | `ponte/interface/selecao.js` (montada por `atalhos.js`); `ver_cena` mostra `selecionados`; menus do botão direito em `ponte/interface/menu.js` |
 | Importar FBX / Mixamo | `ponte/acoes/assets.js` e `ponte/acoes/efeitos.js` |
 | **Interface do jogo** (menus e HUD): disposição, aparência, cliques, teclado, pausa e objetos 3D clicáveis | `ponte/runtime/hud.js` (um desenhista só, em HTML/CSS isolado por shadow DOM: editor, jogo e publicação; foto, vídeo e testes usam o retrato dele em SVG. Os estilos do jogo ficam em `BASE`, não em `tema.css`); modelos prontos e ação em `ponte/acoes/hud.js`; painel e arraste em `ponte/interface/hud.js`. Ação de botão nova: `ACOES_DE_CLIQUE` e `executarAcao` no runtime, e o `enum` em `compartilhado/acoes.mjs` |
 | Painel do objeto selecionado | `ponte/interface/propriedades.js` |
