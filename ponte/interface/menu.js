@@ -19,6 +19,7 @@ import { alternarFases } from './fases.js';
 import { novoScript } from './scripts.js';
 import { alternarLuz } from './luz.js';
 import { alternarHud } from './hud.js';
+import { abrirAnimacao } from './animacao.js';
 import { ehInterface } from '../runtime/hud.js';
 
 let aberto = null;
@@ -150,6 +151,7 @@ function menuDoObjeto(x, y, objeto) {
 		{ icone: 'duplicar', texto: 'Duplicar', atalho: 'Ctrl+D', acao: () => duplicar(objeto, { daIA: false }) },
 		{ icone: 'codigo', texto: 'Novo script', acao: () => novoScript(objeto) },
 		{ icone: 'copiar_ia', texto: 'Copiar para a IA', atalho: 'Alt+C', acao: copiarParaIA },
+		...(ehInterface(objeto) ? [] : [{ icone: 'animar', texto: 'Animar', acao: () => abrirAnimacao(objeto) }]),
 	];
 	if (solido) {
 		itens.push('-');

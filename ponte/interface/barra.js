@@ -8,6 +8,7 @@ import { alternarScripts } from './scripts.js';
 import { alternarLuz } from './luz.js';
 import { alternarEfeitos } from './efeitos.js';
 import { alternarHud } from './hud.js';
+import { alternarAnimacao } from './animacao.js';
 import { montarVista, alternarModo } from './vista2d.js';
 import { aplicarTema } from './tema.js';
 
@@ -127,6 +128,7 @@ export function montarBarra() {
 		botao('Terreno', alternarTerreno, { icone: 'terreno', titulo: 'Construtor de terreno' }),
 		botao('Efeitos', alternarEfeitos, { icone: 'efeitos', titulo: 'Efeitos e partículas' }),
 		botao('Interface', alternarHud, { icone: 'interface', titulo: 'Menus e placar do jogo' }),
+		botao('Animação', () => alternarAnimacao(), { icone: 'animar', titulo: 'Animar o objeto selecionado' }),
 		botao('Conteúdo', alternarNavegador, { icone: 'conteudo', titulo: 'Conteúdo (Ctrl+Espaço)' }),
 		botao('Atalhos', alternarAjuda, { icone: 'atalhos', titulo: 'Atalhos' }),
 		botaoDeTema(),

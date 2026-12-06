@@ -8,6 +8,7 @@ import { aplicarTextura, USOS } from '../acoes/texturas.js';
 import { definirPrincipal } from '../acoes/camera.js';
 import { icone, nomeDe } from './tema.js';
 import { secaoDeClique } from './hud.js';
+import { abrirAnimacao } from './animacao.js';
 import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
 import { EFEITOS } from '../runtime/movimento.js';
 import { TIPOS } from '../runtime/particulas.js';
@@ -251,6 +252,7 @@ function desenhar() {
 		itens.push(...secaoPersonagem(objeto));
 	}
 	itens.push(...secaoTextura(objeto));
+	if (!ehRelevo(objeto) && !objeto.userData.agua) itens.push(botao('Animar este objeto', () => abrirAnimacao(objeto), { classe: 'me-largo', icone: 'animar' }));
 	if (objeto.animations.length) itens.push(...secaoAnimacoes(objeto));
 	if (objeto.isSprite && objeto.material.map) {
 		const d = { colunas: 1, linhas: 1, fps: 8, animacoes: {}, atual: '', ...objeto.userData.sprite };

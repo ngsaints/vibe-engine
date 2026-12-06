@@ -37,7 +37,7 @@ for (const nome of [...noEditor.keys(), ...Object.keys(ACOES_DO_SERVIDOR), ...Ob
 }
 
 // Qualidade do que a IA recebe: campos explicados, descrições curtas e a lista dentro do orçamento de tokens.
-const SE_EXPLICAM = new Set(['nome', 'cor', 'visivel', 'sombras', 'posicao']);
+const SE_EXPLICAM = new Set(['nome', 'objeto', 'cor', 'visivel', 'sombras', 'posicao']); // "objeto": o guia diz que vale nome ou id
 const ORCAMENTO = 8000; // tokens estimados da lista de ferramentas inteira
 function conferirCampos(esquema, acao) {
 	for (const [campo, c] of Object.entries(esquema.properties ?? {})) {

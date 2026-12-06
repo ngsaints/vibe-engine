@@ -14,7 +14,7 @@
 export const GUIA = `Vibe Engine: editor de jogos local. Um projeto é um jogo; fases são os níveis.
 1. Comece por situacao e ver_cena (resumo; peça objeto="nome" para ver tudo de um).
 2. Metros, Y para cima, ângulos em graus. Objetos pelo nome (único) ou id.
-3. Prefira ações prontas (criar_fase com base, criar_terreno, configurar_iluminacao, plantar_vegetacao, criar_agua, criar_particulas, configurar_fisica, configurar_interface, salvar_script com modelo) a escrever código.
+3. Prefira ações prontas (criar_fase com base, criar_terreno, configurar_iluminacao, plantar_vegetacao, criar_agua, criar_particulas, configurar_fisica, configurar_interface, editar_animacao, salvar_script com modelo) a escrever código.
 4. Várias mudanças seguidas: uma chamada a executar_lote.
 5. Confira a aparência com ver_tela e o comportamento com testar_jogo; se falhar, ler_console.
 6. Mude só o que foi pedido. Remover, importar e publicar: só a pedido do usuário. desfazer só desfaz mudanças da IA.`;
@@ -44,7 +44,7 @@ export const DICAS = {
 };
 
 const eixos = (z) => z.object({ x: z.number().optional(), y: z.number().optional(), z: z.number().optional() });
-const objeto = (z) => z.string().describe('nome ou id');
+const objeto = (z) => z.string(); // nome ou id, como diz o guia
 const fase = (z) => z.string().describe('nome ou id');
 const animacoes = (z) => z.record(z.string(), z.array(z.number().int().min(0))).describe('nome -> [primeiro quadro, último quadro]');
 const camposDeSprite = (z) => ({
@@ -94,6 +94,9 @@ export const ACOES = [
 
 	// interface do jogo (menus e placar)
 	{ nome: 'configurar_interface', grupo: 'hud', onde: 'editor', descricao: 'Menus e placar 2D da fase aberta. modelo cria uma tela pronta; senão cria ou ajusta a tela e os itens pelo nome. Texto aceita {chave} de jogo.dados. Com objeto (3D), define o que o clique nele faz. Em scripts: jogo.abrir/fechar(tela), jogo.aoClicar(nome, fn).', params: (z) => ({ modelo: z.enum(['menu_principal', 'pausa', 'placar']).optional(), tela: z.string().optional().describe('nome'), ajustes: z.record(z.string(), z.any()).optional().describe('da tela: inicio, pausa, tecla, fonte, css'), itens: z.array(z.record(z.string(), z.any())).max(40).optional().describe('{nome, tipo: painel|texto|botao|imagem|barra, pai?, ancora: centro|cima|baixo|esquerda|direita|cima-esquerda...|cheia, x, y, largura, altura (base 1280x720), texto, acao (como abaixo), alvo, estilo: principal, valor (barra: chave de jogo.dados), visivel, remover; visual: cor, corTexto, tamanho, fonte, cantos, borda, imagem, fatias, classe; o erro lista o resto}'), objeto: z.string().optional().describe('objeto 3D clicável'), acao: z.enum(['nenhuma', 'jogar', 'fase', 'proxima', 'reiniciar', 'abrir', 'fechar', 'pausar', 'inicio', 'sair']).optional(), alvo: z.string().optional().describe('fase ou tela'), remover: z.boolean().optional().describe('remove a tela') }) },
+
+	// animação por quadros-chave
+	{ nome: 'editar_animacao', grupo: 'animacao', onde: 'editor', descricao: 'Animações por quadros-chave de um objeto (3D ou sprite). Sem nome, lista as partes, ossos e animações. Com nome e chaves cria ou troca as trilhas citadas. Em scripts: this.userData.animacao.tocar = nome.', params: (z) => ({ objeto: objeto(z), nome: z.string().optional(), chaves: z.array(z.record(z.string(), z.any())).max(400).optional().describe('{parte? (omitida = objeto todo), t (s), posicao: [x,y,z], rotacao: [graus], escala: n ou [x,y,z]}; valores somados à pose atual (escala multiplica)'), duracao: z.number().positive().optional().describe('segundos'), repetir: z.boolean().optional(), suave: z.boolean().optional().describe('curva suave'), quando: z.enum(['sempre', 'andando', 'correndo', 'pulando', 'script']).optional().describe('quando toca sozinha'), remover: z.boolean().optional().describe('apaga a animação') }) },
 
 	// jogo
 	{ nome: 'testar_jogo', grupo: 'jogo', onde: 'editor', leitura: true, descricao: 'Roda o jogo numa cópia segurando teclas (ArrowUp, KeyW, Space...) e informa posições antes e depois, erros e uma imagem. Não altera a cena.', params: (z) => ({ clicar: z.array(z.string()).max(10).optional().describe('botões ou objetos clicáveis, em ordem, antes das teclas'), teclas: z.array(z.string()).optional(), segundos: z.number().max(20).optional() }) },

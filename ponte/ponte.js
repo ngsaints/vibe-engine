@@ -18,6 +18,8 @@ import camera from './acoes/camera.js';
 import iluminacao from './acoes/iluminacao.js';
 import hud from './acoes/hud.js';
 import { montarHud } from './interface/hud.js';
+import animacao from './acoes/animacao.js';
+import { montarAnimacao } from './interface/animacao.js';
 import { montarLuz } from './interface/luz.js';
 import { montarCamera } from './interface/camera.js';
 import { montarScripts } from './interface/scripts.js';
@@ -40,7 +42,7 @@ import vegetacao from './acoes/vegetacao.js';
 import { montarVegetacao } from './interface/vegetacao.js';
 import { montarRender } from './interface/render.js';
 
-const ACOES = { ...cena, ...scripts, ...jogo, ...assets, ...sprites, ...fisica, ...fases, ...terreno, ...efeitos, ...texturas, ...camera, ...iluminacao, ...hud, ...projeto, ...agua, ...vegetacao, salvar_antes: () => ({}) }; // salvar_antes: interno (o salvamento vem em seguida)
+const ACOES = { ...cena, ...scripts, ...jogo, ...assets, ...sprites, ...fisica, ...fases, ...terreno, ...efeitos, ...texturas, ...camera, ...iluminacao, ...hud, ...animacao, ...projeto, ...agua, ...vegetacao, salvar_antes: () => ({}) }; // salvar_antes: interno (o salvamento vem em seguida)
 const cliente = crypto.randomUUID();
 
 // Física e animação de sprites passam a rodar sempre que o jogo roda.
@@ -145,6 +147,7 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		montarNavegador();
 		montarPropriedades();
 		montarHud();
+		montarAnimacao();
 		conectar();
 		const { projeto: salvo, fase, jogo: aberto, exemplo } = await chamar('/api/projeto');
 		estado.fase = fase;

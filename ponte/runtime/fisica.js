@@ -69,7 +69,8 @@ export async function criarFisica(cena) {
 		if (!medida) { console.warn('Física ignorada, objeto sem volume:', objeto.name); continue; }
 		if (f.largura) { medida.meio.x *= f.largura; medida.meio.z *= f.largura; } // copas e telhados não precisam colidir
 		const personagem = f.tipo === 'personagem';
-		const movel = f.tipo === 'fixo' && !!objeto.userData.movimento?.length; // plataforma que se move
+		// plataforma ou porta que se move: pelos movimentos prontos ou por uma animação do objeto inteiro
+		const movel = f.tipo === 'fixo' && (!!objeto.userData.movimento?.length || objeto.animations.some((c) => c.userData?.relativo && c.tracks.some((t) => t.name.startsWith('.'))));
 		const descricao = personagem || movel ? RAPIER.RigidBodyDesc.kinematicPositionBased()
 			: f.tipo === 'dinamico' ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.fixed();
 		descricao.setTranslation(objeto.position.x, objeto.position.y, objeto.position.z);

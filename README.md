@@ -45,18 +45,24 @@ As principais operações da interface também estão disponíveis por **MCP** (
 | **Mundo** | Terreno com escultura, camadas de textura e recortes; planetas com gravidade radial; grama e flores pintadas com pincel; oceano com ondas de vento (FFT), reflexo, refração, espuma e vista debaixo d'água; pincel de água para lagos e rios em qualquer fase, inclusive planetas e 2D; modo 2D |
 | **Renderização** | Céu atmosférico com sol e nuvens, texturas fotográficas de terreno, sombras e neblina, céu HDRI, tom de cinema, bloom, oclusão de ambiente e profundidade de campo, materiais PBR, partículas em camadas com suporte a folhas de quadros |
 | **Gameplay** | Física [Rapier](https://rapier.rs), controlador de personagem, câmera em primeira pessoa, terceira, superior e lateral |
-| **Animação** | Clipes de modelos GLB e FBX (inclusive Mixamo), sprites e movimentos procedurais |
+| **Animação** | Janela com linha do tempo e quadros-chave para objetos, peças, ossos e sprites; folha de sprites montada com cliques; clipes de modelos GLB e FBX (inclusive Mixamo) e movimentos prontos. A IA lê os ossos e cria animações |
 | **Interface do jogo** | Menus e placar editados visualmente, com modelos prontos, botões que agem sem script, aparência livre e objetos 3D clicáveis |
 | **Scripts** | JavaScript por objeto, com modelos iniciais e edição dentro ou fora do editor |
 | **Publicação** | Web (ZIP para itch.io ou hospedagem própria) e executável para Windows; instalador do editor para outra máquina |
 
 ## Interface
 
-| Câmera do jogo com pré-visualização ao vivo | Edição de planetas |
+| Menus e placar editados na própria vista | Animação por quadros-chave, inclusive de ossos |
 |:---:|:---:|
-| ![Painel de câmera](docs/imagens/camera.jpg) | ![Ferramenta de planeta](docs/imagens/planeta.jpg) |
-| **Execução dentro do editor** | **Gerenciador de projetos** |
-| ![Jogo em execução](docs/imagens/jogando.jpg) | ![Lista de projetos](docs/imagens/projetos.jpg) |
+| ![Editor de menus do jogo](docs/imagens/interface.jpg) | ![Janela de animação](docs/imagens/animacao.jpg) |
+| **Pincel de água** | **Edição de planetas** |
+| ![Lago pintado com o pincel](docs/imagens/agua.jpg) | ![Ferramenta de planeta](docs/imagens/planeta.jpg) |
+| **Câmera do jogo com pré-visualização ao vivo** | **Gerenciador de projetos** |
+| ![Painel de câmera](docs/imagens/camera.jpg) | ![Lista de projetos](docs/imagens/projetos.jpg) |
+
+**Execução dentro do editor**
+
+![Jogo em execução](docs/imagens/jogando.jpg)
 
 ## Instalação
 

@@ -48,12 +48,13 @@ Terminal (cli.mjs) ─┘
 | **Oceano de planeta** (casca de água em volta da bola) | `ponte/runtime/agua-planeta.js`; ação em `acoes/agua.js` (`mudarOceano`), painel em `interface/terreno.js` (`secaoDoOceano`); dados em `planeta.userData.agua`, com `nivel` em metros do raio |
 | Partículas | motor em `ponte/runtime/particulas.js`; efeitos prontos (camadas) em `particulas-tipos.js`; imagens desenhadas em `particulas-texturas.js`; menu e prévia em `ponte/interface/efeitos.js`, ajustes em `interface/propriedades.js` |
 | Animação automática de modelos e sprites | `ponte/runtime/animacoes.js` |
+| **Animação por quadros-chave** (linha do tempo, folha de sprites, ossos) | formato e conta dos clipes em `ponte/runtime/clipes.js`; janela em `ponte/interface/animacao.js` (enquanto aberta, intercepta `editor.toJSON` para o arquivo guardar a pose de descanso); gravação, desfazer e ação da IA em `ponte/acoes/animacao.js` |
 | Movimentos prontos (girar, flutuar...) | `ponte/runtime/movimento.js` |
 | Controle pronto por teclado | `ponte/runtime/controle.js` |
 | Modo 2D | `ponte/interface/vista2d.js` (fase pronta em `ponte/acoes/fases.js`) |
 | Modo livre (tecla V) e navegação por controle/joystick | `ponte/interface/atalhos.js` (`montarVoo`) |
 | Jogo de demonstração que a instalação nova recebe | `exemplos/primeiro-jogo/` (copiado por `servidor/projetos.mjs`; vai no instalador) |
-| Seleção por caixa, agrupar, desfazer/refazer e copiar para a IA | `ponte/interface/selecao.js` (montada por `atalhos.js`); `ver_cena` mostra `selecionados`; menus do botão direito em `ponte/interface/menu.js` |
+| Seleção por caixa, agrupar, desfazer/refazer e copiar para a IA | `ponte/interface/selecao.js` (montada por `atalhos.js`); `ver_cena` mostra `selecionados` |
 | Importar FBX / Mixamo | `ponte/acoes/assets.js` e `ponte/acoes/efeitos.js` |
 | **Interface do jogo** (menus e HUD): disposição, aparência, cliques, teclado, pausa e objetos 3D clicáveis | `ponte/runtime/hud.js` (um desenhista só, em HTML/CSS isolado por shadow DOM: editor, jogo e publicação; foto, vídeo e testes usam o retrato dele em SVG. Os estilos do jogo ficam em `BASE`, não em `tema.css`); modelos prontos e ação em `ponte/acoes/hud.js`; painel e arraste em `ponte/interface/hud.js`. Ação de botão nova: `ACOES_DE_CLIQUE` e `executarAcao` no runtime, e o `enum` em `compartilhado/acoes.mjs` |
 | Painel do objeto selecionado | `ponte/interface/propriedades.js` |
@@ -92,6 +93,7 @@ Terminal (cli.mjs) ─┘
 | Textura aplicada | `objeto.userData.textura` = `{ cor|relevo|rugosidade: { arquivo, repetir } }` |
 | Sprite | `objeto.userData.sprite` = `{ colunas, linhas, fps, animacoes, atual }` |
 | Animação automática | `objeto.userData.animacao` = `{ parado, andando, correndo, pulando, tocar }` |
+| Clipes | `objeto.animations` (`THREE.AnimationClip`). Os do editor têm `clipe.userData` = `{ relativo, repetir, suave }`: trilhas sem nome de nó (o objeto inteiro) guardam o afastamento de onde ele está |
 | Controle pronto | `objeto.userData.controle` = `{ velocidade, pulo }` |
 | Movimentos | `objeto.userData.movimento` = `[{ tipo, eixo, velocidade, distancia }]` |
 | Vegetação | `terreno.userData.vegetacao` = `{ altura, densidade, vento, cor, corBase, textura, mapa }`; o mapa é uma grade de 50 cm; os tufos nascem dele |
@@ -120,7 +122,7 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 | `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker, tela de abertura enquanto a nossa interface se monta; sem a cópia no navegador quando a ponte salva na pasta (`salvoPelaPonte`) |
 | `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase, `passo()` para o teste automático, pausa pelos menus (scripts esperam), camada da interface para fotos e testes, e `dispose` solta os sistemas (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
-| `editor/js/Animation.js` | a barra de animação só aparece quando o objeto selecionado tem animação |
+| `editor/js/Animation.js` | a barra de animação só aparece quando o objeto selecionado tem animação; os clipes feitos na janela Animação não entram nela |
 | `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema; objetos da interface do jogo não ganham alças 3D; expõe o renderizador e não desenha enquanto a fase entra (`carregando`, ver `trocarCena` em `ponte/comum.js`) |
 | `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
 
@@ -157,6 +159,7 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | `salvar_script` | Cria ou substitui um script | `ponte/acoes/scripts.js` |
 | `remover_script` | Remove um script de um objeto | `ponte/acoes/scripts.js` |
 | `configurar_interface` | Menus e placar 2D da fase aberta | `ponte/acoes/hud.js` |
+| `editar_animacao` | Animações por quadros-chave de um objeto (3D ou sprite) | `ponte/acoes/animacao.js` |
 | `testar_jogo` | Roda o jogo numa cópia segurando teclas (ArrowUp, KeyW, Space...) e informa posições antes e depois, erros e uma imagem | `ponte/acoes/jogo.js` |
 | `ler_console` | Últimas mensagens e erros do console do editor | `ponte/acoes/jogo.js` |
 | `listar_assets` | Lista os arquivos (assets) do projeto aberto | `servidor/ia.mjs` |

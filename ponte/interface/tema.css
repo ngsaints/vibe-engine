@@ -305,6 +305,34 @@ textarea.me-campo { resize: vertical; min-height: 28px; }
 .me-com-botao .me-botao { flex: none; }
 .me-campo.me-codigo-campo { width: 100%; min-height: 150px; margin-top: 6px; white-space: pre; font: 11px/1.5 "Cascadia Code", Consolas, monospace; }
 
+/* ---------- janela de animação (embaixo, como a Animation da Unity) ---------- */
+.me-animador { position: fixed; left: 12px; bottom: 12px; height: 272px; z-index: 1001; display: flex; flex-direction: column; overflow: hidden; animation: me-subir 0.18s ease-out; }
+body.me-animando :is(.me-painel-objeto, #animation, #animation-resizer, #info) { display: none !important; }
+body.me-animando #toolbar { bottom: 296px !important; }
+.me-anim-topo { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 44px 7px 12px; border-bottom: 1px solid var(--me-linha); }
+.me-anim-topo > .me-botao.me-mais { position: absolute; right: 8px; top: 8px; }
+.me-anim-topo .me-titulo { margin: 0 4px 0 0; max-width: 260px; white-space: nowrap; overflow: hidden; }
+.me-anim-topo .me-campo { width: auto; max-width: 150px; }
+.me-anim-topo .me-campo.me-nome-clipe { width: 108px; }
+.me-campo.me-curto, .me-anim-topo .me-campo.me-curto { width: 56px; }
+.me-rotulado { display: inline-flex; align-items: center; gap: 5px; color: var(--me-suave); font-size: 11px; white-space: nowrap; }
+.me-anim-corpo { flex: 1; min-height: 0; display: flex; }
+.me-anim-partes { width: 190px; flex: none; overflow: auto; padding: 5px; display: flex; flex-direction: column; gap: 1px; border-right: 1px solid var(--me-linha); background: var(--me-poco); }
+.me-anim-partes > * { flex: none; }
+.me-anim-partes .me-item { height: 26px; }
+.me-anim-partes .me-item.me-escolhida { background: var(--me-destaque-suave); box-shadow: inset 2px 0 0 var(--me-destaque); }
+.me-anim-partes .me-item-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-anim-direita { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.me-anim-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--me-linha); }
+.me-botao.me-gravando { color: var(--me-vermelho); border-color: var(--me-vermelho); }
+.me-anim-dica { flex: 1; min-width: 160px; font-size: 11px; line-height: 1.35; color: var(--me-suave); }
+.me-anim-rolagem { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.me-anim-tela { display: block; width: 100%; cursor: pointer; touch-action: none; }
+.me-texto.me-anim-vazio { margin: 10px 12px; }
+.me-anim-sprites { flex: 1; min-height: 0; display: flex; align-items: center; gap: 18px; padding: 8px 12px; overflow: auto; }
+.me-anim-folha { cursor: pointer; border-radius: 4px; background: var(--me-poco); }
+.me-anim-amostra { height: 110px; image-rendering: pixelated; border-radius: 6px; background: var(--me-poco); box-shadow: 0 0 0 1px var(--me-linha); }
+
 .me-titulo { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
 .me-subtitulo { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--me-suave); margin: 12px 0 6px; }
 .me-texto { margin: 7px 0; color: var(--me-suave); }

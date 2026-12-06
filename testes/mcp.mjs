@@ -120,6 +120,12 @@ function update() { jogo.dados.pontos = ( jogo.dados.pontos || 0 ) + 1; }` });
 	conferir('botão desativado não clica', travado.valor.naoClicou?.[0] === 'botao_sair');
 	const comMenu = await usar('ver_tela', { largura: 640, altura: 360 });
 	conferir('ver a tela com a interface', !comMenu.erro && comMenu.imagem);
+	// Animação por quadros-chave: a IA lê, cria e o jogo toca.
+	await usar('adicionar_objeto', { tipo: 'cubo', nome: 'alavanca', posicao: { x: 3, y: 1, z: 0 } });
+	const criada = await usar('editar_animacao', { objeto: 'alavanca', nome: 'subir', repetir: false, chaves: [{ t: 0, posicao: [0, 0, 0] }, { t: 1, posicao: [0, 2, 0], rotacao: [0, 0, 90] }] });
+	const tocando = await usar('testar_jogo', { clicar: ['botao_jogar'], segundos: 2 });
+	const alavanca = tocando.valor.depois?.find((o) => o.nome === 'alavanca');
+	conferir('animação por quadros-chave criada pela IA toca no jogo', !criada.erro && Math.abs(alavanca?.posicao.y - 3) < 0.05 && Math.abs(alavanca.rotacaoGraus.z - 90) < 1, criada.erro ? criada.texto.slice(0, 200) : JSON.stringify(alavanca?.posicao));
 	const tirada = await usar('desfazer');
 	const publicado = await usar('publicar', { plataforma: 'web' });
 	conferir('publicar para a Web', !publicado.erro && publicado.valor.kb > 0, publicado.erro ? publicado.texto.slice(0, 200) : `${publicado.valor.kb} KB`);

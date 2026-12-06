@@ -15,6 +15,7 @@ Dê dois cliques em **Abrir Editor.bat** e deixe a janela aberta. O endereço é
 | Ícone de janela ao lado do Jogar | Joga em uma janela pop-up ou em nova guia |
 | **Conteúdo** | Navegador de arquivos: importe e arraste para a cena |
 | **Interface** | Menus e placar do jogo (ver abaixo) |
+| **Animação** | Linha do tempo para animar o objeto selecionado (ver abaixo) |
 | **Atalhos** | Lista dos atalhos estilo Unreal |
 | Ícone de meio círculo | Alterna entre **modo claro** e **modo escuro**; a escolha fica lembrada (na primeira vez, segue o sistema) |
 | **MCP** | Liga ou desliga a IA, mostra a configuração e as últimas mudanças |
@@ -220,6 +221,32 @@ Ele já vem com **camadas de textura** fotográficas (PBR, com relevo e brilho; 
 
 O botão **3D / 2D** alterna a vista; o modo fica salvo na fase. Em **Fases > Nova fase > 2D: plataforma pronta** vem um jogo de plataforma para testar. No modo 2D o botão direito arrasta a vista.
 
+## Animação: linha do tempo e quadros-chave
+
+Como a janela **Animation** da Unity. Selecione um objeto e clique em **Animação** no topo (ou **Animar este objeto** no painel, ou no botão direito).
+
+1. Com o cursor vermelho em **0**, clique em **Chave** (ou tecla **K**).
+2. Leve o cursor para outro tempo, por exemplo **1,00**.
+3. Mova, gire ou aumente o objeto com as alças (`Espaço` troca a alça). A chave é gravada sozinha (**Gravar sozinho**).
+4. **Tocar** mostra o resultado. Arraste os losangos para mudar o tempo; `Delete` apaga a chave escolhida. `Ctrl+Z` desfaz.
+
+Em **Toca quando** escolha **Sempre (parado)**, **Andando**, **Correndo**, **Pulando** (para o personagem) ou **Só por script**. Há **Duração**, **Repetir** (ou uma vez só) e **Passagem** reta ou suave.
+
+| O objeto é | Dá para animar |
+|---|---|
+| **Modelo com esqueleto** (GLB/FBX do Mixamo ou do Blender) | Cada osso: escolha na lista à esquerda e gire. As animações que vieram no arquivo também aparecem |
+| **Montado em peças** (porta, robô, máquina) | Cada peça |
+| **Uma peça só, sem ossos** | O objeto inteiro. Para dobrar braços e pernas ele precisa de esqueleto antes: auto-rig do Mixamo ou Blender |
+| **Sprite (2D)** | Aba **Quadros**: informe colunas e linhas da folha e clique no primeiro e no último desenho. Aba **Movimento**: posição, tamanho e giro por quadros-chave |
+
+**2D ou 3D?** No 3D o que se move são o objeto, as peças ou os ossos. No 2D há dois jeitos, que podem andar juntos: a **folha de sprites** (vários desenhos mostrados em sequência, como um desenho animado) e os **quadros-chave**, que deslocam o desenho pela tela.
+
+A animação do **objeto inteiro** é relativa: se você mudar o objeto de lugar, ela vai junto. No instante 0, mover o objeto muda o lugar dele; depois de 0, grava a chave. Com a janela aberta o arquivo continua guardando a pose de descanso.
+
+Em scripts: `this.userData.animacao.tocar = 'abrir';` (`null` volta ao automático).
+
+**Pela IA:** `editar_animacao` só com o objeto lista peças, ossos e animações; com `nome` e `chaves` (`{ parte, t, posicao, rotacao, escala }`, somados à pose atual) cria ou altera.
+
 ## Animações, movimentos, partículas e gravidade
 
 Tudo no painel do objeto selecionado:
@@ -315,6 +342,8 @@ Ao conectar, a IA recebe um guia curto de como trabalhar. `ver_cena` responde um
 Veja **MAPA.md**. Depois de mudar código: `node verificar.mjs`
 
 ## Limites atuais
+
+- Animação: não há editor de curvas, eventos no meio do clipe nem criação de esqueleto (auto-rig); a aba Quadros do sprite usa intervalos seguidos de quadros.
 
 - Interface do jogo: caixa de texto, lista com rolagem e afins não têm item pronto (dá para montar por script com `jogo.elemento`). Controles de toque (analógico e botão de pulo) ainda não existem.
 

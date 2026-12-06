@@ -26,7 +26,7 @@ export default {
 			jogador.setSize(480, 300);
 			const alvos = () => {
 				const lista = [];
-				cena.traverse((o) => { if (editor.scripts[o.uuid]?.length || ['dinamico', 'personagem'].includes(o.userData.fisica?.tipo) || o.userData.sprite || o.userData.movimento) lista.push(o); });
+				cena.traverse((o) => { if (editor.scripts[o.uuid]?.length || ['dinamico', 'personagem'].includes(o.userData.fisica?.tipo) || o.userData.sprite || o.userData.movimento || o.userData.animacao) lista.push(o); });
 				return lista;
 			};
 			const medir = () => alvos().map((o) => ({ nome: o.name, posicao: vetor(o.position), rotacaoGraus: graus(o.rotation), ...(o.userData.sprite ? { quadro: o.userData.sprite.quadro, animacao: o.userData.sprite.atual } : {}), ...(o.userData.animacao?.tocar ? { tocando: o.userData.animacao.tocar } : {}), ...(o.userData.fisica?.tipo === 'personagem' ? { noChao: o.userData.fisica.noChao } : {}) }));

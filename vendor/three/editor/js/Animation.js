@@ -274,6 +274,8 @@ function Animation( editor ) {
 
 			for ( const clip of object.animations ) {
 
+				if ( clip.userData && clip.userData.relativo !== undefined ) continue; // [Meu Editor] os da janela Animação se tocam nela
+
 				clips.push( { clip: clip, root: object } );
 
 			}
