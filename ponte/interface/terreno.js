@@ -169,6 +169,16 @@ function deslizante(valor, min, max, passo, aoMudar) {
 	return caixa;
 }
 
+/** Abre o painel já com o pincel de água na mão (usado pelo botão do fim do painel e pelo painel da água). */
+export function abrirPincelDeAgua() {
+	if (painel.hidden) alternarTerreno();
+	pincel.ferramenta = 'agua';
+	estado.editor.deselect();
+	anel.visible = disco.visible = false;
+	desenhar();
+	painel.scrollTop = 0;
+}
+
 function escolher(ferramenta) {
 	pincel.ferramenta = pincel.ferramenta === ferramenta ? null : ferramenta;
 	if (!pincel.ferramenta) disco.visible = false;
@@ -306,8 +316,9 @@ function desenhar() {
 		pincel.ferramenta = 'subir'; // o pincel já fica na mão
 		estado.editor.deselect();
 	}), { classe: 'me-destaque', icone: 'mais' }));
-	itens.push(elemento('div', 'me-subtitulo', 'Água'), elemento('div', 'me-texto', 'Aparece no centro da vista, um pouco acima do chão. Cave o terreno para formar o lago e ajuste o nível movendo o objeto para cima ou para baixo.'),
-		botao('Adicionar água', () => tentar(() => {
+	itens.push(elemento('div', 'me-subtitulo', 'Água'), elemento('div', 'me-texto', 'Para lagos e rios, pinte com o pincel. Já o retângulo aparece no centro da vista, um pouco acima do chão: cave o terreno e ajuste o nível movendo o objeto.'),
+		botao('Pintar água com o pincel', abrirPincelDeAgua, { classe: 'me-largo me-destaque', icone: 'agua' }),
+		botao('Adicionar um retângulo de água', () => tentar(() => {
 			const nova = criarAguaNaCena({ nome: 'agua', largura: terreno ? Math.min(60, Math.round(terreno.geometry.dados.largura)) : 20, profundidade: terreno ? Math.min(60, Math.round(terreno.geometry.dados.profundidade)) : 20 }, false);
 			alternarTerreno(); // o painel do objeto aparece, com os ajustes da água
 			estado.editor.select(nova);

@@ -58,10 +58,16 @@ function transformarPara(objeto, pai, mundo) {
 	return [new SetPositionCommand(estado.editor, objeto, p), new SetRotationCommand(estado.editor, objeto, new THREE.Euler().setFromQuaternion(q, objeto.rotation.order)), new SetScaleCommand(estado.editor, objeto, e)];
 }
 
-export function agrupar() {
+/** Dá para pôr este objeto num grupo? (um objeto sozinho também vale: o grupo vira o "pai" dele) */
+export const podeAgrupar = (objeto) => !!objeto.parent && !motivoDeNaoAgrupar(objeto);
+/** É um grupo com coisas dentro, que desagrupar solta? */
+export const ehGrupoComFilhos = (o) => o.isGroup && o.children.length > 0 && !!o.parent && !o.userData.ui && !ehRelevo(o) && !o.userData.agua && !o.userData.particulas;
+
+/** aceitarUm: o menu do objeto agrupa um só; o atalho e os botões pedem dois ou mais. */
+export function agrupar({ aceitarUm = false } = {}) {
 	const { editor } = estado;
 	const itens = raizes(selecionados()).filter((o) => o.parent);
-	if (itens.length < 2) return avisar('Escolha dois ou mais objetos (Shift + clique ou Shift + arrastar) para agrupar.', true);
+	if (itens.length < (aceitarUm === true ? 1 : 2)) return avisar('Escolha dois ou mais objetos (Shift + clique ou Shift + arrastar) para agrupar.', true);
 	const proibido = itens.map((o) => [o, motivoDeNaoAgrupar(o)]).find(([, motivo]) => motivo);
 	if (proibido) return avisar(`"${proibido[0].name}" não entra em grupo: ${proibido[1]}.`, true);
 	const caixa = new THREE.Box3();
@@ -77,12 +83,12 @@ export function agrupar() {
 	itens.forEach((o, i) => comandos.push(new MoveObjectCommand(editor, o, grupo), ...transformarPara(o, grupo, mundos[i])));
 	executar(comandos, `agrupar ${itens.length} objetos`, false);
 	editor.selector.setSelection([grupo]);
-	avisar(`${itens.length} objetos agrupados em "${grupo.name}" (Ctrl+Shift+G desfaz o grupo)`);
+	avisar(itens.length === 1 ? `"${itens[0].name}" agora está dentro de "${grupo.name}" (Ctrl+Shift+G desfaz o grupo)` : `${itens.length} objetos agrupados em "${grupo.name}" (Ctrl+Shift+G desfaz o grupo)`);
 }
 
 export function desagrupar() {
 	const { editor } = estado;
-	const grupos = raizes(selecionados()).filter((o) => o.isGroup && o.children.length && o.parent && !o.userData.ui && !ehRelevo(o) && !o.userData.agua && !o.userData.particulas);
+	const grupos = raizes(selecionados()).filter(ehGrupoComFilhos);
 	if (!grupos.length) return avisar('Escolha um grupo para desfazer.', true);
 	const comandos = [], soltos = [];
 	for (const grupo of grupos) {

@@ -11,7 +11,7 @@ import { definirPrincipal, mudarCamera } from '../acoes/camera.js';
 import { ehTerreno } from '../runtime/terreno.js';
 import { ehPlaneta, planetaDe, cimaEm, emPeNoPlaneta } from '../runtime/planeta.js';
 import { assentar } from './atalhos.js';
-import { agrupar, desagrupar, copiarParaIA, apagarSelecionados } from './selecao.js';
+import { agrupar, desagrupar, podeAgrupar, ehGrupoComFilhos, copiarParaIA, apagarSelecionados } from './selecao.js';
 import { alternarCamera } from './camera.js';
 import { alternarTerreno } from './terreno.js';
 import { alternarEfeitos } from './efeitos.js';
@@ -150,6 +150,8 @@ function menuDoObjeto(x, y, objeto) {
 		{ icone: 'editar', texto: 'Renomear', acao: () => perguntarNome(x, y, objeto.name, (nome) => editor.execute(new SetValueCommand(editor, objeto, 'name', nome))) },
 		{ icone: 'duplicar', texto: 'Duplicar', atalho: 'Ctrl+D', acao: () => duplicar(objeto, { daIA: false }) },
 		{ icone: 'codigo', texto: 'Novo script', acao: () => novoScript(objeto) },
+		...(podeAgrupar(objeto) ? [{ icone: 'agrupar', texto: 'Agrupar', atalho: 'Ctrl+G', acao: () => agrupar({ aceitarUm: true }) }] : []),
+		...(ehGrupoComFilhos(objeto) ? [{ icone: 'desagrupar', texto: 'Desfazer o grupo', atalho: 'Ctrl+Shift+G', acao: desagrupar }] : []),
 		{ icone: 'copiar_ia', texto: 'Copiar para a IA', atalho: 'Alt+C', acao: copiarParaIA },
 		...(ehInterface(objeto) ? [] : [{ icone: 'animar', texto: 'Animar', acao: () => abrirAnimacao(objeto) }]),
 	];

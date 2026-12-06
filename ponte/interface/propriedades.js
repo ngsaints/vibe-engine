@@ -9,6 +9,7 @@ import { definirPrincipal } from '../acoes/camera.js';
 import { icone, nomeDe } from './tema.js';
 import { secaoDeClique } from './hud.js';
 import { abrirAnimacao } from './animacao.js';
+import { abrirPincelDeAgua } from './terreno.js';
 import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.js';
 import { EFEITOS } from '../runtime/movimento.js';
 import { TIPOS } from '../runtime/particulas.js';
@@ -211,6 +212,7 @@ function secaoAgua(objeto) {
 		linha('Transparência (m)', limitado('clareza', 0.1, 10)),
 		linha('Qualidade', selecao([['alta', 'Alta (reflete tudo)'], ['leve', 'Leve (só o céu)']], d.qualidade, (qualidade) => mudar({ qualidade }))),
 		elemento('div', 'me-texto', 'Ainda não há nado: o personagem anda pelo fundo.'),
+		botao('Pintar mais água com o pincel', abrirPincelDeAgua, { classe: 'me-largo', icone: 'agua' }),
 	];
 }
 

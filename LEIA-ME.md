@@ -201,7 +201,7 @@ Nas fotos e nos vídeos o CSS e o HTML aparecem, mas sem as animações do seu C
 
 ## Botão direito
 
-Na lista **Scene** e na vista: focar, renomear, duplicar, novo script, copiar para a IA, personagem principal, física, assentar e excluir. Com vários objetos escolhidos: agrupar, desagrupar, copiar para a IA e excluir todos. Na câmera: configurar ou fixar a vista. No chão ou no vazio: adicionar objetos ali, ou escolher e excluir o próprio chão ou terreno. O menu do navegador não aparece junto; só os campos de texto mantêm o menu normal (copiar e colar).
+Na lista **Scene** e na vista: focar, renomear, duplicar, novo script, **agrupar** (o objeto vira filho de um grupo novo, parado no mesmo lugar), **desfazer o grupo** (aparece nos grupos e nos modelos importados, e solta o que está dentro), copiar para a IA, animar, personagem principal, física, assentar e excluir. Com vários objetos escolhidos: agrupar, desagrupar, copiar para a IA e excluir todos. Na câmera: configurar ou fixar a vista. No chão ou no vazio: adicionar objetos ali, ou escolher e excluir o próprio chão ou terreno. O menu do navegador não aparece junto; só os campos de texto mantêm o menu normal (copiar e colar).
 
 ## Câmera
 
@@ -296,7 +296,7 @@ Os painéis têm um **x** no canto de cima, e abrir um painel grande fecha os ou
 
 **Pincel de água:** no painel **Terreno**, em **Água com pincel**, escolha **Pintar água** e arraste na vista; **Secar** apaga. Vale em qualquer fase: no terreno e no planeta o leito é cavado (ajuste a **Fundura**) e passar o pincel por um caminho faz um rio; num chão plano fica uma poça rasa; nas fases 2D a água é pintada de lado. Cada traço é um único desfazer. Pela IA: `criar_agua` com `pintar` (lista de pontos), `fundura` e `apagar`.
 
-Limites: ainda não há nado nem objetos boiando (o personagem anda pelo fundo), não há vista de baixo d'água, e na vista 2D vale a versão leve. Na lista de objetos é onde se seleciona a água (o clique na vista atravessa). Precisa do renderizador WebGL.
+Limites: ainda não há nado nem objetos boiando (o personagem anda pelo fundo), não há vista de baixo d'água, e na vista 2D vale a versão leve. A água se seleciona clicando nela na vista (e arrasta-se com a alça de mover); na água pintada o clique só vale onde há água. O botão **Pintar água com o pincel**, no fim do painel **Terreno** e no painel da própria água, abre o pincel. Precisa do renderizador WebGL.
 
 ## Mixamo
 
