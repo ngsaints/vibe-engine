@@ -1,9 +1,8 @@
 // Guia de scripts dentro do editor: o que existe e receitas prontas para inserir no código.
 // Abre pelo botão "Guia" do editor de código e do painel Scripts. A versão completa fica em docs/SCRIPTS.md.
 import { estado, elemento, botao, botaoFechar, avisar } from '../comum.js';
-import { ICONES, icone } from './tema.js';
-
-ICONES.ajuda ??= '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h.01"/></svg>';
+import { icone } from './tema.js';
+import { registro, aoMudarPlugins } from '../plugins.js';
 
 const FUNCOES = [
 	['init()', 'uma vez, quando o jogo começa'],
@@ -140,12 +139,12 @@ function desenhar() {
 	itens.push(elemento('div', 'me-subtitulo', 'Funções'), lista(FUNCOES));
 	itens.push(elemento('div', 'me-subtitulo', 'O que você tem à mão'), lista(DISPONIVEL));
 	itens.push(elemento('div', 'me-subtitulo', 'Receitas'));
-	for (const r of RECEITAS) {
+	for (const r of [...RECEITAS, ...registro.receitas]) {
 		const cartao = elemento('div', 'me-guia-receita');
 		const cabeca = elemento('div', 'me-guia-cabeca');
 		const acoes = elemento('span', 'me-topo-botoes');
 		acoes.append(botao('Inserir', () => inserir(r.codigo), { classe: 'me-destaque', titulo: 'Coloca no fim do script aberto' }), botao('Copiar', () => copiar(r.codigo)));
-		cabeca.append(elemento('span', 'me-guia-titulo', r.titulo), acoes);
+		cabeca.append(elemento('span', 'me-guia-titulo', r.titulo), ...(r.plugin ? [elemento('span', 'me-selo', 'plugin')] : []), acoes);
 		const pre = elemento('pre', 'me-guia-codigo');
 		pre.textContent = r.codigo.trim();
 		cartao.append(cabeca, pre);
@@ -174,4 +173,5 @@ export function montarGuiaScript() {
 	document.body.appendChild(painel);
 	botaoNoCodigo();
 	estado.editor.signals.editScript.add(() => { botaoNoCodigo(); if (!painel.hidden) desenhar(); });
+	aoMudarPlugins(() => { if (!painel.hidden) desenhar(); });
 }

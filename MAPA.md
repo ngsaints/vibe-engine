@@ -34,6 +34,8 @@ Terminal (cli.mjs) ─┘
 | Efeitos visuais (bloom, oclusão de ambiente, profundidade de campo) | `ponte/runtime/visual.js`; controles e visor em `interface/luz.js` |
 | Painel de scripts | `ponte/interface/scripts.js`; modelos prontos em `ponte/runtime/modelos-script.js` |
 | **Guia de scripts** dentro do editor (funções, o que usar, receitas que se inserem no código) | `ponte/interface/guia-script.js`; a versão completa é `docs/SCRIPTS.md`: mantenha as duas em dia |
+| **Autocompletar de scripts** (`jogo`, `scene`, `this`...) e o arquivo `tipos/vibe-engine.d.ts` | descrição única em `compartilhado/tipos-script.mjs` (o `verificar.mjs` confere com o objeto `jogo` do motor e gera o `.d.ts` com `--atualizar-mapa`); definições do Tern e o plugin do `this` em `ponte/interface/tipos-script.js`, ligados ao editor em `vendor/three/editor/js/Script.js` |
+| **Plugins do editor** (carregar, API `vibe`, painel Plugins) | servidor: `servidor/plugins.mjs` (pastas, `plugin.json`, quem está ligado em `plugins.json`) e as rotas `/api/plugins` e `/plugins/` em `servidor/servidor.mjs`; editor: `ponte/plugins.js` (API e o que cada plugin registrou), painel em `ponte/interface/plugins.js`; guia em `docs/PLUGINS.md` (mantenha em dia com a API) e exemplo em `plugins/exemplo-estatisticas` |
 | Menus do botão direito | `ponte/interface/menu.js` |
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
 | Texturas do terreno em camadas (fotos PBR, triplanar, sem repetição visível) | `ponte/runtime/camadas.js`; imagens CC0 em `ponte/texturas/` (publicação copia em `servidor/publicar.mjs`); paleta em `interface/terreno.js` |
@@ -124,6 +126,7 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 | `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase, `passo()` para o teste automático, pausa pelos menus (scripts esperam), camada da interface para fotos e testes, e `dispose` solta os sistemas (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
 | `editor/js/Animation.js` | a barra de animação só aparece quando o objeto selecionado tem animação; os clipes feitos na janela Animação não entram nela |
+| `editor/js/Script.js` | autocompletar do motor: importa `ponte/interface/tipos-script.js`, liga o plugin do Tern e acrescenta as definições do motor depois das do three.js (marcado com `[Meu Editor]`) |
 | `editor/js/Viewport.js` | fundo e grade da vista seguem o tema do editor (claro/escuro), não o do sistema; objetos da interface do jogo não ganham alças 3D; expõe o renderizador e não desenha enquanto a fase entra (`carregando`, ver `trocarCena` em `ponte/comum.js`) |
 | `editor/js/Sidebar.Settings.Shortcuts.js` | atalhos do editor ficam inativos com o jogo rodando |
 

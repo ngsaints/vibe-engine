@@ -1,0 +1,8 @@
+{
+	"nome": "Estatísticas da fase",
+	"versao": "1.0.0",
+	"descricao": "Exemplo para quem quer criar plugins: conta os objetos, as luzes e os scripts da fase e traz uma receita e um modelo de script.",
+	"autor": "Vibe Engine",
+	"api": 1,
+	"principal": "plugin.js"
+}

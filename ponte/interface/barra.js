@@ -2,6 +2,7 @@
 import { estado, comandosDaIA, avisar, chamar, elemento, botao, botaoFechar, definirBotao } from '../comum.js';
 import { alternarNavegador } from './navegador-assets.js';
 import { alternarAjuda } from './atalhos.js';
+import { alternarPlugins } from './plugins.js';
 import { alternarTerreno } from './terreno.js';
 import { alternarCamera } from './camera.js';
 import { alternarScripts } from './scripts.js';
@@ -130,6 +131,7 @@ export function montarBarra() {
 		botao('Interface', alternarHud, { icone: 'interface', titulo: 'Menus e placar do jogo' }),
 		botao('Animação', () => alternarAnimacao(), { icone: 'animar', titulo: 'Animar o objeto selecionado' }),
 		botao('Conteúdo', alternarNavegador, { icone: 'conteudo', titulo: 'Conteúdo (Ctrl+Espaço)' }),
+		botao('Plugins', alternarPlugins, { icone: 'plugins', titulo: 'Plugins do editor' }),
 		botao('Atalhos', alternarAjuda, { icone: 'atalhos', titulo: 'Atalhos' }),
 		botaoDeTema(),
 		botaoIa);

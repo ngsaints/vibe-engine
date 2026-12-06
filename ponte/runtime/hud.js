@@ -500,7 +500,9 @@ export function criarInterface(cena, camera, renderer) {
 
 	if (jogo) {
 		Object.assign(jogo, {
-			abrir, fechar: (nome) => fechar(nome), pausar,
+			abrir,
+			fechar: (nome) => fechar(nome),
+			pausar,
 			aoClicar(nome, fn) { ouvintes.set(nome, [...(ouvintes.get(nome) ?? []), fn]); },
 			elemento: (nome) => camada?.no(nome) ?? null, // para ir além: mexer no HTML e no CSS do item
 			clicar(nome) { // usado pelo teste de jogo e por scripts

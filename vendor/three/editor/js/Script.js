@@ -4,6 +4,9 @@ import { SetScriptValueCommand } from './commands/SetScriptValueCommand.js';
 import { SetMaterialValueCommand } from './commands/SetMaterialValueCommand.js';
 
 import buildThreeDefs from './libs/tern-threejs/build-defs.js';
+import { defsDoMotor, registrarPlugin, NOME_DO_PLUGIN } from '/ponte/interface/tipos-script.js'; // [Meu Editor] autocompletar do motor
+
+registrarPlugin( window.tern ); // [Meu Editor]
 
 function Script( editor ) {
 
@@ -293,7 +296,8 @@ function Script( editor ) {
 	// tern js autocomplete
 
 	const server = new CodeMirror.TernServer( {
-		caseInsensitive: true
+		caseInsensitive: true,
+		plugins: { [ NOME_DO_PLUGIN ]: true } // [Meu Editor]
 	} );
 
 	// The three.js API definitions are built lazily from the JSDoc in the library
@@ -312,6 +316,7 @@ function Script( editor ) {
 			const source = await ( await fetch( url ) ).text();
 
 			server.server.defs.push( buildThreeDefs( source ) );
+			server.server.defs.push( defsDoMotor ); // [Meu Editor] depois do three.js, que ele cita
 			server.server.reset();
 
 		} catch ( error ) {

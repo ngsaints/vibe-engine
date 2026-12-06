@@ -24,6 +24,8 @@ import { montarLuz } from './interface/luz.js';
 import { montarCamera } from './interface/camera.js';
 import { montarScripts } from './interface/scripts.js';
 import { montarGuiaScript } from './interface/guia-script.js';
+import { montarPlugins } from './interface/plugins.js';
+import { iniciarPlugins } from './plugins.js';
 import { montarMenus } from './interface/menu.js';
 import { montarTerreno } from './interface/terreno.js';
 import { montarEfeitos } from './interface/efeitos.js';
@@ -141,6 +143,7 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		montarLuz();
 		montarScripts();
 		montarGuiaScript();
+		montarPlugins();
 		montarMenus();
 		montarEfeitos();
 		montarAgua();
@@ -175,6 +178,7 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		for (const sinal of [s.cameraResetted, s.geometryChanged, s.objectAdded, s.objectChanged, s.objectRemoved, s.materialChanged, s.sceneBackgroundChanged, s.sceneEnvironmentChanged, s.sceneFogChanged, s.sceneGraphChanged, s.scriptAdded, s.scriptChanged, s.scriptRemoved, s.historyChanged]) sinal.add(agendarSalvar);
 		if (!salvo) await salvarAgora();
 		if (!salvo && exemplo) await criarFase({ nome: 'Planeta', base: 'planeta', abrir: false });
+		await iniciarPlugins(); // com o projeto aberto: o plugin já enxerga a cena
 	} catch (e) {
 		avisar('O projeto da pasta não pôde ser aberto, nada será salvo: ' + e.message, true);
 		console.error(e);

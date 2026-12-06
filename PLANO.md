@@ -55,6 +55,14 @@ Cada fase já fica em pasta própria. Hoje a IA só mexe na fase aberta no edito
 - Sempre moderna, com vidro (glassmorphism).
 - Dois temas, claro (cinzas, azul fechado) e escuro (carvão, âmbar), sóbrios e fáceis de usar; só as variáveis de `ponte/interface/tema.css` mudam entre eles.
 
+## Scripts e extensões
+
+- [x] Guia de scripts (`docs/SCRIPTS.md`) e Guia dentro do editor, com receitas.
+- [x] Autocompletar no editor de código e tipos `.d.ts` para o VS Code.
+- [x] Plugins do editor (API 1): botões, painéis, receitas e modelos de script, ligados pelo usuário; exemplo em `plugins/`.
+- [ ] Plugins no jogo: sistemas de execução e ações para a IA, com o jogo publicado levando junto o que o plugin traz.
+- [ ] Instalar plugin por link ou arquivo, com conferência de origem.
+
 ## Código aberto
 
 - [x] Licença MIT.

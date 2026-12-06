@@ -13,6 +13,7 @@ import { emFila, carregarProjeto, salvarProjeto, observarScripts } from './proje
 import { lerJogo, achar, carregarFase, OPERACOES } from './fases.mjs';
 import { listarAssets, adicionarAsset } from './assets.mjs';
 import { iaLigada, ligarIa, lerHistorico, editorAtivo, avisarScriptExterno, conectarEditor, receberResposta, executarAcao, trocarProjeto } from './ia.mjs';
+import { listarPlugins, ativarPlugin, pastaDoUsuario, arquivoDoPlugin } from './plugins.mjs';
 import { resumoDoProjeto, exportarProjeto, conferirPacote, nomeDeArquivo, EXTENSAO } from './pacote.mjs';
 
 const ROTAS = [
@@ -150,6 +151,17 @@ const API = {
 		exigirEditor(req, 'Só o editor abre pastas.');
 		abrirPasta(pastaDoInstalador());
 	},
+	// Plugins: só o editor liga e desliga (o código deles roda dentro do editor, com os mesmos poderes de um script).
+	'GET /api/plugins': async () => ({ plugins: await listarPlugins(), pasta: await pastaDoUsuario() }),
+	'POST /api/plugins': async (req) => {
+		exigirEditor(req, 'Plugins só podem ser ligados pelo editor.');
+		const { id, ativo } = await corpoJson(req);
+		return ativarPlugin(id, ativo);
+	},
+	'POST /api/plugins/pasta': async (req) => {
+		exigirEditor(req, 'Só o editor abre pastas.');
+		abrirPasta(await pastaDoUsuario());
+	},
 	'GET /api/assets': async () => ({ assets: await listarAssets() }),
 	'POST /api/assets': async (req, url) => ({ nome: await adicionarAsset(url.searchParams.get('nome') ?? '', await corpo(req)) }),
 };
@@ -172,6 +184,12 @@ async function arquivoEstatico(res, caminho) {
 	}
 	if (caminho === '/' || caminho === '/editor') { res.writeHead(302, { location: '/editor/' }); return res.end(); }
 	if (caminho === '/editor/') caminho = '/editor/index.html';
+	if (caminho.startsWith('/plugins/')) { // arquivos de plugins ligados (servidor/plugins.mjs confere o caminho)
+		const arquivo = await arquivoDoPlugin(caminho.slice('/plugins/'.length));
+		if (!arquivo) { res.writeHead(404); return res.end('Não encontrado'); }
+		res.writeHead(200, { 'content-type': TIPOS[extname(arquivo).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+		return createReadStream(arquivo).pipe(res);
+	}
 	const rota = ROTAS.find(([prefixo]) => caminho.startsWith(prefixo));
 	const base = rota && (typeof rota[1] === 'function' ? rota[1]() : rota[1]);
 	const alvo = rota && resolve(base, caminho.slice(rota[0].length));

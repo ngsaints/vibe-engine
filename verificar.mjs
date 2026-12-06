@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ACOES, GUIA } from './compartilhado/acoes.mjs';
+import { JOGO, JOGO_PROPRIEDADES, JOGO_INTERNO, gerarDts } from './compartilhado/tipos-script.mjs';
 import { ferramentas } from './lib/esquema.mjs';
 import { ACOES_DO_SERVIDOR } from './servidor/ia.mjs';
 import { ACOES_DO_CLIENTE } from './lib/cliente.mjs';
@@ -55,7 +56,7 @@ if (tokens > ORCAMENTO) problemas.push(`A lista de ferramentas passou do orçame
 if (GUIA.length > 1200) problemas.push('O GUIA da IA passou de 1200 letras.');
 
 // Sintaxe de todos os arquivos nossos.
-for (const pasta of ['compartilhado', 'servidor', 'lib', 'mcp', 'ponte', 'ponte/acoes', 'ponte/interface', 'ponte/runtime']) {
+for (const pasta of ['compartilhado', 'servidor', 'lib', 'mcp', 'ponte', 'ponte/acoes', 'ponte/interface', 'ponte/runtime', 'plugins/exemplo-estatisticas']) {
 	for (const arquivo of (await readdir(join(RAIZ, pasta))).filter((n) => /\.m?js$/.test(n))) {
 		try { execFileSync(process.execPath, ['--check', join(RAIZ, pasta, arquivo)], { stdio: 'pipe' }); } catch (e) { problemas.push(`Erro de sintaxe em ${pasta}/${arquivo}: ${String(e.stderr).split('\n').slice(0, 5).join(' ')}`); }
 	}
@@ -70,6 +71,23 @@ const novo = mapa.slice(0, mapa.indexOf(INICIO) + INICIO.length) + '\n' + tabela
 if (novo !== mapa) {
 	if (process.argv.includes('--atualizar-mapa')) await writeFile(join(RAIZ, 'MAPA.md'), novo);
 	else problemas.push('A tabela do MAPA.md está desatualizada: rode node verificar.mjs --atualizar-mapa');
+}
+
+// Tipos dos scripts: o objeto "jogo" do motor e a descrição em compartilhado/tipos-script.mjs têm de dizer o mesmo.
+const bloco = (texto, inicio, fim) => texto.slice(texto.indexOf(inicio), texto.indexOf(fim, texto.indexOf(inicio)));
+const reais = new Set([
+	...[...bloco(await ler('ponte/runtime/jogo.js'), 'window.jogo = {', '\n\t\t};').matchAll(/^\t\t\t(?:get )?(\w+)/gm)].map((m) => m[1]),
+	...[...bloco(await ler('ponte/runtime/hud.js'), 'Object.assign(jogo, {', '\n\t\t});').matchAll(/^\t\t\t(\w+)(?=\s*[(:,])/gm)].map((m) => m[1]),
+	'pausado',
+]);
+const descritos = new Set([...JOGO.map((m) => m.nome), ...JOGO_PROPRIEDADES.map((p) => p.nome)]);
+for (const nome of reais) if (!descritos.has(nome) && !JOGO_INTERNO.includes(nome)) problemas.push(`jogo.${nome} existe no motor mas não está em compartilhado/tipos-script.mjs (nem em JOGO_INTERNO)`);
+for (const nome of descritos) if (!reais.has(nome)) problemas.push(`jogo.${nome} está em compartilhado/tipos-script.mjs mas não existe no motor`);
+const dts = gerarDts();
+const dtsAtual = await ler('tipos/vibe-engine.d.ts').catch(() => '');
+if (dts !== dtsAtual) {
+	if (process.argv.includes('--atualizar-mapa')) await writeFile(join(RAIZ, 'tipos', 'vibe-engine.d.ts'), dts);
+	else problemas.push('tipos/vibe-engine.d.ts está desatualizado: rode node verificar.mjs --atualizar-mapa');
 }
 
 if (problemas.length) {

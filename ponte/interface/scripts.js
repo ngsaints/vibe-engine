@@ -8,6 +8,7 @@ import { MODELOS_DE_SCRIPT } from '../runtime/modelos-script.js';
 import { abrirMenu } from './menu.js';
 import { alternarJogo } from './barra.js';
 import { alternarGuia } from './guia-script.js';
+import { registro } from '../plugins.js';
 
 let painel, formulario = null, aberto = null; // aberto: o script que está no editor de código
 
@@ -53,7 +54,8 @@ export function novoScript(objeto) {
 	if (!candidatos.length) return avisar('Adicione um objeto à fase primeiro.', true);
 	const quem = elemento('select', 'me-campo'), modelo = elemento('select', 'me-campo'), nome = elemento('input', 'me-campo');
 	for (const o of candidatos) quem.add(new Option(o.name || o.type, o.uuid, false, o === escolhido));
-	for (const [id, m] of Object.entries(MODELOS_DE_SCRIPT)) modelo.add(new Option(m.nome, id));
+	const modelos = { ...MODELOS_DE_SCRIPT, ...registro.modelos };
+	for (const [id, m] of Object.entries(modelos)) modelo.add(new Option(m.plugin ? `${m.nome} (plugin)` : m.nome, id));
 	const sugerir = () => (nome.value = modelo.value === 'vazio' ? 'comportamento' : modelo.value);
 	modelo.addEventListener('change', sugerir);
 	sugerir();
@@ -66,7 +68,7 @@ export function novoScript(objeto) {
 	formulario.addEventListener('submit', (e) => {
 		e.preventDefault();
 		const alvo = editor.scene.getObjectByProperty('uuid', quem.value);
-		const script = { name: nome.value.trim() || 'script', source: MODELOS_DE_SCRIPT[modelo.value].codigo };
+		const script = { name: nome.value.trim() || 'script', source: modelos[modelo.value].codigo };
 		editor.execute(new AddScriptCommand(editor, alvo, script));
 		formulario = null;
 		editar(alvo, script);

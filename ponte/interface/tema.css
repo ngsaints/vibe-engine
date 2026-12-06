@@ -205,7 +205,7 @@ body.me-fases-aberto .me-painel-objeto { left: 344px; } /* ao lado das fases, se
 .me-cabecalho > .me-botao { flex: none; }
 .me-topo-botoes { display: flex; align-items: center; gap: 4px; }
 /* o título e o "x" ficam à vista mesmo com o painel rolado */
-:is(.me-painel-fases, .me-painel-guia-script, .me-painel-terreno, .me-painel-luz, .me-painel-camera, .me-painel-scripts, .me-painel-hud, .me-painel-objeto, .me-painel-ia, .me-painel-ajuda) > .me-cabecalho:first-child {
+:is(.me-painel-fases, .me-painel-guia-script, .me-painel-plugins, .me-painel-plugin, .me-painel-terreno, .me-painel-luz, .me-painel-camera, .me-painel-scripts, .me-painel-hud, .me-painel-objeto, .me-painel-ia, .me-painel-ajuda) > .me-cabecalho:first-child {
 	position: sticky; top: -14px; z-index: 3; margin: -14px -14px 6px; padding: 10px 9px 8px 14px;
 	background: var(--me-vidro-forte); backdrop-filter: var(--me-desfoque); border-bottom: 1px solid var(--me-linha);
 }
@@ -259,6 +259,18 @@ body.me-camera-aberta .me-painel-objeto { display: none; }
 .me-visor canvas { display: block; width: 100% !important; height: auto !important; }
 .me-visor-selo { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 20px; font: 700 9.5px var(--me-fonte); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: rgba(18, 22, 38, 0.55); backdrop-filter: blur(6px); }
 .me-selo-principal { margin: 2px 0 4px; }
+
+/* plugins */
+.me-painel-plugins { top: 46px; left: 12px; width: 320px; max-height: calc(100vh - 110px); overflow: auto; z-index: 1002; }
+.me-painel-plugin { top: 52px; right: 362px; width: 340px; max-height: calc(100vh - 100px); overflow: auto; z-index: 1003; }
+.me-plugin { margin: 6px 0; padding: 9px 11px 10px; border-radius: var(--me-raio); background: var(--me-campo); box-shadow: 0 0 0 1px var(--me-linha); }
+.me-plugin.me-plugin-ligado { box-shadow: 0 0 0 1px var(--me-destaque); }
+.me-plugin-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.me-plugin-nome { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.me-plugin-titulo { font-weight: 600; color: var(--me-texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-plugin-versao, .me-plugin-autor { font-size: 11px; color: var(--me-suave); }
+.me-plugin-erro { margin-top: 6px; font-size: 12px; color: var(--me-vermelho); }
+.me-plugin-botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 /* guia de scripts: ao lado do editor de código, antes da barra lateral */
 .me-painel-guia-script { top: 52px; right: 362px; width: 360px; max-height: calc(100vh - 100px); overflow: auto; z-index: 1003; }
@@ -563,7 +575,7 @@ body.me-duas-linhas :is(#viewport, #script, #player) { top: calc(36px + var(--me
 @media (max-width: 600px) {
 	body.me-duas-linhas :is(#viewport, #script, #player) { height: calc(100% - 356px - var(--me-faixa)); }
 }
-body.me-duas-linhas :is(.me-painel-ia, .me-painel-ajuda, .me-painel-objeto, .me-painel-fases, .me-painel-terreno, .me-painel-camera, .me-painel-scripts, .me-painel-luz, .me-painel-hud) {
+body.me-duas-linhas :is(.me-painel-ia, .me-painel-plugins, .me-painel-ajuda, .me-painel-objeto, .me-painel-fases, .me-painel-terreno, .me-painel-camera, .me-painel-scripts, .me-painel-luz, .me-painel-hud) {
 	top: calc(46px + var(--me-faixa)); max-height: calc(100vh - 110px - var(--me-faixa));
 }
 body.me-duas-linhas .me-menu { top: calc(40px + var(--me-faixa)); }

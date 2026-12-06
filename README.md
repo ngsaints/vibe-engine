@@ -47,7 +47,8 @@ As principais operações da interface também estão disponíveis por **MCP** (
 | **Gameplay** | Física [Rapier](https://rapier.rs), controlador de personagem, câmera em primeira pessoa, terceira, superior e lateral |
 | **Animação** | Janela com linha do tempo e quadros-chave para objetos, peças, ossos e sprites; folha de sprites montada com cliques; clipes de modelos GLB e FBX (inclusive Mixamo) e movimentos prontos. A IA lê os ossos e cria animações |
 | **Interface do jogo** | Menus e placar editados visualmente, com modelos prontos, botões que agem sem script, aparência livre e objetos 3D clicáveis |
-| **Scripts** | JavaScript por objeto, com modelos iniciais e edição dentro ou fora do editor |
+| **Scripts** | JavaScript por objeto, com modelos, receitas, autocompletar e edição dentro ou fora do editor |
+| **Plugins** | Extensões do editor: ferramentas, receitas e modelos de script, ligadas e desligadas pelo usuário |
 | **Publicação** | Web (ZIP para itch.io ou hospedagem própria) e executável para Windows; instalador do editor para outra máquina |
 
 ## Interface
@@ -114,7 +115,11 @@ O acesso da IA pode ser desligado a qualquer momento pelo botão **MCP**.
 
 ### Scripts
 
-Para dar comportamento a um objeto, clique em **Scripts**, na barra do topo, e em **Novo script**. Dentro do editor de código, o botão **Guia** mostra as funções disponíveis e receitas prontas para inserir. A referência completa, para você e para a IA, está em [docs/SCRIPTS.md](docs/SCRIPTS.md).
+Para dar comportamento a um objeto, clique em **Scripts**, na barra do topo, e em **Novo script**. Dentro do editor de código, o botão **Guia** mostra as funções disponíveis e receitas prontas para inserir. O editor de código completa `jogo`, `scene`, `this` e o three.js enquanto você digita, e há tipos (`.d.ts`) para o VS Code. A referência completa, para você e para a IA, está em [docs/SCRIPTS.md](docs/SCRIPTS.md).
+
+### Plugins
+
+O botão **Plugins**, na barra do topo, liga extensões do editor: ferramentas, receitas para o Guia e modelos de script. Há um plugin de exemplo em `plugins/exemplo-estatisticas`, e o guia para criar o seu está em [docs/PLUGINS.md](docs/PLUGINS.md). Plugins rodam código dentro do editor: ligue só os de origem confiável.
 
 ## Arquitetura
 

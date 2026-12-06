@@ -178,8 +178,38 @@ function update() {
 - Guarde o que precisa passar de uma fase para outra em `jogo.dados`, não em variáveis do script: elas voltam ao início a cada fase.
 - Se o jogo não se comporta como esperado, abra o console do navegador (F12) ou peça à IA `ler_console`.
 
+## Autocompletar
+
+### No editor de código
+
+Digite e as sugestões aparecem sozinhas; **Ctrl+Espaço** abre a lista na hora. Funcionam o `jogo` (com a explicação de cada função), a `scene`, a `camera`, o `renderer`, o `THREE` e o `this` dentro das funções do script (um objeto da cena: `this.position`, `this.rotation`...). `Ctrl+I` mostra o tipo e `Ctrl+O` a documentação do que está sob o cursor.
+
+### Fora do editor (VS Code e outros)
+
+O arquivo [tipos/vibe-engine.d.ts](../tipos/vibe-engine.d.ts) descreve `jogo`, `scene`, `camera`, `renderer`, `player`, `THREE` e o argumento do `update`. Para ativá-lo no VS Code:
+
+1. Na pasta onde ficam os scripts, instale os tipos do three.js: `npm install --save-dev @types/three`.
+2. Crie ao lado um `jsconfig.json`:
+
+```json
+{
+	"compilerOptions": { "checkJs": true, "module": "esnext", "moduleResolution": "bundler" },
+	"include": ["*.js", "caminho/para/vibe-engine.d.ts"]
+}
+```
+
+3. Para o `this` e o `event`, anote a função:
+
+```js
+/** @this {THREE.Object3D} */
+function update( /** @type {EventoDeQuadro} */ event ) {
+	this.position.x += event.delta / 1000;
+}
+```
+
+O arquivo `.d.ts` é gerado do mesmo lugar que o autocompletar do editor (`compartilhado/tipos-script.mjs`) e conferido pelo `node verificar.mjs`.
+
 ## Limites desta versão
 
-- Não há ainda uma biblioteca de tipos para autocompletar no editor de código.
 - O script enxerga a cena toda e pode alterar qualquer objeto. Abra somente projetos de origem confiável (veja [SECURITY.md](../SECURITY.md)).
-- Um sistema de plugins e extensões está no [PLANO.md](../PLANO.md), mas ainda não existe.
+- Para estender o **editor** (ferramentas, receitas, modelos de script) existem os plugins: veja [PLUGINS.md](PLUGINS.md). Plugins não entram no jogo publicado.

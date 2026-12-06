@@ -16,3 +16,8 @@ vendor/three/src/
 vendor/three/examples/*
 !vendor/three/examples/jsm/
 !vendor/three/examples/fonts/
+
+# Plugins instalados pelo usuário (só os de exemplo vão no repositório)
+/plugins/*
+!/plugins/exemplo-*/
+plugins.json
