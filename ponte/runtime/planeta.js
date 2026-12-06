@@ -259,13 +259,61 @@ export function tangente(cima, desejada = new THREE.Vector3(0, 0, -1)) {
 
 const raio = new THREE.Raycaster();
 
+// A superfície é uma estrela em volta do centro: cada ponto da bola fica na própria direção. Em vez de testar os
+// milhares de triângulos (a câmera pergunta isto a cada quadro), acha o ponto mais próximo da direção, andando de
+// vizinho em vizinho a partir do último achado, e testa só os triângulos dele.
+const facesDe = new WeakMap(); // bola -> para cada ponto, o começo de cada face que o usa
+const ultimoPonto = new WeakMap(); // geometria -> ponto onde a última busca terminou
+const a_ = new THREE.Vector3(), b_ = new THREE.Vector3(), c_ = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), h_ = new THREE.Vector3(), q_ = new THREE.Vector3();
+
+/** Distância do centro até a superfície, na direção (unitária, no espaço do planeta); null se não achar. */
+function raioNaDirecao(geometria, direcao) {
+	const { raio: base, alturas, nivel } = geometria.dados;
+	const { pontos, faces, vizinhos } = bola(nivel);
+	if (!facesDe.has(pontos)) {
+		const lista = pontos.map(() => []);
+		for (let i = 0; i < faces.length; i += 3) for (let k = 0; k < 3; k++) lista[faces[i + k]].push(i);
+		facesDe.set(pontos, lista);
+	}
+	let ponto = ultimoPonto.get(geometria) ?? 0, melhor = pontos[ponto].dot(direcao);
+	for (let passos = 0; passos < 400; passos++) {
+		let proximo = -1;
+		for (const v of vizinhos[ponto]) { const d = pontos[v].dot(direcao); if (d > melhor) { melhor = d; proximo = v; } }
+		if (proximo < 0) break;
+		ponto = proximo;
+	}
+	ultimoPonto.set(geometria, ponto);
+	const lugar = (i, destino) => destino.copy(pontos[i]).multiplyScalar(base + alturas[i]);
+	for (const i of facesDe.get(pontos)[ponto]) {
+		lugar(faces[i], a_); lugar(faces[i + 1], b_); lugar(faces[i + 2], c_);
+		e1.subVectors(b_, a_); e2.subVectors(c_, a_);
+		h_.crossVectors(direcao, e2);
+		const det = e1.dot(h_);
+		if (Math.abs(det) < 1e-12) continue;
+		const f = 1 / det;
+		const u = -f * a_.dot(h_);
+		if (u < -1e-6 || u > 1 + 1e-6) continue;
+		q_.crossVectors(a_.clone().negate(), e1);
+		const v = f * direcao.dot(q_);
+		if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+		const t = f * e2.dot(q_);
+		if (t > 0) return t;
+	}
+	return null;
+}
+
 /** Ponto da superfície na direção "cima", a partir do centro do planeta. */
 export function superficie(planeta, cima) {
 	planeta.updateWorldMatrix(true, false);
 	const meio = planeta.getWorldPosition(new THREE.Vector3());
-	const alcance = planeta.geometry.dados.raio * planeta.scale.x * 3 + 50;
+	const escala = planeta.scale.x;
+	cima = cima.clone().normalize();
+	const local = cima.clone().transformDirection(planeta.matrixWorld.clone().invert());
+	const t = raioNaDirecao(planeta.geometry, local);
+	if (t !== null) return meio.addScaledVector(cima, t * escala);
+	const alcance = planeta.geometry.dados.raio * escala * 3 + 50;
 	raio.set(meio.clone().addScaledVector(cima, alcance), cima.clone().negate());
-	return raio.intersectObject(planeta, false)[0]?.point ?? meio.addScaledVector(cima, planeta.geometry.dados.raio * planeta.scale.x);
+	return raio.intersectObject(planeta, false)[0]?.point ?? meio.addScaledVector(cima, planeta.geometry.dados.raio * escala);
 }
 
 /** latitude 90 = alto do planeta; longitude 0 = lado +Z. */

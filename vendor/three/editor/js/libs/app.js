@@ -61,7 +61,10 @@ const APP = {
 
 			// Create renderer based on project settings
 
-			if ( renderer !== undefined ) {
+			// [Meu Editor] Na troca de fase durante o jogo o renderizador continua o mesmo: os sombreadores já compilados são reaproveitados (um novo recompila tudo e a tela trava).
+			const reaproveitar = trocando && renderer !== undefined && renderer.isWebGLRenderer && project.renderer !== 'WebGPURenderer';
+
+			if ( renderer !== undefined && ! reaproveitar ) {
 
 				renderer.dispose();
 				dom.removeChild( renderer.domElement );
@@ -69,7 +72,11 @@ const APP = {
 
 			}
 
-			if ( project.renderer === 'WebGPURenderer' ) {
+			if ( reaproveitar ) {
+
+				// segue com o mesmo
+
+			} else if ( project.renderer === 'WebGPURenderer' ) {
 
 				const { WebGPURenderer } = await import( 'three/webgpu' );
 				renderer = new WebGPURenderer( { antialias: true, reversedDepthBuffer: true } );
@@ -88,7 +95,7 @@ const APP = {
 			if ( project.toneMapping !== undefined ) renderer.toneMapping = project.toneMapping;
 			if ( project.toneMappingExposure !== undefined ) renderer.toneMappingExposure = project.toneMappingExposure;
 
-			dom.appendChild( renderer.domElement );
+			if ( renderer.domElement.parentNode !== dom ) dom.appendChild( renderer.domElement );
 			this.canvas = renderer.domElement;
 
 			this.setScene( loader.parse( json.scene ) );
