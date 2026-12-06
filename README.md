@@ -126,6 +126,10 @@ O [MAPA.md](MAPA.md) indica onde fica cada parte do código. Antes de enviar uma
 
 Em desenvolvimento ativo. Próximos itens: áudio na cena, controles de toque, texturas PBR completas, mapa de altura e publicação para Android e iOS. Detalhes no [PLANO.md](PLANO.md).
 
+## Contribuir
+
+Contribuições são bem-vindas: relatos de problemas, ideias, testes, documentação e código. Leia o [guia de contribuição](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Para relatar uma vulnerabilidade, veja o [SECURITY.md](SECURITY.md).
+
 ## Segurança
 
 O servidor aceita conexões apenas da própria máquina. Os scripts de um jogo são executados dentro do editor: **abra somente projetos de origem confiável**.

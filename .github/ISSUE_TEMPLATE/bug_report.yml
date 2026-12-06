@@ -1,0 +1,59 @@
+name: Relatar um problema
+description: Algo não funciona como deveria
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. Quanto mais claro o relato, mais rápido a correção.
+        Vulnerabilidades de segurança **não** vão aqui: veja o SECURITY.md.
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu
+      description: Descreva o problema e o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para repetir
+      placeholder: |
+        1. Abrir o jogo de exemplo
+        2. Selecionar o lago
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão da Vibe Engine
+      description: Veja em package.json ou no nome do instalador.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacao
+    attributes:
+      label: Como você instalou
+      options:
+        - Instalador para Windows
+        - Código-fonte (git clone)
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema, navegador e placa de vídeo
+      placeholder: "Windows 11, Edge 130, RTX 3060"
+  - type: textarea
+    id: console
+    attributes:
+      label: Mensagens de erro
+      description: Cole o texto do console do editor (F12) ou da janela do servidor, se houver.
+      render: shell
+  - type: textarea
+    id: imagens
+    attributes:
+      label: Capturas de tela
+      description: Arraste imagens ou vídeos curtos para cá.

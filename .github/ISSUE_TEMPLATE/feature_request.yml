@@ -1,0 +1,37 @@
+name: Sugerir uma ideia
+description: Um recurso novo ou uma melhoria
+labels: ["ideia"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que você quer fazer
+      description: Descreva a situação ou o problema, antes da solução.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina a solução
+      description: Pode ser um texto, um desenho ou um exemplo de outra engine (Unity, Unreal, Godot).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Editor e interface
+        - Cena, terreno, água e vegetação
+        - Física e jogo
+        - Animação
+        - IA (MCP e linha de comando)
+        - Instalador e projetos
+        - Documentação
+        - Outra
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribuir
+    attributes:
+      label: Participação
+      options:
+        - label: Quero ajudar a implementar
