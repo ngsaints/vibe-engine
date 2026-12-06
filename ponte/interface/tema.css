@@ -305,6 +305,15 @@ textarea.me-campo { resize: vertical; min-height: 28px; }
 .me-com-botao .me-botao { flex: none; }
 .me-campo.me-codigo-campo { width: 100%; min-height: 150px; margin-top: 6px; white-space: pre; font: 11px/1.5 "Cascadia Code", Consolas, monospace; }
 
+/* ---------- controle de velocidade do voo, no canto da vista ---------- */
+.me-canto-da-vista { position: absolute; right: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 8px; }
+body.me-animando .me-canto-da-vista { bottom: 296px; }
+.me-velocidade { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 11px; border-radius: 8px; }
+.me-velocidade input[type="range"] { width: 120px; margin: 0; }
+.me-velocidade-rotulo { color: var(--me-suave); font-size: 11px; }
+.me-velocidade-valor { min-width: 62px; text-align: right; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--me-texto); }
+.me-velocidade .me-botao { height: 22px; padding: 0 8px; font-size: 11px; }
+
 /* ---------- janela de animação (embaixo, como a Animation da Unity) ---------- */
 .me-animador { position: fixed; left: 12px; bottom: 12px; height: 272px; z-index: 1001; display: flex; flex-direction: column; overflow: hidden; animation: me-subir 0.18s ease-out; }
 body.me-animando :is(.me-painel-objeto, #animation, #animation-resizer, #info) { display: none !important; }

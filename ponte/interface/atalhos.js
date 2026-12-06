@@ -20,7 +20,7 @@ export const LISTA = [
 	['Botão direito + mouse', 'Olhar ao redor'],
 	['Botão direito + W A S D', 'Voar'],
 	['Botão direito + E / Q', 'Subir / descer'],
-	['Botão direito + roda', 'Mudar a velocidade do voo'],
+	['Botão direito + roda', 'Mudar a velocidade do voo (também no controle Velocidade, no canto da vista)'],
 	['V (ou o botão Modo livre)', 'Voar sem segurar o mouse; arraste para olhar'],
 	['Controle (joystick)', 'Analógico esquerdo anda, direito olha, gatilhos sobem e descem, LB/RB velocidade'],
 	['Shift enquanto voa', 'Voar mais rápido'],
@@ -77,7 +77,33 @@ function montarVoo() {
 	const { editor } = estado;
 	const area = document.getElementById('viewport');
 	const teclas = new Set();
-	let voando = false, livre = false, arrastando = false, velocidade = 6, distancia = 10, anterior = 0;
+	let voando = false, livre = false, arrastando = false, distancia = 10, anterior = 0;
+	const MINIMA = 0.5, MAXIMA = 5000; // metros por segundo
+	let manual = null; // null: automática
+	try { manual = Number(localStorage.getItem('me-voo-velocidade')) || null; } catch { /* sem armazenamento */ }
+	let cenario = { centro: new THREE.Vector3(), raio: 0, quando: 0 };
+
+	/** Esfera que envolve a fase (sem luzes, câmeras e auxiliares), refeita de vez em quando. */
+	function medirCenario() {
+		const agora = performance.now();
+		if (agora - cenario.quando < 1500) return cenario;
+		const caixa = new THREE.Box3(), parte = new THREE.Box3();
+		for (const o of editor.scene.children) {
+			if (o.isLight || o.isCamera || o.userData.particula || !o.visible) continue;
+			parte.setFromObject(o);
+			if (!parte.isEmpty() && Number.isFinite(parte.min.x + parte.max.x)) caixa.union(parte);
+		}
+		cenario = caixa.isEmpty() ? { centro: new THREE.Vector3(), raio: 0, quando: agora } : { centro: caixa.getCenter(new THREE.Vector3()), raio: caixa.getSize(new THREE.Vector3()).length() / 2, quando: agora };
+		return cenario;
+	}
+
+	/** Automática: devagar para ajustar de perto, cada vez mais rápida quanto mais longe do cenário. */
+	function automatica() {
+		const { centro, raio } = medirCenario();
+		const fora = Math.max(editor.camera.position.distanceTo(centro) - raio, 0);
+		return THREE.MathUtils.clamp(4 + fora * 0.6 + raio * 0.05, 4, 3000);
+	}
+	const velocidadeAgora = () => manual ?? automatica();
 	let botaoLivre = null;
 	const giro = new THREE.Euler(0, 0, 0, 'YXZ');
 	const mudou = () => editor.signals.cameraChanged.dispatch(editor.camera);
@@ -90,10 +116,13 @@ function montarVoo() {
 	};
 	/** Mantém a órbita coerente: o centro fica à frente da nova posição. */
 	const recentrar = () => editor.controls.center.set(0, 0, -distancia).applyQuaternion(editor.camera.quaternion).add(editor.camera.position);
-	const mudarVelocidade = (vezes) => {
-		velocidade = THREE.MathUtils.clamp(velocidade * vezes, 0.5, 200);
-		avisar(`Velocidade do voo: ${velocidade.toFixed(1)}`);
-	};
+	let mostrarVelocidade = () => {};
+	function definirVelocidade(valor) {
+		manual = valor === null ? null : THREE.MathUtils.clamp(valor, MINIMA, MAXIMA);
+		try { if (manual === null) localStorage.removeItem('me-voo-velocidade'); else localStorage.setItem('me-voo-velocidade', String(manual)); } catch { /* sem armazenamento */ }
+		mostrarVelocidade();
+	}
+	const mudarVelocidade = (vezes) => definirVelocidade(velocidadeAgora() * vezes);
 
 	function passo(agora) {
 		if (!voando && !livre) return;
@@ -104,7 +133,7 @@ function montarVoo() {
 		mover.y += eixo('KeyE', 'KeyQ');
 		if (mover.lengthSq() > 0) {
 			const rapido = teclas.has('ShiftLeft') || teclas.has('ShiftRight') ? 3 : 1;
-			editor.camera.position.addScaledVector(mover.normalize(), velocidade * rapido * dt);
+			editor.camera.position.addScaledVector(mover.normalize(), velocidadeAgora() * rapido * dt);
 			mudou();
 		}
 		requestAnimationFrame(passo);
@@ -164,8 +193,8 @@ function montarVoo() {
 		if (!movendo) { movendo = true; distancia = Math.max(camera.position.distanceTo(editor.controls.center), 1); }
 		if (camera.isOrthographicCamera) {
 			// no 2D: o analógico arrasta a vista e os gatilhos aproximam
-			camera.position.x += andar[0] * velocidade * 2 * dt;
-			camera.position.y -= andar[1] * velocidade * 2 * dt;
+			camera.position.x += andar[0] * velocidadeAgora() * 2 * dt;
+			camera.position.y -= andar[1] * velocidadeAgora() * 2 * dt;
 			editor.controls.center.x = camera.position.x;
 			editor.controls.center.y = camera.position.y;
 			camera.zoom *= 1 + subir * dt;
@@ -174,7 +203,7 @@ function montarVoo() {
 			olhar(virar[0] * 2.2 * dt, virar[1] * 1.8 * dt);
 			const mover = new THREE.Vector3(andar[0], 0, andar[1]).applyQuaternion(camera.quaternion);
 			mover.y += subir;
-			camera.position.addScaledVector(mover, velocidade * (valor(10) > 0.5 ? 3 : 1) * dt);
+			camera.position.addScaledVector(mover, velocidadeAgora() * (valor(10) > 0.5 ? 3 : 1) * dt);
 			recentrar();
 		}
 		mudou();
@@ -213,10 +242,31 @@ function montarVoo() {
 
 	botaoLivre = botao('Modo livre', () => modoLivre(), { icone: 'camera', titulo: 'Voar pela fase com W A S D (V)' });
 	botaoLivre.classList.add('me-vidro');
-	Object.assign(botaoLivre.style, { position: 'absolute', right: '12px', bottom: '12px', zIndex: 5 });
-	area.appendChild(botaoLivre);
-	editor.signals.startPlayer.add(() => { modoLivre(false); botaoLivre.hidden = true; });
-	editor.signals.stopPlayer.add(() => (botaoLivre.hidden = false));
+
+	// Velocidade de voo (e de andar pela vista 2D): sempre à vista, em escala logarítmica, de 0,5 a 5000 m/s.
+	const controleDeVelocidade = elemento('div', 'me-vidro me-velocidade');
+	const barra = elemento('input');
+	Object.assign(barra, { type: 'range', min: 0, max: 1000, step: 1 });
+	barra.setAttribute('aria-label', 'Velocidade do voo');
+	const numero = elemento('b', 'me-velocidade-valor');
+	const automatico = botao('Auto', () => definirVelocidade(null), { titulo: 'Velocidade automática: aumenta quanto mais longe do cenário' });
+	const logaritmo = Math.log(MAXIMA / MINIMA);
+	const formatar = (v) => (v >= 100 ? Math.round(v) : v >= 10 ? v.toFixed(0) : v.toFixed(1)).toString().replace('.', ',');
+	mostrarVelocidade = () => {
+		const v = velocidadeAgora();
+		numero.textContent = formatar(v) + ' m/s';
+		automatico.classList.toggle('me-destaque', manual === null);
+		if (document.activeElement !== barra) barra.value = String(Math.round((Math.log(v / MINIMA) / logaritmo) * 1000));
+	};
+	barra.addEventListener('input', () => definirVelocidade(MINIMA * Math.exp((Number(barra.value) / 1000) * logaritmo)));
+	controleDeVelocidade.append(elemento('span', 'me-velocidade-rotulo', 'Velocidade'), barra, numero, automatico);
+	const canto = elemento('div', 'me-canto-da-vista');
+	canto.append(controleDeVelocidade, botaoLivre);
+	area.appendChild(canto);
+	setInterval(() => { if (!canto.hidden && !document.hidden) mostrarVelocidade(); }, 250);
+	mostrarVelocidade();
+	editor.signals.startPlayer.add(() => { modoLivre(false); canto.hidden = true; });
+	editor.signals.stopPlayer.add(() => (canto.hidden = false));
 
 	return {
 		modoLivre,

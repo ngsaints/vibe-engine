@@ -52,7 +52,7 @@ Terminal (cli.mjs) ─┘
 | Movimentos prontos (girar, flutuar...) | `ponte/runtime/movimento.js` |
 | Controle pronto por teclado | `ponte/runtime/controle.js` |
 | Modo 2D | `ponte/interface/vista2d.js` (fase pronta em `ponte/acoes/fases.js`) |
-| Modo livre (tecla V) e navegação por controle/joystick | `ponte/interface/atalhos.js` (`montarVoo`) |
+| Modo livre (tecla V) e navegação por controle/joystick | `ponte/interface/atalhos.js` (`montarVoo`; a velocidade, manual ou automática pela distância do cenário, é `velocidadeAgora`) |
 | Jogo de demonstração que a instalação nova recebe | `exemplos/primeiro-jogo/` (copiado por `servidor/projetos.mjs`; vai no instalador) |
 | Seleção por caixa, agrupar, desfazer/refazer e copiar para a IA | `ponte/interface/selecao.js` (montada por `atalhos.js`); `ver_cena` mostra `selecionados` |
 | Importar FBX / Mixamo | `ponte/acoes/assets.js` e `ponte/acoes/efeitos.js` |
