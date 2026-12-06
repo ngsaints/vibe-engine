@@ -302,6 +302,8 @@ function alturaDoTerreno(terreno, x, z, ponto) {
 
 export const aguas = new Set(); // superfícies vivas: nenhuma aparece nos desenhos que alimentam o reflexo
 
+const cenaVazia = new THREE.Scene(); // só para o renderizador esquecer o corte do reflexo (veja desenhar)
+
 // Cada água desenha os seus passes e se pinta logo em seguida: um só conjunto de telas por renderizador serve a todas.
 let alvos = new WeakMap(), paisagens = 0;
 const criados = new Set();
@@ -371,6 +373,7 @@ export function criarPaisagem() {
 
 			if (temEmbaixo && (nivel === null || temReflexo)) return true; // outra água já desenhou isto neste quadro
 			const antes = { alvo: renderer.getRenderTarget(), cortes: renderer.clippingPlanes, limpar: renderer.autoClear, sombras: renderer.shadowMap.autoUpdate };
+			let refletiu = false;
 			const visiveis = [...aguas].filter((m) => m.visible);
 			for (const m of visiveis) m.visible = false;
 			renderer.autoClear = true;
@@ -390,12 +393,20 @@ export function criarPaisagem() {
 				renderer.clear();
 				renderer.render(cena, espelho);
 				par.espelhado = doNivel;
+				refletiu = true;
 			} finally {
 				renderer.clippingPlanes = antes.cortes;
 				renderer.shadowMap.autoUpdate = antes.sombras;
 				renderer.autoClear = antes.limpar;
 				renderer.setRenderTarget(antes.alvo);
 				for (const m of visiveis) m.visible = true;
+				if (refletiu) {
+					// O renderizador só atualiza o corte no começo de cada desenho: sem isto, o plano do reflexo continuava
+					// valendo no resto do quadro e apagava tudo abaixo do nível da água (setas e caixa de seleção, partículas).
+					renderer.autoClear = false;
+					renderer.render(cenaVazia, camera);
+					renderer.autoClear = antes.limpar;
+				}
 			}
 			return true;
 		},
