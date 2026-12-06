@@ -112,6 +112,10 @@ node cli.mjs ajuda
 
 O acesso da IA pode ser desligado a qualquer momento pelo botão **MCP**.
 
+### Scripts
+
+Para dar comportamento a um objeto, clique em **Scripts**, na barra do topo, e em **Novo script**. Dentro do editor de código, o botão **Guia** mostra as funções disponíveis e receitas prontas para inserir. A referência completa, para você e para a IA, está em [docs/SCRIPTS.md](docs/SCRIPTS.md).
+
 ## Arquitetura
 
 ```

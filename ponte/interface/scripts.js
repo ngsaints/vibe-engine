@@ -7,6 +7,7 @@ import { icone } from './tema.js';
 import { MODELOS_DE_SCRIPT } from '../runtime/modelos-script.js';
 import { abrirMenu } from './menu.js';
 import { alternarJogo } from './barra.js';
+import { alternarGuia } from './guia-script.js';
 
 let painel, formulario = null, aberto = null; // aberto: o script que está no editor de código
 
@@ -112,7 +113,7 @@ function desenhar() {
 	const titulo = elemento('div', 'me-titulo me-com-icone');
 	titulo.append(icone('codigo'), elemento('span', '', 'Scripts'), elemento('span', 'me-contagem', String(lista.reduce((n, o) => n + editor.scripts[o.uuid].length, 0))));
 	const botoes = elemento('span', 'me-topo-botoes');
-	botoes.append(botao('Novo script', () => novoScript(), { classe: 'me-destaque', icone: 'mais' }), botaoFechar(alternarScripts));
+	botoes.append(botao('Guia', alternarGuia, { icone: 'ajuda', titulo: 'Funções, o que usar e receitas' }), botao('Novo script', () => novoScript(), { classe: 'me-destaque', icone: 'mais' }), botaoFechar(alternarScripts));
 	topo.append(titulo, botoes);
 	const itens = [topo];
 	if (formulario) itens.push(formulario);

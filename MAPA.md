@@ -33,6 +33,7 @@ Terminal (cli.mjs) ─┘
 | Iluminação (climas, céu próprio HDRI, sombras, neblina) | `ponte/runtime/iluminacao.js`; painel em `interface/luz.js`, ação em `acoes/iluminacao.js` |
 | Efeitos visuais (bloom, oclusão de ambiente, profundidade de campo) | `ponte/runtime/visual.js`; controles e visor em `interface/luz.js` |
 | Painel de scripts | `ponte/interface/scripts.js`; modelos prontos em `ponte/runtime/modelos-script.js` |
+| **Guia de scripts** dentro do editor (funções, o que usar, receitas que se inserem no código) | `ponte/interface/guia-script.js`; a versão completa é `docs/SCRIPTS.md`: mantenha as duas em dia |
 | Menus do botão direito | `ponte/interface/menu.js` |
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
 | Texturas do terreno em camadas (fotos PBR, triplanar, sem repetição visível) | `ponte/runtime/camadas.js`; imagens CC0 em `ponte/texturas/` (publicação copia em `servidor/publicar.mjs`); paleta em `interface/terreno.js` |

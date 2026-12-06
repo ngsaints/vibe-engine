@@ -6,7 +6,12 @@ const principal = "const principal = () => scene.getObjectByProperty( 'uuid', sc
 export const MODELOS_DE_SCRIPT = {
 	vazio: {
 		nome: 'Em branco',
-		codigo: `function init() {
+		codigo: `// Um script é um conjunto de funções com nomes fixos. Apague o que não usar.
+// "this" é este objeto (this.position, this.rotation, this.visible); "scene" é a fase;
+// "jogo" cuida de fases e pontos (jogo.proxima(), jogo.dados.pontos). Receitas: botão Guia.
+// Metros, Y para cima, ângulos em radianos.
+
+function init() {
 	// roda uma vez, quando o jogo começa
 }
 

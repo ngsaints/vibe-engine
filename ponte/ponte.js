@@ -23,6 +23,7 @@ import { montarAnimacao } from './interface/animacao.js';
 import { montarLuz } from './interface/luz.js';
 import { montarCamera } from './interface/camera.js';
 import { montarScripts } from './interface/scripts.js';
+import { montarGuiaScript } from './interface/guia-script.js';
 import { montarMenus } from './interface/menu.js';
 import { montarTerreno } from './interface/terreno.js';
 import { montarEfeitos } from './interface/efeitos.js';
@@ -139,6 +140,7 @@ export async function iniciar(editor, restaurarDoNavegador) {
 		montarCamera();
 		montarLuz();
 		montarScripts();
+		montarGuiaScript();
 		montarMenus();
 		montarEfeitos();
 		montarAgua();

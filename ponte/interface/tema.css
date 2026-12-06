@@ -205,7 +205,7 @@ body.me-fases-aberto .me-painel-objeto { left: 344px; } /* ao lado das fases, se
 .me-cabecalho > .me-botao { flex: none; }
 .me-topo-botoes { display: flex; align-items: center; gap: 4px; }
 /* o título e o "x" ficam à vista mesmo com o painel rolado */
-:is(.me-painel-fases, .me-painel-terreno, .me-painel-luz, .me-painel-camera, .me-painel-scripts, .me-painel-hud, .me-painel-objeto, .me-painel-ia, .me-painel-ajuda) > .me-cabecalho:first-child {
+:is(.me-painel-fases, .me-painel-guia-script, .me-painel-terreno, .me-painel-luz, .me-painel-camera, .me-painel-scripts, .me-painel-hud, .me-painel-objeto, .me-painel-ia, .me-painel-ajuda) > .me-cabecalho:first-child {
 	position: sticky; top: -14px; z-index: 3; margin: -14px -14px 6px; padding: 10px 9px 8px 14px;
 	background: var(--me-vidro-forte); backdrop-filter: var(--me-desfoque); border-bottom: 1px solid var(--me-linha);
 }
@@ -260,6 +260,16 @@ body.me-camera-aberta .me-painel-objeto { display: none; }
 .me-visor-selo { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 20px; font: 700 9.5px var(--me-fonte); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: rgba(18, 22, 38, 0.55); backdrop-filter: blur(6px); }
 .me-selo-principal { margin: 2px 0 4px; }
 
+/* guia de scripts: ao lado do editor de código, antes da barra lateral */
+.me-painel-guia-script { top: 52px; right: 362px; width: 360px; max-height: calc(100vh - 100px); overflow: auto; z-index: 1003; }
+.me-guia-lista { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; align-items: baseline; }
+.me-guia-nome { font: 600 11.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--me-destaque); }
+.me-guia-texto { font-size: 12px; color: var(--me-suave); }
+.me-guia-receita { margin: 6px 0 8px; border-radius: var(--me-raio); background: var(--me-campo); box-shadow: 0 0 0 1px var(--me-linha); overflow: hidden; }
+.me-guia-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; }
+.me-guia-titulo { font-size: 12.5px; font-weight: 600; color: var(--me-texto); }
+.me-guia-codigo { margin: 0; padding: 8px 10px; max-height: 150px; overflow: auto; font: 11.5px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--me-texto); background: var(--me-poco); border-top: 1px solid var(--me-linha); white-space: pre; tab-size: 4; }
+#script .me-guia-botao { position: absolute; top: 6px; right: 44px; }
 .me-painel-scripts { top: 46px; left: 12px; width: 320px; max-height: calc(100vh - 96px); overflow: auto; z-index: 1002; }
 body.me-scripts-aberto .me-painel-objeto { display: none; }
 .me-contexto { min-width: 236px; max-width: 300px; padding: 6px; z-index: 1200; }
