@@ -4,8 +4,10 @@
 import * as THREE from 'three';
 import { urlDoAsset } from './caminhos.js';
 import { anisotropia } from './qualidade.js';
+import { componente } from '../../compartilhado/componentes.mjs';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
-export const CAMADAS = ['grama', 'terra', 'pedra', 'areia', 'neve'];
+export const CAMADAS = Object.keys(componente('terreno').campos.imagens.campos);
 const LADO = 1024;
 
 // vezes: repetições a cada "escala" metros; tom: correção de cor; relevo: força do mapa normal;
@@ -231,9 +233,9 @@ const preparados = new WeakMap(); // material -> chave aplicada
 export function vestirTerreno(malha) {
 	if (malha.geometry?.type !== 'TerrenoGeometry' && malha.geometry?.type !== 'PlanetaGeometry') return false;
 	const material = malha.material;
-	const dados = malha.userData.terreno ?? {};
+	const dados = { ...padroes('terreno'), ...malha.userData.terreno };
 	const usar = !dados.lisas && !material.map;
-	const chave = usar ? JSON.stringify([dados.escala ?? 4, dados.imagens ?? {}]) : '';
+	const chave = usar ? JSON.stringify([dados.escala, dados.imagens ?? {}]) : '';
 	if ((preparados.get(material) ?? '') === chave) return false;
 	preparados.set(material, chave);
 	if (!usar) {
@@ -244,7 +246,7 @@ export function vestirTerreno(malha) {
 		const uniformes = {
 			uCor: { value: fotos.cor },
 			uRelevo: { value: fotos.relevo },
-			uEscala: { value: dados.escala ?? 4 },
+			uEscala: { value: dados.escala },
 			uVezes: { value: CAMADAS.map((c) => AJUSTES[c].vezes) },
 			uForca: { value: CAMADAS.map((c) => AJUSTES[c].relevo) },
 			uTom: { value: CAMADAS.map((c) => new THREE.Vector3(...(dados.imagens?.[c] ? [1, 1, 1] : AJUSTES[c].tom))) },

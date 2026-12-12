@@ -12,23 +12,25 @@ import { urlDoAsset } from './caminhos.js';
 import { criarCeuAtmosferico } from './ceu.js';
 import { criarCeuEstrelado } from './ceu-estrelado.js';
 import { ehCelular } from './qualidade.js';
+import { componente } from '../../compartilhado/componentes.mjs';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
 export const ARQUIVO_DE_CEU = /\.(hdr|exr|png|jpe?g|webp)$/i;
 
+const PERFIS = componente('iluminacao').perfis;
+
 // direcao e altura do sol em graus; neblina de 0 a 1; atmosfera = céu calculado (ceu.js) em vez de degradê
+// As chaves devem bater com compartilhado/componentes.mjs (conferido pelo verificar.mjs).
 export const CLIMAS = {
-	amanhecer: { nome: 'Amanhecer', alto: '#6f8fd6', horizonte: '#ffd3bd', sol: '#ffd0a8', forcaSol: 1.9, ambiente: '#bcc6ee', chao: '#6a5a55', forcaAmbiente: 1.1, direcao: 80, altura: 9, neblina: 0.25, atmosfera: { nuvens: 0.4, poeira: 1.3, exposicao: 1.35 } },
-	dia: { nome: 'Dia', alto: '#4f9be6', horizonte: '#d3ebfb', sol: '#fff3dd', forcaSol: 2.6, ambiente: '#cfe6ff', chao: '#6f6c58', forcaAmbiente: 1.2, direcao: 35, altura: 42, neblina: 0, atmosfera: { nuvens: 0.34, poeira: 0.55, exposicao: 1.3 } },
-	entardecer: { nome: 'Entardecer', alto: '#42518f', horizonte: '#ffab6b', sol: '#ffa261', forcaSol: 3.1, ambiente: '#d9a9c4', chao: '#6e5750', forcaAmbiente: 1.5, direcao: -70, altura: 9, neblina: 0.2, atmosfera: { nuvens: 0.45, poeira: 1.7, exposicao: 1.4 } },
-	noite: { nome: 'Noite', alto: '#040919', horizonte: '#1a2850', sol: '#9db6ff', forcaSol: 0.7, ambiente: '#35487c', chao: '#0c0f18', forcaAmbiente: 0.65, direcao: 130, altura: 42, neblina: 0.15, estrelas: true },
-	nublado: { nome: 'Nublado', alto: '#929fb0', horizonte: '#d0d6dd', sol: '#e9edf3', forcaSol: 0.9, ambiente: '#e0e6ee', chao: '#6b6e71', forcaAmbiente: 1.8, direcao: 20, altura: 55, neblina: 0.35, atmosfera: { nuvens: 0.95, cinza: 0.85, poeira: 1.5, exposicao: 1.2 } },
-	espaco: { nome: 'Espaço', alto: '#02030a', horizonte: '#0b0f24', sol: '#fff6ea', forcaSol: 3.1, ambiente: '#8494c4', chao: '#2a2836', forcaAmbiente: 1.0, direcao: 40, altura: 52, neblina: 0, estrelas: true, vazio: true },
+	amanhecer: { nome: 'Amanhecer', alto: '#6f8fd6', horizonte: '#ffd3bd', sol: '#ffd0a8', forcaSol: 1.9, ambiente: '#bcc6ee', chao: '#6a5a55', forcaAmbiente: 1.1, ...PERFIS.amanhecer, atmosfera: { nuvens: 0.4, poeira: 1.3, exposicao: 1.35 } },
+	dia: { nome: 'Dia', alto: '#4f9be6', horizonte: '#d3ebfb', sol: '#fff3dd', forcaSol: 2.6, ambiente: '#cfe6ff', chao: '#6f6c58', forcaAmbiente: 1.2, ...PERFIS.dia, atmosfera: { nuvens: 0.34, poeira: 0.55, exposicao: 1.3 } },
+	entardecer: { nome: 'Entardecer', alto: '#42518f', horizonte: '#ffab6b', sol: '#ffa261', forcaSol: 3.1, ambiente: '#d9a9c4', chao: '#6e5750', forcaAmbiente: 1.5, ...PERFIS.entardecer, atmosfera: { nuvens: 0.45, poeira: 1.7, exposicao: 1.4 } },
+	noite: { nome: 'Noite', alto: '#040919', horizonte: '#1a2850', sol: '#9db6ff', forcaSol: 0.7, ambiente: '#35487c', chao: '#0c0f18', forcaAmbiente: 0.65, ...PERFIS.noite, estrelas: true },
+	nublado: { nome: 'Nublado', alto: '#929fb0', horizonte: '#d0d6dd', sol: '#e9edf3', forcaSol: 0.9, ambiente: '#e0e6ee', chao: '#6b6e71', forcaAmbiente: 1.8, ...PERFIS.nublado, atmosfera: { nuvens: 0.95, cinza: 0.85, poeira: 1.5, exposicao: 1.2 } },
+	espaco: { nome: 'Espaço', alto: '#02030a', horizonte: '#0b0f24', sol: '#fff6ea', forcaSol: 3.1, ambiente: '#8494c4', chao: '#2a2836', forcaAmbiente: 1.0, ...PERFIS.espaco, estrelas: true, vazio: true },
 };
 
-export const completar = (dados) => {
-	const clima = CLIMAS[dados.clima] ?? CLIMAS.dia;
-	return { clima: 'dia', direcao: clima.direcao, altura: clima.altura, forca: 1, neblina: clima.neblina, sombras: true, ...dados };
-};
+export const completar = (dados = {}) => ({ ...padroes('iluminacao', dados), ...dados });
 
 const gerados = new WeakSet(); // céus criados aqui: ficam fora do arquivo da fase
 const proprios = new Map(); // arquivo -> textura já carregada

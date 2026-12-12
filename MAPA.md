@@ -128,6 +128,19 @@ SDK 1.0.0. Tabela gerada pelo `verificar.mjs`; não edite à mão.
 | Componente | Em | Versão | O que é | Sistema |
 |---|---|---|---|---|
 | `agua` | objeto | 1 | Água com ondas, reflexo, refração e espuma; a altura é a posição Y do objeto | `ponte/runtime/agua.js` |
+| `fisica` | objeto | 1 | Física e colisão (Rapier) em objetos da raiz da cena | `ponte/runtime/fisica.js` |
+| `sprite` | objeto | 1 | Animação por folha de quadros em um sprite 2D | `ponte/runtime/sprites.js` |
+| `particulas` | objeto | 1 | Emissor de partículas em camadas (fogo, chuva, magia...) | `ponte/runtime/particulas.js` |
+| `animacao` | objeto | 1 | Troca automática de animações conforme o movimento | `ponte/runtime/animacoes.js` |
+| `movimento` | objeto | 1 | Movimentos prontos sem script (girar, flutuar, vaivem, pulsar) | `ponte/runtime/movimento.js` |
+| `controle` | objeto | 1 | Controle pronto por teclado (setas/WASD, Shift e Espaço) | `ponte/runtime/controle.js` |
+| `clique` | objeto | 1 | Ação disparada ao clicar em um objeto 3D ou sprite no jogo | `ponte/runtime/hud.js` |
+| `textura` | objeto | 1 | Texturas aplicadas à superfície de um objeto (cor, relevo, rugosidade) | `ponte/acoes/texturas.js` |
+| `vegetacao` | objeto | 1 | Grama e flores pintadas no terreno, com vento | `ponte/runtime/vegetacao.js` |
+| `terreno` | objeto | 1 | Texturas PBR em camadas do terreno e do planeta | `ponte/runtime/camadas.js` |
+| `iluminacao` | cena | 1 | Clima da fase: céu, sol, sombras, neblina e céu próprio 360° | `ponte/runtime/iluminacao.js` |
+| `visual` | cena | 1 | Efeitos visuais da fase: bloom, oclusão, desfoque e tom de cinema | `ponte/runtime/visual.js` |
+| `camera` | cena | 1 | Câmera do jogo na fase: vista do editor, fixa ou seguindo um objeto | `ponte/runtime/camera.js` |
 <!-- componentes:fim -->
 
 ## Alterações no código original (`vendor/three`)

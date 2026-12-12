@@ -11,9 +11,12 @@ const exigir = (nome) => {
 /** Padrões do componente, já com o perfil escolhido (ex.: as cores do estilo da água). */
 export function padroes(nome, dados = {}) {
 	const c = exigir(nome);
+	if (c.tipo === 'lista') return [];
 	const base = {};
-	for (const [campo, def] of Object.entries(c.campos)) if (def.padrao !== undefined) base[campo] = def.padrao;
-	const perfil = c.perfilPor ? c.perfis?.[dados[c.perfilPor] ?? base[c.perfilPor]] : null;
+	for (const [campo, def] of Object.entries(c.campos)) {
+		if (def.padrao !== undefined) base[campo] = typeof def.padrao === 'object' && def.padrao !== null ? structuredClone(def.padrao) : def.padrao;
+	}
+	const perfil = c.perfilPor ? c.perfis?.[dados?.[c.perfilPor] ?? base[c.perfilPor]] : null;
 	return { ...base, ...perfil };
 }
 
@@ -82,6 +85,7 @@ function erroDosCampos(campos, dados, prefixo = '') {
 /** Confere dados (parciais ou completos) de um componente. Devolve a mensagem de erro, ou null. */
 export function validar(nome, dados) {
 	const c = exigir(nome);
+	if (c.tipo === 'lista') return erroDoCampo(c, dados, nome);
 	if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return `${nome} precisa ser um objeto.`;
 	return erroDosCampos(c.campos, dados);
 }
@@ -95,6 +99,17 @@ export function ler(alvo, nome) {
 	const salvo = alvo?.userData?.[nome];
 	if (!salvo) return null;
 	const dados = migrado(c, salvo);
+	if (c.tipo === 'lista') {
+		if (!Array.isArray(dados)) return [];
+		const baseItem = {};
+		for (const [campo, def] of Object.entries(c.de?.campos ?? {})) {
+			if (def.padrao !== undefined) baseItem[campo] = typeof def.padrao === 'object' && def.padrao !== null ? structuredClone(def.padrao) : def.padrao;
+		}
+		return dados.map((item) => {
+			const perfil = c.perfilPor ? c.perfis?.[item?.[c.perfilPor]] : null;
+			return { ...baseItem, ...perfil, ...item };
+		});
+	}
 	const { v, ...resto } = dados;
 	return { ...padroes(nome, resto), ...resto };
 }
@@ -106,6 +121,12 @@ export function ler(alvo, nome) {
  */
 export function gravar(alvo, nome, parcial) {
 	const c = exigir(nome);
+	if (c.tipo === 'lista') {
+		const erro = validar(nome, parcial);
+		if (erro) throw new Error(erro);
+		alvo.userData[nome] = structuredClone(parcial);
+		return ler(alvo, nome);
+	}
 	const limpo = Object.fromEntries(Object.entries(parcial ?? {}).filter(([, valor]) => valor !== null));
 	const erro = validar(nome, limpo);
 	if (erro) throw new Error(erro);

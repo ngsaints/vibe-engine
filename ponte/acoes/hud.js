@@ -7,6 +7,7 @@ import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { MoveObjectCommand } from '../../editor/js/commands/MoveObjectCommand.js';
 import { estado, achar, executar, chamar } from '../comum.js';
 import { TIPOS, ANCORAS, ACOES_DE_CLIQUE, ehTela, ehInterface, telasDa, telaDe } from '../runtime/hud.js';
+import { validar } from '../../compartilhado/sdk.mjs';
 
 /** Item novo dentro de uma tela ou painel que já está na cena. */
 export class AdicionarItem extends AddObjectCommand {
@@ -204,8 +205,9 @@ export function mudarClique(objeto, { acao, alvo }, daIA = false) {
 	const clique = { ...dados.clique, ...(acao !== undefined ? { acao } : {}), ...(alvo !== undefined ? { alvo } : {}) };
 	if (acao === '' || !clique.acao) delete dados.clique;
 	else {
-		umDe(Object.keys(ACOES_DE_CLIQUE))(clique.acao, 'acao');
 		if (!clique.alvo) delete clique.alvo;
+		const erro = validar('clique', clique);
+		if (erro) throw new Error(erro);
 		dados.clique = clique;
 	}
 	executar([new SetValueCommand(estado.editor, objeto, 'userData', dados)], `clique em ${objeto.name}`, daIA);

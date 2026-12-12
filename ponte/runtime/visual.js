@@ -10,9 +10,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { personagemPrincipal } from './camera.js';
 import { ehCelular } from './qualidade.js';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
-export const VISUAL_PADRAO = { bloom: 0, oclusao: 0, desfoque: 0, cinema: 0, foco: 0 };
-export const completarVisual = (dados) => ({ ...VISUAL_PADRAO, ...dados });
+export const VISUAL_PADRAO = padroes('visual');
+export const completarVisual = (dados = {}) => ({ ...padroes('visual', dados), ...dados });
 export const temVisual = (dados) => !!dados && (dados.bloom > 0 || dados.oclusao > 0 || dados.desfoque > 0 || dados.cinema > 0);
 
 const SEM_DISTANCIA = 1000; // o que não tem nada atrás (céu) conta como muito longe

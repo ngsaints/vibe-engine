@@ -4,6 +4,7 @@ import { Command } from '../../editor/js/Command.js';
 import { estado, achar, executar } from '../comum.js';
 import { ESTADOS, adivinhar } from '../runtime/animacoes.js';
 import { partesDe, temEsqueleto, noDe, lerNome, ler, aplicado, novoClipe, comAjustes, alterarTrilha, PROPRIEDADES } from '../runtime/clipes.js';
+import { validar } from '../../compartilhado/sdk.mjs';
 
 /** Quando um clipe toca sozinho, do jeito que aparece para quem usa. */
 export const QUANDO = { sempre: 'Sempre (parado)', andando: 'Andando', correndo: 'Correndo', pulando: 'Pulando', script: 'Só por script' };
@@ -54,6 +55,8 @@ export function salvarClipe(objeto, clipe, { antes = clipe.name, quando, daIA = 
 		for (const chave of ESTADOS) if (mapa[chave] === clipe.name) delete mapa[chave];
 		if (quando !== 'script') mapa[estadoDe(quando)] = clipe.name;
 	}
+	const erro = validar('animacao', mapa);
+	if (erro) throw new Error(erro);
 	executar([...extras, new AnimacaoCommand(estado.editor, objeto, lista, { ...objeto.userData, animacao: mapa })], `animação ${clipe.name}`, daIA);
 }
 
@@ -63,6 +66,10 @@ export function removerClipe(objeto, nome, daIA = false) {
 	const userData = { ...objeto.userData, animacao: mapaDe(objeto, objeto.animations) };
 	for (const chave of [...ESTADOS, 'tocar']) if (userData.animacao[chave] === nome) delete userData.animacao[chave];
 	if (!lista.length) delete userData.animacao;
+	else {
+		const erro = validar('animacao', userData.animacao);
+		if (erro) throw new Error(erro);
+	}
 	executar([new AnimacaoCommand(estado.editor, objeto, lista, userData)], `excluir a animação ${nome}`, daIA);
 }
 

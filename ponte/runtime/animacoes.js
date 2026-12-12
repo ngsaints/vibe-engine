@@ -5,8 +5,9 @@
 // Clipes feitos no editor (runtime/clipes.js): o do objeto inteiro soma por cima de onde ele estiver.
 import * as THREE from 'three';
 import { separar, somarAoObjeto } from './clipes.js';
+import { componente } from '../../compartilhado/componentes.mjs';
 
-export const ESTADOS = ['parado', 'andando', 'correndo', 'pulando'];
+export const ESTADOS = Object.keys(componente('animacao').campos).filter((c) => c !== 'tocar');
 
 const PISTAS = { parado: /idle|parad|breath|stand(?!ing up)/i, andando: /walk|andar|andando|caminh/i, correndo: /run|corr|sprint/i, pulando: /jump|pul/i };
 

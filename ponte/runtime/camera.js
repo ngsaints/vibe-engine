@@ -4,14 +4,20 @@
 // arraste com o mouse para olhar em volta; o controle pronto anda na direção da câmera.
 import * as THREE from 'three';
 import { planetaDe, cimaEm, tangente, superficie } from './planeta.js';
+import { componente } from '../../compartilhado/componentes.mjs';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
+const PERFIS = componente('camera').perfis;
+const SUAVIDADE_PADRAO = padroes('camera').suavidade;
+
+// As chaves devem bater com compartilhado/componentes.mjs (conferido pelo verificar.mjs).
 export const TIPOS_DE_CAMERA = {
-	vista: { nome: 'Vista do editor' },
-	fixa: { nome: 'Fixa (vista salva)' },
-	terceira: { nome: 'Terceira pessoa', distancia: 6, altura: 2.5 },
-	primeira: { nome: 'Primeira pessoa', distancia: 0, altura: 1.5 },
-	cima: { nome: 'Vista de cima', distancia: 4, altura: 14 },
-	lateral: { nome: 'Lateral (2D)', distancia: 14, altura: 2 },
+	vista: { nome: 'Vista do editor', ...PERFIS.vista },
+	fixa: { nome: 'Fixa (vista salva)', ...PERFIS.fixa },
+	terceira: { nome: 'Terceira pessoa', ...PERFIS.terceira },
+	primeira: { nome: 'Primeira pessoa', ...PERFIS.primeira },
+	cima: { nome: 'Vista de cima', ...PERFIS.cima },
+	lateral: { nome: 'Lateral (2D)', ...PERFIS.lateral },
 };
 
 /** Quem a câmera segue: o escolhido nela, o personagem principal ou o primeiro personagem. */
@@ -147,7 +153,7 @@ export function criarCamera(cena, camera) {
 		cena.userData.giroDaCamera = giro; // lido pelo controle pronto
 		if (frente) acompanhar();
 		const { posicao, foco, cima } = posar(cena, d, alvo, giro, inclinacao, frente ?? undefined);
-		const suave = primeiroQuadro || d.tipo === 'primeira' ? 1 : 1 - Math.exp(-dt * (d.suavidade ?? 8));
+		const suave = primeiroQuadro || d.tipo === 'primeira' ? 1 : 1 - Math.exp(-dt * (d.suavidade ?? SUAVIDADE_PADRAO));
 		if (cima) camera.up.lerp(cima, primeiroQuadro ? 1 : suave).normalize();
 		else camera.up.copy(inicio.cima);
 		primeiroQuadro = false;

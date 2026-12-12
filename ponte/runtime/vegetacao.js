@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { urlDoAsset } from './caminhos.js';
 import { anisotropia, ehCelular } from './qualidade.js';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
 export const CAMADAS_DE_VEGETACAO = ['grama', 'flores'];
 const CELULA = 0.5;
@@ -14,7 +15,7 @@ const MAXIMO = 60000; // tufos por terreno
 const POR_METRO = { grama: 7, flores: 1.6 };
 const FURO = 6; // o mesmo valor de furo usado em terreno.js
 
-export const completarVegetacao = (d) => ({ altura: 0.4, densidade: 1, vento: 1, cor: '#a9d65a', corBase: '#33601f', ...d });
+export const completarVegetacao = (d = {}) => ({ ...padroes('vegetacao', d), ...d });
 
 const paraTexto = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const deTexto = (texto) => Uint8Array.from(atob(texto), (c) => c.charCodeAt(0));

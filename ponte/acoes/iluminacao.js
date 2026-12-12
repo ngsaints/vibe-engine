@@ -5,6 +5,13 @@ import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, executar, avisar } from '../comum.js';
 import { CLIMAS, completar, aplicarIluminacao, luzesDaCena, carregarCeu, ceuCarregado } from '../runtime/iluminacao.js';
 import { VISUAL_PADRAO, completarVisual, temVisual } from '../runtime/visual.js';
+import { validar } from '../../compartilhado/sdk.mjs';
+
+const conferir = (nome, dados) => {
+	const erro = validar(nome, dados);
+	if (erro) throw new Error(erro);
+	return dados;
+};
 
 export function mudarIluminacao(mudancas, daIA = true) {
 	const { editor } = estado;
@@ -16,6 +23,7 @@ export function mudarIluminacao(mudancas, daIA = true) {
 	const daLuz = Object.fromEntries(informadas.filter(([k]) => !(k in VISUAL_PADRAO)));
 	const soVisual = Object.keys(doVisual).length > 0 && Object.keys(daLuz).length === 0;
 	if (Object.keys(doVisual).length) {
+		conferir('visual', doVisual);
 		const visual = completarVisual({ ...userData.visual, ...doVisual });
 		if (temVisual(visual)) userData.visual = visual;
 		else delete userData.visual;
@@ -31,7 +39,7 @@ export function mudarIluminacao(mudancas, daIA = true) {
 		// A neblina tem a cor do clima e taparia um céu próprio: ele entra sem ela.
 		dados = completar({ ...base, ...(ceuNovo ? { neblina: 0, giroCeu: 0 } : {}), ...pedido });
 		if (!dados.ceu) { delete dados.ceu; delete dados.giroCeu; }
-		if (!CLIMAS[dados.clima]) throw new Error('Clima desconhecido: ' + dados.clima);
+		conferir('iluminacao', dados);
 		userData.iluminacao = dados;
 		const { sol, ambiente } = luzesDaCena(editor.scene);
 		if (!sol) { const novo = new THREE.DirectionalLight(); novo.name = 'sol'; comandos.push(new AddObjectCommand(editor, novo)); }

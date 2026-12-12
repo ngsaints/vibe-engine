@@ -5,6 +5,13 @@ import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, achar, descrever, executar, definirDado, mesclar } from '../comum.js';
 import { ESTADOS, adivinhar } from '../runtime/animacoes.js';
 import { carregarModelo } from './assets.js';
+import { validar } from '../../compartilhado/sdk.mjs';
+
+const conferir = (nome, dados) => {
+	const erro = validar(nome, dados);
+	if (erro) throw new Error(erro);
+	return dados;
+};
 
 export function mudarAnimacao(objeto, mudancas, daIA = true) {
 	const nomes = objeto.animations.map((a) => a.name);
@@ -15,7 +22,7 @@ export function mudarAnimacao(objeto, mudancas, daIA = true) {
 		if (mudancas[chave]) dados[chave] = mudancas[chave];
 		else delete dados[chave];
 	}
-	definirDado(objeto, 'animacao', dados, daIA);
+	definirDado(objeto, 'animacao', conferir('animacao', dados), daIA);
 	return dados;
 }
 
@@ -41,7 +48,7 @@ export async function juntarAnimacoes(objeto, arquivo, { nome, noLugar = true, d
 		return clipe;
 	});
 	const lista = [...objeto.animations.filter((a) => !novas.some((n) => n.name === a.name)), ...novas];
-	const mapa = { ...adivinhar(lista.map((a) => a.name)), ...objeto.userData.animacao };
+	const mapa = conferir('animacao', { ...adivinhar(lista.map((a) => a.name)), ...objeto.userData.animacao });
 	executar([
 		new SetValueCommand(estado.editor, objeto, 'animations', lista),
 		new SetValueCommand(estado.editor, objeto, 'userData', { ...objeto.userData, animacao: mapa }),
@@ -50,17 +57,19 @@ export async function juntarAnimacoes(objeto, arquivo, { nome, noLugar = true, d
 }
 
 export function mudarMovimento(objeto, efeitos, daIA = true) {
+	conferir('movimento', efeitos);
 	definirDado(objeto, 'movimento', efeitos.length ? efeitos : undefined, daIA);
 	return efeitos;
 }
 
 export function criarParticulasNaCena({ tipo = 'magia', nome, posicao, ...ajustes }, daIA = true) {
+	const dados = conferir('particulas', limpar({ tipo, ...ajustes }));
 	const { editor } = estado;
 	const emissor = new THREE.Group();
 	emissor.name = nome ?? tipo;
 	emissor.position.copy(mesclar(editor.controls.center.clone().setY(Math.max(editor.controls.center.y, 0) + 1), posicao));
 	if ((tipo === 'chuva' || tipo === 'neve') && posicao?.y === undefined) emissor.position.y = 8;
-	emissor.userData.particulas = limpar({ tipo, ...ajustes });
+	emissor.userData.particulas = dados;
 	executar([new AddObjectCommand(editor, emissor)], `partículas ${emissor.name}`, daIA);
 	return emissor;
 }
@@ -70,6 +79,7 @@ const limpar = (dados) => Object.fromEntries(Object.entries(dados).filter(([, v]
 export function mudarParticulas(objeto, mudancas, daIA = true) {
 	const dados = limpar({ ...objeto.userData.particulas, ...mudancas });
 	dados.tipo ??= 'magia';
+	conferir('particulas', dados);
 	definirDado(objeto, 'particulas', dados, daIA);
 	return dados;
 }

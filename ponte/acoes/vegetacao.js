@@ -4,6 +4,7 @@ import { achar, definirDado } from '../comum.js';
 import { estado } from '../comum.js';
 import { abrirMapa, fecharMapa, pincelarVegetacao, cobrir, completarVegetacao } from '../runtime/vegetacao.js';
 import { completarAgua } from '../runtime/agua.js';
+import { validar } from '../../compartilhado/sdk.mjs';
 
 export function exigirTerrenoPlano(objeto) {
 	if (objeto?.geometry?.type !== 'TerrenoGeometry') throw new Error('A vegetação é plantada em um terreno (planetas ainda não).');
@@ -37,6 +38,8 @@ export function mudarVegetacao(terreno, { modo, tipo = 'grama', pontos = [], ...
 	exigirTerrenoPlano(terreno);
 	const novos = limpar(ajustes);
 	if (novos.textura === '') novos.textura = undefined;
+	const erro = validar('vegetacao', novos);
+	if (erro) throw new Error(erro);
 	let vegetacao = completarVegetacao({ ...terreno.userData.vegetacao, ...novos });
 	if (modo === 'limpar') vegetacao = undefined;
 	else if (modo) {

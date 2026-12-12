@@ -5,10 +5,11 @@ import { SetScaleCommand } from '../../editor/js/commands/SetScaleCommand.js';
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, achar, descrever, executar, mesclar, urlAsset } from '../comum.js';
 import { aplicarQuadro, primeiroQuadro } from '../runtime/sprites.js';
-
-const PADRAO = { colunas: 1, linhas: 1, fps: 8, animacoes: {}, atual: '' };
+import { padroes, validar } from '../../compartilhado/sdk.mjs';
 
 function conferir(dados) {
+	const erro = validar('sprite', dados);
+	if (erro) throw new Error(erro);
 	const total = dados.colunas * dados.linhas;
 	for (const [nome, par] of Object.entries(dados.animacoes)) {
 		if (par.length !== 2 || par[0] > par[1] || par[1] >= total) throw new Error(`Animação "${nome}": use [primeiro, último] entre 0 e ${total - 1}.`);
@@ -18,8 +19,9 @@ function conferir(dados) {
 }
 
 function montarDados(base, mudancas) {
-	const dados = { ...PADRAO, ...base };
-	for (const chave of Object.keys(PADRAO)) if (mudancas[chave] !== undefined) dados[chave] = mudancas[chave];
+	const padrao = padroes('sprite');
+	const dados = { ...padrao, ...base };
+	for (const chave of Object.keys(padrao)) if (mudancas[chave] !== undefined) dados[chave] = mudancas[chave];
 	if (!dados.animacoes[dados.atual]) dados.atual = Object.keys(dados.animacoes)[0] ?? '';
 	return conferir(dados);
 }

@@ -9,6 +9,7 @@ import { estado, achar, descrever, executar, mesclar, definirDado, avisar } from
 import { vestirTerreno } from '../runtime/camadas.js';
 import { TerrenoGeometry, novosDados, gerarRelevo, pincelar, ampliar, refinar, copiar, ehTerreno } from '../runtime/terreno.js';
 import { PlanetaGeometry, novoPlaneta, gerarPlaneta, pincelarPlaneta, ehPlaneta, planetaDe, cimaEm, direcaoDe, superficie } from '../runtime/planeta.js';
+import { validar } from '../../compartilhado/sdk.mjs';
 
 /** O chão plano de uma fase básica fica na mesma altura: esconderia os vales e a água do terreno. */
 function chaoCoberto(terreno) {
@@ -77,6 +78,8 @@ export function configurarTerreno(terreno, { camada, arquivo, escala, texturas }
 		else delete imagens[camada]; // volta para a textura padrão
 		dados.imagens = imagens;
 	}
+	const erro = validar('terreno', dados);
+	if (erro) throw new Error(erro);
 	definirDado(terreno, 'terreno', dados, daIA);
 	vestirTerreno(terreno);
 	estado.editor.signals.materialChanged.dispatch(terreno.material);

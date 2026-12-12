@@ -4,7 +4,9 @@ import { SetMaterialCommand } from '../../editor/js/commands/SetMaterialCommand.
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, achar, executar, urlAsset } from '../comum.js';
 import { ehTerreno } from '../runtime/terreno.js';
+import { validar } from '../../compartilhado/sdk.mjs';
 
+// As chaves devem bater com os campos do componente "textura" em compartilhado/componentes.mjs (conferido pelo verificar.mjs).
 export const USOS = { cor: 'map', relevo: 'normalMap', rugosidade: 'roughnessMap' };
 
 function malhasDe(objeto) {
@@ -32,6 +34,10 @@ export async function aplicarTextura(objeto, { arquivo, uso = 'cor', repetir, re
 	// No terreno, a imagem se repete a cada 4 metros; nos demais objetos, uma vez.
 	const vezes = repetir ?? atual?.repetir ?? (ehTerreno(objeto) ? Math.max(1, Math.round(objeto.geometry.dados.largura / 4)) : 1);
 	const nome = arquivo ?? atual?.arquivo;
+	if (!remover) {
+		const erro = validar('textura', { [uso]: { arquivo: nome, repetir: vezes } });
+		if (erro) throw new Error(erro);
+	}
 	const nova = remover ? null : await carregar(nome, uso);
 	if (nova) {
 		nova.wrapS = nova.wrapT = THREE.RepeatWrapping;
@@ -69,6 +75,10 @@ export async function aplicarTextura(objeto, { arquivo, uso = 'cor', repetir, re
 	const registro = { ...objeto.userData.textura };
 	if (remover) delete registro[uso];
 	else registro[uso] = { arquivo: nome, repetir: vezes };
+	if (Object.keys(registro).length) {
+		const erro = validar('textura', registro);
+		if (erro) throw new Error(erro);
+	}
 	const dados = { ...objeto.userData, textura: registro };
 	if (!Object.keys(registro).length) delete dados.textura;
 	comandos.push(new SetValueCommand(estado.editor, objeto, 'userData', dados));

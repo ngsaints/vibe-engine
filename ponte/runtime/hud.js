@@ -7,6 +7,9 @@
 // O mesmo desenhista serve a prévia do editor, o jogo e a publicação; fotos, vídeos e testes tiram um retrato dele.
 import * as THREE from 'three';
 import { urlDoAsset } from './caminhos.js';
+import { ACOES_DE_CLIQUE } from '../../compartilhado/componentes.mjs';
+
+export { ACOES_DE_CLIQUE };
 
 export const TIPOS = {
 	painel: { nome: 'Painel', largura: 420, altura: 300 },
@@ -16,18 +19,6 @@ export const TIPOS = {
 	barra: { nome: 'Barra', largura: 300, altura: 24, tamanho: 14 },
 };
 export const ANCORAS = ['cima-esquerda', 'cima', 'cima-direita', 'esquerda', 'centro', 'direita', 'baixo-esquerda', 'baixo', 'baixo-direita', 'cheia'];
-export const ACOES_DE_CLIQUE = {
-	nenhuma: 'Nada (só script)',
-	jogar: 'Jogar / continuar',
-	fase: 'Ir para uma fase',
-	proxima: 'Próxima fase',
-	reiniciar: 'Reiniciar a fase',
-	abrir: 'Abrir uma tela',
-	fechar: 'Fechar uma tela',
-	pausar: 'Pausar / continuar',
-	inicio: 'Voltar ao começo do jogo',
-	sair: 'Sair do jogo',
-};
 export const TECLAS = { '': 'Nenhuma', Escape: 'Esc ou P', Tab: 'Tab', KeyM: 'M', KeyI: 'I' };
 /** Fontes que já existem no Windows; além delas vale um arquivo TTF, OTF ou WOFF dos assets. */
 export const FONTES = { serifada: 'Serifada', condensada: 'Condensada', mono: 'Monoespaçada' };

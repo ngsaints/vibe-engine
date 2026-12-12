@@ -5,13 +5,9 @@
 //   { tipo: 'pulsar', distancia: 0.15, velocidade: 4 }    aumenta e diminui
 import * as THREE from 'three';
 import { ehPlaneta, planetaDe, cimaEm } from './planeta.js';
+import { componente } from '../../compartilhado/componentes.mjs';
 
-export const EFEITOS = {
-	girar: { eixo: 'y', velocidade: 90 },
-	flutuar: { distancia: 0.3, velocidade: 2 },
-	vaivem: { eixo: 'x', distancia: 4, velocidade: 1 },
-	pulsar: { distancia: 0.15, velocidade: 4 },
-};
+export const EFEITOS = componente('movimento').perfis;
 
 export function criarMovimento(cena) {
 	const itens = [];

@@ -2,6 +2,9 @@
 // Setas ou WASD andam, Shift corre, Espaço pula. Em fases 2D anda só para os lados. Em planetas, anda em volta.
 import * as THREE from 'three';
 import { planetaDe, cimaEm, tangente } from './planeta.js';
+import { padroes } from '../../compartilhado/sdk.mjs';
+
+const PADRAO = padroes('controle');
 
 /** x = para a direita, z = para trás; "frente" é para onde a câmera olha, deitada no chão do planeta. */
 function andarNoPlaneta(cena, planeta, objeto, x, z, passo) {
@@ -35,9 +38,9 @@ export function criarControle(cena) {
 				const c = objeto.userData.controle;
 				const fisica = objeto.userData.fisica;
 				const pular = teclas.Space || (doisD && (teclas.KeyW || teclas.ArrowUp));
-				if (fisica && pular) fisica.pular = c.pulo ?? 6;
+				if (fisica && pular) fisica.pular = c.pulo ?? PADRAO.pulo;
 				if (!x && !z) continue;
-				const passo = ((c.velocidade ?? 3.5) * (correndo ? 1.8 : 1) * tempo) / Math.hypot(x, z);
+				const passo = ((c.velocidade ?? PADRAO.velocidade) * (correndo ? 1.8 : 1) * tempo) / Math.hypot(x, z);
 				const planeta = !doisD && planetaDe(cena, objeto.position);
 				if (planeta) {
 					andarNoPlaneta(cena, planeta, objeto, x, z, passo);

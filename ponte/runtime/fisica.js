@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import RAPIER from '/libs/rapier/rapier.mjs';
 import { ehTerreno } from './terreno.js';
 import { ehPlaneta, temPlaneta, planetaDe, cimaEm } from './planeta.js';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
 const PASSO = 1 / 60;
 const EIXO_Y = new THREE.Vector3(0, 1, 0);
@@ -68,6 +69,7 @@ export async function criarFisica(cena) {
 		const medida = medir(objeto);
 		if (!medida) { console.warn('Física ignorada, objeto sem volume:', objeto.name); continue; }
 		if (f.largura) { medida.meio.x *= f.largura; medida.meio.z *= f.largura; } // copas e telhados não precisam colidir
+		const d = { ...padroes('fisica', f), ...f };
 		const personagem = f.tipo === 'personagem';
 		// plataforma ou porta que se move: pelos movimentos prontos ou por uma animação do objeto inteiro
 		const movel = f.tipo === 'fixo' && (!!objeto.userData.movimento?.length || objeto.animations.some((c) => c.userData?.relativo && c.tracks.some((t) => t.name.startsWith('.'))));
@@ -79,14 +81,14 @@ export async function criarFisica(cena) {
 		if (!personagem) descricao.setRotation(objeto.quaternion);
 		else if (redondo) descricao.setRotation(emPe.setFromUnitVectors(EIXO_Y, cimaEm(planetaDe(cena, objeto.position), objeto.position)));
 		const corpo = mundo.createRigidBody(descricao);
-		const forma = colisor(f.forma ?? (personagem ? 'capsula' : 'caixa'), medida.meio)
+		const forma = colisor(d.forma, medida.meio)
 			.setTranslation(medida.centro.x, medida.centro.y, medida.centro.z)
-			.setFriction(f.atrito ?? 0.6)
-			.setRestitution(f.quique ?? 0);
-		if (f.tipo === 'dinamico') forma.setMass(f.massa ?? 1);
+			.setFriction(d.atrito)
+			.setRestitution(d.quique);
+		if (f.tipo === 'dinamico') forma.setMass(d.massa);
 		const c = mundo.createCollider(forma, corpo);
 		if (f.tipo === 'dinamico') {
-			corpo.setGravityScale(f.gravidade ?? 1, true);
+			corpo.setGravityScale(d.gravidade, true);
 			if (doisD) { corpo.setEnabledTranslations(true, true, false, true); corpo.setEnabledRotations(false, false, true, true); }
 		}
 		if (movel) moveis.push({ objeto, corpo });
@@ -96,7 +98,7 @@ export async function criarFisica(cena) {
 			controle.enableAutostep(0.35, 0.1, true);
 			controle.enableSnapToGround(0.2);
 			controle.setApplyImpulsesToDynamicBodies(true);
-			controle.setCharacterMass(f.massa ?? 20);
+			controle.setCharacterMass(d.massa);
 			f.noChao = false;
 			f.pular = 0;
 			const cima = redondo ? cimaEm(planetaDe(cena, objeto.position), objeto.position) : EIXO_Y.clone();

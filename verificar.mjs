@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { ACOES, GUIA } from './compartilhado/acoes.mjs';
 import { JOGO, JOGO_PROPRIEDADES, JOGO_INTERNO, gerarDts } from './compartilhado/tipos-script.mjs';
 import { ferramentas } from './lib/esquema.mjs';
-import { COMPONENTES, SDK_VERSAO } from './compartilhado/componentes.mjs';
+import { COMPONENTES, SDK_VERSAO, componente } from './compartilhado/componentes.mjs';
 import { padroes, validar } from './compartilhado/sdk.mjs';
+import { TIPOS as TIPOS_DE_PARTICULAS } from './ponte/runtime/particulas-tipos.js';
 import { existsSync } from 'node:fs';
 import { ACOES_DO_SERVIDOR } from './servidor/ia.mjs';
 import { ACOES_DO_CLIENTE } from './lib/cliente.mjs';
@@ -80,6 +81,7 @@ const conferirDeclaracao = (campos, onde) => {
 		if (def.tipo === 'opcao' && !def.opcoes?.length) problemas.push(`${onde}.${campo} é opcao mas não tem opcoes`);
 		if (def.tipo === 'numero' && !def.doc) problemas.push(`${onde}.${campo} é número e precisa de doc (unidade ou faixa)`);
 		if (def.tipo === 'objeto') conferirDeclaracao(def.campos ?? {}, `${onde}.${campo}`);
+		if (def.tipo === 'lista' && def.de) conferirDeclaracao({ item: def.de }, `${onde}.${campo}`);
 	}
 };
 const nomesDeComponentes = COMPONENTES.map((c) => c.nome);
@@ -89,10 +91,21 @@ for (const c of COMPONENTES) {
 	if (!Number.isInteger(c.versao) || c.versao < 1) problemas.push(`Componente ${c.nome}: versao precisa ser inteiro a partir de 1`);
 	for (let v = 2; v <= c.versao; v++) if (typeof c.migrar?.[v] !== 'function') problemas.push(`Componente ${c.nome}: falta migrar[${v}]`);
 	if (!c.sistema || !existsSync(join(RAIZ, c.sistema))) problemas.push(`Componente ${c.nome}: sistema não encontrado (${c.sistema})`);
-	conferirDeclaracao(c.campos, c.nome);
-	for (const perfil of [undefined, ...Object.keys(c.perfis ?? {})]) {
-		const erro = validar(c.nome, padroes(c.nome, perfil ? { [c.perfilPor]: perfil } : {}));
-		if (erro) problemas.push(`Padrão inválido no componente ${c.nome}${perfil ? ` (perfil ${perfil})` : ''}: ${erro}`);
+	if (c.tipo === 'lista') {
+		if (!c.de) problemas.push(`Componente ${c.nome}: lista precisa de "de"`);
+		else conferirDeclaracao({ item: c.de }, c.nome);
+		const erroBase = validar(c.nome, padroes(c.nome));
+		if (erroBase) problemas.push(`Padrão inválido no componente ${c.nome}: ${erroBase}`);
+		for (const [perfil, dadosPerfil] of Object.entries(c.perfis ?? {})) {
+			const erro = validar(c.nome, [{ ...(c.perfilPor ? { [c.perfilPor]: perfil } : {}), ...dadosPerfil }]);
+			if (erro) problemas.push(`Padrão inválido no componente ${c.nome} (perfil ${perfil}): ${erro}`);
+		}
+	} else {
+		conferirDeclaracao(c.campos, c.nome);
+		for (const perfil of [undefined, ...Object.keys(c.perfis ?? {})]) {
+			const erro = validar(c.nome, padroes(c.nome, perfil ? { [c.perfilPor]: perfil } : {}));
+			if (erro) problemas.push(`Padrão inválido no componente ${c.nome}${perfil ? ` (perfil ${perfil})` : ''}: ${erro}`);
+		}
 	}
 }
 const tabelaDeComponentes = [`SDK ${SDK_VERSAO}. Tabela gerada pelo \`verificar.mjs\`; não edite à mão.`, '', '| Componente | Em | Versão | O que é | Sistema |', '|---|---|---|---|---|', ...COMPONENTES.map((c) => `| \`${c.nome}\` | ${c.em} | ${c.versao} | ${c.descricao} | \`${c.sistema}\` |`)].join('\n');
@@ -106,6 +119,14 @@ if (novo !== mapa) {
 
 // Tipos dos scripts: o objeto "jogo" do motor e a descrição em compartilhado/tipos-script.mjs têm de dizer o mesmo.
 const bloco = (texto, inicio, fim) => texto.slice(texto.indexOf(inicio), texto.indexOf(fim, texto.indexOf(inicio)));
+const conferirLista = (onde, reaisLista, registroLista) => {
+	if (reaisLista.join() !== registroLista.join()) problemas.push(`${onde}: opções divergem do registro (${reaisLista.join(', ')} != ${registroLista.join(', ')})`);
+};
+conferirLista('particulas.tipo', Object.keys(TIPOS_DE_PARTICULAS), componente('particulas').campos.tipo.opcoes);
+conferirLista('iluminacao.clima', [...bloco(await ler('ponte/runtime/iluminacao.js'), 'export const CLIMAS = {', '\n};').matchAll(/^\t(\w+):/gm)].map((m) => m[1]), componente('iluminacao').campos.clima.opcoes);
+conferirLista('camera.tipo', [...bloco(await ler('ponte/runtime/camera.js'), 'export const TIPOS_DE_CAMERA = {', '\n};').matchAll(/^\t(\w+):/gm)].map((m) => m[1]), componente('camera').campos.tipo.opcoes);
+const usosTexto = (await ler('ponte/acoes/texturas.js')).match(/export const USOS = \{([^}]+)\}/)?.[1] ?? '';
+conferirLista('textura', [...usosTexto.matchAll(/(\w+):/g)].map((m) => m[1]), Object.keys(componente('textura').campos));
 const reais = new Set([
 	...[...bloco(await ler('ponte/runtime/jogo.js'), 'window.jogo = {', '\n\t\t};').matchAll(/^\t\t\t(?:get )?(\w+)/gm)].map((m) => m[1]),
 	...[...bloco(await ler('ponte/runtime/hud.js'), 'Object.assign(jogo, {', '\n\t\t});').matchAll(/^\t\t\t(\w+)(?=\s*[(:,])/gm)].map((m) => m[1]),

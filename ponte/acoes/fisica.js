@@ -2,6 +2,13 @@
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, achar, executar } from '../comum.js';
 import { adivinhar } from '../runtime/animacoes.js';
+import { padroes, validar } from '../../compartilhado/sdk.mjs';
+
+const conferir = (nome, dados) => {
+	const erro = validar(nome, dados);
+	if (erro) throw new Error(erro);
+	return dados;
+};
 
 /** Usada pela ação e pelo painel de propriedades. */
 export function mudarFisica(objeto, { tipo, forma, massa, atrito, quique, gravidade, controle, velocidade, pulo }, daIA = true) {
@@ -13,14 +20,15 @@ export function mudarFisica(objeto, { tipo, forma, massa, atrito, quique, gravid
 	else {
 		dados = { ...objeto.userData.fisica, tipo };
 		for (const [chave, valor] of Object.entries({ forma, massa, atrito, quique, gravidade })) if (valor !== undefined) dados[chave] = valor;
-		novo.fisica = dados;
+		novo.fisica = conferir('fisica', dados);
 	}
 	// Controle pronto (teclado) só faz sentido em personagem.
 	if (controle === false || tipo !== 'personagem') delete novo.controle;
 	else if (controle || velocidade !== undefined || pulo !== undefined) {
-		novo.controle = { velocidade: 3.5, pulo: 6, ...novo.controle };
+		novo.controle = { ...padroes('controle'), ...novo.controle };
 		if (velocidade !== undefined) novo.controle.velocidade = velocidade;
 		if (pulo !== undefined) novo.controle.pulo = pulo;
+		conferir('controle', novo.controle);
 		if (objeto.animations.length && !novo.animacao) novo.animacao = adivinhar(objeto.animations.map((a) => a.name));
 	}
 	executar([new SetValueCommand(estado.editor, objeto, 'userData', novo)], `física de ${objeto.name}`, daIA);
