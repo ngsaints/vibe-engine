@@ -17,6 +17,7 @@ export const QUALIDADES = ['automatica', 'alta', 'celular'];
 // Os mesmos endereços que o servidor do editor usa; no jogo publicado ficam dentro de "motor/".
 const ORIGEM = [
 	['/ponte/', join(RAIZ, 'ponte')],
+	['/compartilhado/', join(RAIZ, 'compartilhado')],
 	['/editor/', join(THREE_DIR, 'editor')],
 	['/build/', join(THREE_DIR, 'build')],
 	['/examples/', join(THREE_DIR, 'examples')],

@@ -11,15 +11,13 @@ import { abrirMascara, medidas, texturaDaMascara } from './agua-pintada.js';
 import { criarAguaDeLado } from './agua-lado.js';
 import { criarVistaDeBaixo, texturaDeEspuma } from './agua-fundo.js';
 import { ehCelular } from './qualidade.js';
+import { componente } from '../../compartilhado/componentes.mjs';
+import { padroes } from '../../compartilhado/sdk.mjs';
 
-export const ESTILOS = {
-	lago: { cor: '#4fb7b0', corFunda: '#0d4a6e', ondas: 0.25, velocidade: 1, espuma: 0.5, clareza: 1.6 },
-	mar: { cor: '#2f93b8', corFunda: '#082f57', ondas: 0.8, velocidade: 1.1, espuma: 0.8, clareza: 2.2 },
-	tropical: { cor: '#5ee6cf', corFunda: '#0a6f93', ondas: 0.35, velocidade: 0.9, espuma: 0.6, clareza: 3.5 },
-	pantano: { cor: '#7d8f4a', corFunda: '#22301a', ondas: 0.08, velocidade: 0.5, espuma: 0.15, clareza: 0.6 },
-};
+// Estilos e padrões vêm do registro de componentes (compartilhado/componentes.mjs).
+export const ESTILOS = componente('agua').perfis;
 
-export const completarAgua = (dados) => ({ largura: 20, profundidade: 20, qualidade: 'alta', ...ESTILOS.lago, ...dados });
+export const completarAgua = (dados = {}) => ({ ...padroes('agua', dados), ...dados });
 
 const LADO_DO_FUNDO = 256; // pontos do mapa de profundidade
 

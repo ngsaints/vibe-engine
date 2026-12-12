@@ -14,6 +14,7 @@ Terminal (cli.mjs) ─┘
 
 | O quê | Mexa em |
 |---|---|
+| **Recurso novo do motor** (SDK: componente, sistema, área do `jogo`, ação da IA) | siga `docs/SDK.md`; componentes em `compartilhado/componentes.mjs`, leitura e gravação em `compartilhado/sdk.mjs` |
 | **Criar ou mudar uma ação da IA** | `compartilhado/acoes.mjs` + o arquivo da coluna "Implementada em" abaixo. **MCP e CLI se atualizam sozinhos** |
 | O que a IA recebe: guia, dicas dos campos, marcas de leitura/destrutiva | `GUIA` e `DICAS` em `compartilhado/acoes.mjs`; formato e mensagens de erro em `lib/esquema.mjs`; o `verificar.mjs` cobra campo explicado e orçamento de tokens |
 | **Teste de ponta a ponta do MCP** | `node testes/mcp.mjs` |
@@ -116,6 +117,18 @@ Terminal (cli.mjs) ─┘
 | Cena de cada fase | `projetos/<p>/fases/<id>/cena.json` |
 | Scripts de cada fase | `projetos/<p>/fases/<id>/scripts/*.js` |
 | Arquivos importáveis | `projetos/<p>/assets/` |
+
+## Componentes do SDK
+
+Formato, `ler`/`gravar` e a regra para recurso novo: `docs/SDK.md`. Os dados que ainda não passaram para o registro estão na tabela acima.
+
+<!-- componentes:inicio -->
+SDK 1.0.0. Tabela gerada pelo `verificar.mjs`; não edite à mão.
+
+| Componente | Em | Versão | O que é | Sistema |
+|---|---|---|---|---|
+| `agua` | objeto | 1 | Água com ondas, reflexo, refração e espuma; a altura é a posição Y do objeto | `ponte/runtime/agua.js` |
+<!-- componentes:fim -->
 
 ## Alterações no código original (`vendor/three`)
 

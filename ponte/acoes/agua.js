@@ -7,6 +7,7 @@ import { SetPositionCommand } from '../../editor/js/commands/SetPositionCommand.
 import { SetValueCommand } from '../../editor/js/commands/SetValueCommand.js';
 import { estado, achar, descrever, executar, definirDado, mesclar } from '../comum.js';
 import { ESTILOS, completarAgua, ehOceano } from '../runtime/agua.js';
+import { validar } from '../../compartilhado/sdk.mjs';
 import { nivelPadrao } from '../runtime/agua-planeta.js';
 import { abrirMascara, fecharMascara, pintarMascara, temAgua, vazia, medidas, cavarTerreno } from '../runtime/agua-pintada.js';
 import { TerrenoGeometry, copiar, ehTerreno } from '../runtime/terreno.js';
@@ -20,6 +21,13 @@ function chaoEm(x, z) {
 }
 
 const limpar = (dados) => Object.fromEntries(Object.entries(dados).filter(([, v]) => v !== undefined));
+/** Ajustes da água conferidos pelo registro de componentes (mesmos limites para IA, painel e scripts). */
+const conferidos = (ajustes) => {
+	const limpos = limpar(ajustes);
+	const erro = validar('agua', limpos);
+	if (erro) throw new Error(erro);
+	return limpos;
+};
 
 /** Liga, ajusta ou (com remover) tira o oceano de um planeta. */
 export function mudarOceano(planeta, { estilo, remover, comMar, ...ajustes } = {}, daIA = true) {
@@ -229,14 +237,14 @@ export function criarAguaNaCena({ nome = 'agua', posicao, estilo = 'lago', ...aj
 	const p = mesclar(new THREE.Vector3(centro.x, 0, centro.z), posicao);
 	if (posicao?.y === undefined) p.y = chaoEm(p.x, p.z) + 0.3;
 	objeto.position.copy(p);
-	objeto.userData.agua = completarAgua({ estilo, ...ESTILOS[estilo], ...limpar(ajustes) });
+	objeto.userData.agua = completarAgua({ estilo, ...ESTILOS[estilo], ...conferidos(ajustes) });
 	executar([new AddObjectCommand(editor, objeto)], `água ${nome}`, daIA);
 	return objeto;
 }
 
 export function mudarAgua(objeto, { estilo, ...ajustes }, daIA = true) {
 	if (!objeto.userData.agua) throw new Error(`"${objeto.name}" não é água.`);
-	const dados = completarAgua({ ...objeto.userData.agua, ...(estilo ? { estilo, ...ESTILOS[estilo] } : {}), ...limpar(ajustes) });
+	const dados = completarAgua({ ...objeto.userData.agua, ...(estilo ? { estilo, ...ESTILOS[estilo] } : {}), ...conferidos(ajustes) });
 	definirDado(objeto, 'agua', dados, daIA);
 	return dados;
 }

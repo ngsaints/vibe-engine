@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { ACOES, GUIA } from './compartilhado/acoes.mjs';
 import { JOGO, JOGO_PROPRIEDADES, JOGO_INTERNO, gerarDts } from './compartilhado/tipos-script.mjs';
 import { ferramentas } from './lib/esquema.mjs';
+import { COMPONENTES, SDK_VERSAO } from './compartilhado/componentes.mjs';
+import { padroes, validar } from './compartilhado/sdk.mjs';
+import { existsSync } from 'node:fs';
 import { ACOES_DO_SERVIDOR } from './servidor/ia.mjs';
 import { ACOES_DO_CLIENTE } from './lib/cliente.mjs';
 
@@ -67,7 +70,35 @@ const ONDE = { editor: (a) => `ponte/acoes/${a.grupo}.js`, servidor: () => 'serv
 const tabela = ['| Ação (MCP e CLI) | O que faz | Implementada em |', '|---|---|---|', ...ACOES.map((a) => `| \`${a.nome}\` | ${a.descricao.split('. ')[0].replace(/\.$/, '')} | \`${ONDE[a.onde](a)}\` |`)].join('\n');
 const INICIO = '<!-- acoes:inicio -->', FIM = '<!-- acoes:fim -->';
 const mapa = await ler('MAPA.md');
-const novo = mapa.slice(0, mapa.indexOf(INICIO) + INICIO.length) + '\n' + tabela + '\n' + mapa.slice(mapa.indexOf(FIM));
+let novo = mapa.slice(0, mapa.indexOf(INICIO) + INICIO.length) + '\n' + tabela + '\n' + mapa.slice(mapa.indexOf(FIM));
+
+// Componentes do SDK (compartilhado/componentes.mjs): formato coerente, padrões válidos e tabela no mapa.
+const TIPOS_DE_CAMPO = new Set(['numero', 'texto', 'sim', 'cor', 'opcao', 'vetor', 'arquivo', 'ref', 'lista', 'objeto', 'livre']);
+const conferirDeclaracao = (campos, onde) => {
+	for (const [campo, def] of Object.entries(campos)) {
+		if (!TIPOS_DE_CAMPO.has(def.tipo)) problemas.push(`Tipo de campo desconhecido em ${onde}.${campo}: ${def.tipo}`);
+		if (def.tipo === 'opcao' && !def.opcoes?.length) problemas.push(`${onde}.${campo} é opcao mas não tem opcoes`);
+		if (def.tipo === 'numero' && !def.doc) problemas.push(`${onde}.${campo} é número e precisa de doc (unidade ou faixa)`);
+		if (def.tipo === 'objeto') conferirDeclaracao(def.campos ?? {}, `${onde}.${campo}`);
+	}
+};
+const nomesDeComponentes = COMPONENTES.map((c) => c.nome);
+for (const c of COMPONENTES) {
+	if (nomesDeComponentes.indexOf(c.nome) !== nomesDeComponentes.lastIndexOf(c.nome)) problemas.push(`Componente repetido: ${c.nome}`);
+	if (!['objeto', 'cena', 'interface'].includes(c.em)) problemas.push(`Componente ${c.nome}: "em" precisa ser objeto, cena ou interface`);
+	if (!Number.isInteger(c.versao) || c.versao < 1) problemas.push(`Componente ${c.nome}: versao precisa ser inteiro a partir de 1`);
+	for (let v = 2; v <= c.versao; v++) if (typeof c.migrar?.[v] !== 'function') problemas.push(`Componente ${c.nome}: falta migrar[${v}]`);
+	if (!c.sistema || !existsSync(join(RAIZ, c.sistema))) problemas.push(`Componente ${c.nome}: sistema não encontrado (${c.sistema})`);
+	conferirDeclaracao(c.campos, c.nome);
+	for (const perfil of [undefined, ...Object.keys(c.perfis ?? {})]) {
+		const erro = validar(c.nome, padroes(c.nome, perfil ? { [c.perfilPor]: perfil } : {}));
+		if (erro) problemas.push(`Padrão inválido no componente ${c.nome}${perfil ? ` (perfil ${perfil})` : ''}: ${erro}`);
+	}
+}
+const tabelaDeComponentes = [`SDK ${SDK_VERSAO}. Tabela gerada pelo \`verificar.mjs\`; não edite à mão.`, '', '| Componente | Em | Versão | O que é | Sistema |', '|---|---|---|---|---|', ...COMPONENTES.map((c) => `| \`${c.nome}\` | ${c.em} | ${c.versao} | ${c.descricao} | \`${c.sistema}\` |`)].join('\n');
+const C_INICIO = '<!-- componentes:inicio -->', C_FIM = '<!-- componentes:fim -->';
+if (!novo.includes(C_INICIO)) problemas.push('Faltam as marcas <!-- componentes:inicio --> e <!-- componentes:fim --> no MAPA.md');
+else novo = novo.slice(0, novo.indexOf(C_INICIO) + C_INICIO.length) + '\n' + tabelaDeComponentes + '\n' + novo.slice(novo.indexOf(C_FIM));
 if (novo !== mapa) {
 	if (process.argv.includes('--atualizar-mapa')) await writeFile(join(RAIZ, 'MAPA.md'), novo);
 	else problemas.push('A tabela do MAPA.md está desatualizada: rode node verificar.mjs --atualizar-mapa');
@@ -93,4 +124,4 @@ if (dts !== dtsAtual) {
 if (problemas.length) {
 	console.error(problemas.map((p) => '✗ ' + p).join('\n'));
 	process.exitCode = 1;
-} else console.log(`✓ ${ACOES.length} ações conferidas, sintaxe e mapa em dia. Lista para a IA: cerca de ${tokens} tokens.`);
+} else console.log(`✓ ${ACOES.length} ações e ${COMPONENTES.length} componente(s) conferidos, sintaxe e mapa em dia. Lista para a IA: cerca de ${tokens} tokens.`);
