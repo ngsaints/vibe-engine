@@ -9,6 +9,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { personagemPrincipal } from './camera.js';
+import { ehCelular } from './qualidade.js';
 
 export const VISUAL_PADRAO = { bloom: 0, oclusao: 0, desfoque: 0, cinema: 0, foco: 0 };
 export const completarVisual = (dados) => ({ ...VISUAL_PADRAO, ...dados });
@@ -205,6 +206,19 @@ export function criarVisual(cena, camera, renderer) {
 		return null;
 	}
 	const dados = completarVisual(cena.userData.visual);
+	if (ehCelular()) {
+		if (dados.cinema <= 0) return null;
+		const { toneMapping, toneMappingExposure } = renderer;
+		renderer.toneMapping = THREE.ACESFilmicToneMapping;
+		renderer.toneMappingExposure = toneMappingExposure * 0.92;
+		return {
+			atualizar() {},
+			parar() {
+				renderer.toneMapping = toneMapping;
+				renderer.toneMappingExposure = toneMappingExposure;
+			},
+		};
+	}
 	const desenhista = criarDesenhista(renderer);
 	return {
 		atualizar() {},

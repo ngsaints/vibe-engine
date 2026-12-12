@@ -7,6 +7,7 @@ import { aguas, criarPaisagem, completarAgua } from './agua.js';
 import { ondasDe } from './agua-ondas.js';
 import { texturaDeEspuma } from './agua-fundo.js';
 import { luzesDaCena } from './iluminacao.js';
+import { ehCelular } from './qualidade.js';
 
 /** Um nível que molha as baixadas e deixa seco o alto, onde o personagem começa. */
 export function nivelPadrao(geometria) {
@@ -181,7 +182,7 @@ void main() {
 export function criarOceano(geometriaDoPlaneta, entrada) {
 	const dados = { ...completarAgua(entrada) };
 	const raio = geometriaDoPlaneta.dados.raio;
-	const comVento = dados.qualidade !== 'leve';
+	const comVento = dados.qualidade !== 'leve' && !ehCelular();
 	const mar = dados.semMar ? null : raio + (dados.nivel ?? nivelPadrao(geometriaDoPlaneta));
 	const lugares = geometriaDoPlaneta.attributes.position;
 	const posicao = new Float32Array(lugares.count * 3), fundo = new Float32Array(lugares.count);

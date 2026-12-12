@@ -12,6 +12,7 @@ import { nomeDeArquivo } from './pacote.mjs';
 import { enxugarFase, enxugarCodigo, separarFisica, assetsUsados } from './otimizar.mjs';
 
 export const PLATAFORMAS = ['web', 'windows'];
+export const QUALIDADES = ['automatica', 'alta', 'celular'];
 
 // Os mesmos endereços que o servidor do editor usa; no jogo publicado ficam dentro de "motor/".
 const ORIGEM = [
@@ -77,7 +78,7 @@ const pagina = (titulo) => `<!DOCTYPE html>
 `;
 
 /** Todos os arquivos do jogo publicado, na memória. */
-async function montar() {
+async function montar(qualidade = 'automatica') {
 	const jogo = await lerJogo();
 	const nome = jogo.nome ?? 'Meu jogo';
 	const arquivos = {};
@@ -91,7 +92,7 @@ async function montar() {
 		projetos.push(projeto);
 		arquivos[`fases/${fase.id}.json`] = strToU8(JSON.stringify(enxugarFase(projeto)));
 	}
-	arquivos['jogo.json'] = strToU8(JSON.stringify({ nome, inicial: jogo.inicial, fases: jogo.fases }));
+	arquivos['jogo.json'] = strToU8(JSON.stringify({ nome, inicial: jogo.inicial, fases: jogo.fases, ...(qualidade !== 'automatica' ? { qualidade } : {}) }));
 	arquivos['index.html'] = strToU8(pagina(nome));
 	for (const [url, dados] of await motor(webgpu ? ['/build/three.webgpu.js'] : [])) arquivos['motor' + url] = /\.m?js$/.test(url) ? Buffer.from(enxugarCodigo(dados.toString('utf8'))) : dados;
 	separarFisica(arquivos);
@@ -147,9 +148,10 @@ async function windows({ nome, arquivos }, saida) {
 
 export const pastaDePublicacao = () => join(PROJETO, 'publicado');
 
-export async function publicar(plataforma) {
+export async function publicar(plataforma, qualidade = 'automatica') {
 	if (!PLATAFORMAS.includes(plataforma)) throw new Error(`Plataforma desconhecida. Existem: ${PLATAFORMAS.join(', ')}.`);
-	const jogo = await montar();
+	if (!QUALIDADES.includes(qualidade)) throw new Error(`Qualidade desconhecida. Existem: ${QUALIDADES.join(', ')}.`);
+	const jogo = await montar(qualidade);
 	const saida = pastaDePublicacao();
 	await mkdir(saida, { recursive: true });
 	const resultado = await (plataforma === 'web' ? web : windows)(jogo, saida);

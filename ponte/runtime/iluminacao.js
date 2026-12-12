@@ -11,6 +11,7 @@ import { planetaDe, cimaEm } from './planeta.js';
 import { urlDoAsset } from './caminhos.js';
 import { criarCeuAtmosferico } from './ceu.js';
 import { criarCeuEstrelado } from './ceu-estrelado.js';
+import { ehCelular } from './qualidade.js';
 
 export const ARQUIVO_DE_CEU = /\.(hdr|exr|png|jpe?g|webp)$/i;
 
@@ -149,6 +150,12 @@ export function esquecerOriginais(cena) {
 	semAjustesDeCeu(cena);
 }
 
+function ajustarMapaDeSombra(sol) {
+	const s = sol.shadow;
+	const lado = ehCelular() ? 1024 : 2048;
+	if (s.mapSize.x !== lado) { s.mapSize.set(lado, lado); s.map?.dispose(); s.map = null; }
+}
+
 function sombrear(cena, ligadas) {
 	cena.traverse((o) => {
 		if (!o.isMesh) return;
@@ -185,7 +192,7 @@ export function aplicarIluminacao(cena, entrada = cena.userData.iluminacao) {
 		const s = sol.shadow;
 		Object.assign(s.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 0.5, far: 130 });
 		s.camera.updateProjectionMatrix();
-		if (s.mapSize.x !== 2048) { s.mapSize.set(2048, 2048); s.map?.dispose(); s.map = null; }
+		ajustarMapaDeSombra(sol);
 		s.bias = -0.0004;
 		s.normalBias = 0.05;
 		sol.updateMatrixWorld();
@@ -207,7 +214,11 @@ export async function criarIluminacao(cena) {
 	guardar(cena);
 	aplicarCeu(cena, dados);
 	const { sol } = luzesDaCena(cena);
-	if (sol && dados.sombras) { sol.shadow.camera.far = 130; sol.shadow.camera.updateProjectionMatrix(); }
+	if (sol && dados.sombras) {
+		sol.shadow.camera.far = 130;
+		sol.shadow.camera.updateProjectionMatrix();
+		ajustarMapaDeSombra(sol);
+	}
 	const quem = personagemPrincipal(cena);
 	const planeta = quem && planetaDe(cena, quem.position);
 	if (!sol || !quem || (!dados.sombras && !planeta)) return null;

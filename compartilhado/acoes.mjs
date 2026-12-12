@@ -41,6 +41,7 @@ export const DICAS = {
 	abrir: 'false cria sem abrir', antesDe: 'id ou nome de outra fase', pasta: 'mundo ou capítulo', inicial: 'true: o jogo começa por ela', confirmar: 'obrigatório: true',
 	codigo: 'JavaScript do script', versao: 'obtida em ler_script', teclas: 'códigos do teclado', segundos: 'duração do teste',
 	latitude: '90 = polo de cima', longitude: 'graus', x: 'posição na cena', z: 'posição na cena', y: 'só em planeta',
+	'publicar.qualidade': 'padrão automatica (celular leve)',
 };
 
 const eixos = (z) => z.object({ x: z.number().optional(), y: z.number().optional(), z: z.number().optional() });
@@ -68,7 +69,7 @@ export const ACOES = [
 	{ nome: 'exportar_projeto', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Empacota o projeto aberto inteiro (fases, scripts e assets) num arquivo único na pasta exportados dele e devolve o caminho.', params: (z) => ({ nome: z.string().optional().describe('nome gravado no pacote') }) },
 	{ nome: 'importar_projeto', grupo: 'projeto', onde: 'servidor', descricao: 'Cria um projeto novo a partir de um pacote exportado e abre. Os scripts dele rodam no editor: só de fonte confiável e a pedido do usuário.', params: (z) => ({ arquivo: z.string().describe('caminho do pacote') }) },
 
-	{ nome: 'publicar', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe). Devolve o caminho.', params: (z) => ({ plataforma: z.enum(['web', 'windows']) }) },
+	{ nome: 'publicar', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe). Devolve o caminho.', params: (z) => ({ plataforma: z.enum(['web', 'windows']), qualidade: z.enum(['automatica', 'alta', 'celular']).optional() }) },
 
 	// fases
 	{ nome: 'listar_fases', grupo: 'fases', onde: 'servidor', leitura: true, descricao: 'Fases do jogo na ordem, com pasta, a inicial e a aberta no editor. Cada fase tem cena e scripts próprios; as outras ações valem para a fase aberta.' },

@@ -134,8 +134,8 @@ const API = {
 	},
 	'POST /api/publicar': async (req) => {
 		exigirEditor(req, 'Pela linha de comando, use a ação publicar.');
-		const { plataforma } = await corpoJson(req);
-		return emFila(() => publicar(plataforma));
+		const { plataforma, qualidade } = await corpoJson(req);
+		return emFila(() => publicar(plataforma, qualidade));
 	},
 	// Só abre a pasta das publicações deste projeto no Explorador de Arquivos.
 	'POST /api/publicar/mostrar': async (req) => {

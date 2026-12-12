@@ -3,6 +3,7 @@
 // Fourier inversa. São três "cascatas" de tamanhos diferentes somadas, para o padrão não se repetir à vista.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { anisotropia } from './qualidade.js';
 
 export const LADOS = [67, 17.3, 4.7]; // metros cobertos por cascata
 const CORTES = [0, (2 * Math.PI * 6) / LADOS[1], (2 * Math.PI * 6) / LADOS[2], 1e9]; // cada uma fica com uma faixa de comprimentos
@@ -164,7 +165,7 @@ export function criarOndas({ pontos: N = 128, vento = 7, rumo = 0.6, alcance = 8
 	const inicial = espectroInicial(N, vento, rumo, alcance, semente);
 	const alvo = (largura, opcoes) => new THREE.WebGLRenderTarget(largura, N, { count: 2, depthBuffer: false, ...opcoes }); // N linhas
 	const exato = { type: THREE.FloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter };
-	const mapa = { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8 };
+	const mapa = { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: anisotropia(8) };
 	let ida = alvo(N * 3, exato), volta = alvo(N * 3, exato);
 	const cascatas = LADOS.map(() => [alvo(N, mapa), alvo(N, mapa)]); // [atual, anterior]
 	const material = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTICE, fragmentShader, uniforms, blending: THREE.NoBlending, depthTest: false, depthWrite: false });

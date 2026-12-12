@@ -10,6 +10,7 @@ import { ondasDe } from './agua-ondas.js';
 import { abrirMascara, medidas, texturaDaMascara } from './agua-pintada.js';
 import { criarAguaDeLado } from './agua-lado.js';
 import { criarVistaDeBaixo, texturaDeEspuma } from './agua-fundo.js';
+import { ehCelular } from './qualidade.js';
 
 export const ESTILOS = {
 	lago: { cor: '#4fb7b0', corFunda: '#0d4a6e', ondas: 0.25, velocidade: 1, espuma: 0.5, clareza: 1.6 },
@@ -423,7 +424,8 @@ export function criarPaisagem() {
 export function criarSuperficie(entrada) {
 	const dados = completarAgua(entrada);
 	const pintada = !!dados.pintada;
-	const comVento = dados.qualidade !== 'leve';
+	const leve = dados.qualidade === 'leve' || ehCelular();
+	const comVento = !leve;
 	const divisoes = (m) => Math.min(220, Math.max(8, Math.round(m * 3)));
 	const plana = () => new THREE.PlaneGeometry(dados.largura, dados.profundidade, divisoes(dados.largura), divisoes(dados.profundidade)).rotateX(-Math.PI / 2);
 	let mascara = null;
@@ -472,7 +474,7 @@ export function criarSuperficie(entrada) {
 	malha.renderOrder = -1; // partículas e transparentes vêm por cima
 	aguas.add(malha);
 
-	const paisagem = dados.qualidade === 'leve' ? null : criarPaisagem();
+	const paisagem = leve ? null : criarPaisagem();
 	let cenaDaFase = null, vento = null;
 	const naCamera = new THREE.Vector3(), paraDentro = new THREE.Matrix4();
 	/** Altura da água, se a câmera estiver mergulhada nela; senão null. */

@@ -79,12 +79,12 @@ const APP = {
 			} else if ( project.renderer === 'WebGPURenderer' ) {
 
 				const { WebGPURenderer } = await import( 'three/webgpu' );
-				renderer = new WebGPURenderer( { antialias: true, reversedDepthBuffer: true } );
+				renderer = new WebGPURenderer( { antialias: APP.antialias !== false, reversedDepthBuffer: true } ); // [Meu Editor]
 				await renderer.init();
 
 			} else {
 
-				renderer = new THREE.WebGLRenderer( { antialias: true, reversedDepthBuffer: true } );
+				renderer = new THREE.WebGLRenderer( { antialias: APP.antialias !== false, reversedDepthBuffer: true } ); // [Meu Editor]
 
 			}
 

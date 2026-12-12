@@ -3,6 +3,7 @@
 // objeto.userData.terreno ajusta: { escala: 4 (metros por repetição), imagens: { grama: 'arquivo.png' }, lisas: false }
 import * as THREE from 'three';
 import { urlDoAsset } from './caminhos.js';
+import { anisotropia } from './qualidade.js';
 
 export const CAMADAS = ['grama', 'terra', 'pedra', 'areia', 'neve'];
 const LADO = 1024;
@@ -58,7 +59,7 @@ function conjunto(imagens = {}) {
 		t.magFilter = THREE.LinearFilter;
 		t.minFilter = THREE.LinearMipmapLinearFilter;
 		t.generateMipmaps = true;
-		t.anisotropy = 8;
+		t.anisotropy = anisotropia(8);
 		t.colorSpace = espaco;
 		t.needsUpdate = true;
 		return t;

@@ -4,6 +4,7 @@
 // Os tufos não são gravados: nascem desse mapa, sempre nos mesmos lugares.
 import * as THREE from 'three';
 import { urlDoAsset } from './caminhos.js';
+import { anisotropia, ehCelular } from './qualidade.js';
 
 export const CAMADAS_DE_VEGETACAO = ['grama', 'flores'];
 const CELULA = 0.5;
@@ -164,7 +165,7 @@ function imagem(arquivo) {
 	if (!imagens.has(arquivo)) {
 		const t = new THREE.TextureLoader().load(urlDoAsset(arquivo), () => window.dispatchEvent(new Event('me-textura')));
 		t.colorSpace = THREE.SRGBColorSpace;
-		t.anisotropy = 4;
+		t.anisotropy = anisotropia(4);
 		imagens.set(arquivo, t);
 	}
 	return imagens.get(arquivo);
@@ -212,6 +213,7 @@ const PETALAS = ['#ffffff', '#ffd83d', '#ff8fb8', '#b79bff', '#ff7048'];
 export function criarVegetacao(geometria, entrada) {
 	const centro = new THREE.Vector3(), olho = new THREE.Vector3();
 	const ajustes = completarVegetacao(entrada);
+	const celular = ehCelular();
 	const grade = abrirMapa(ajustes, geometria.dados);
 	const grupo = new THREE.Group();
 	grupo.userData.particula = true;
@@ -251,8 +253,9 @@ export function criarVegetacao(geometria, entrada) {
 		const boneco = new THREE.Object3D(), cor = new THREE.Color();
 		for (const tufos of blocos.values()) {
 			tufos.sort((a, b) => a[5] - b[5]); // ordem embaralhada: desenhar só os primeiros rareia por igual
-			const malha = new THREE.InstancedMesh(desenho, tinta, tufos.length);
-			tufos.forEach(([x, y, z, a, b, c], n) => {
+			const escolhidos = celular ? tufos.filter((_, n) => n % 2 === 0) : tufos; // no celular, metade dos tufos
+			const malha = new THREE.InstancedMesh(desenho, tinta, escolhidos.length);
+			escolhidos.forEach(([x, y, z, a, b, c], n) => {
 				const alto = ajustes.altura * (0.7 + b * 0.6) * (camada === 'flores' ? 1.05 : 1), largo = Math.max(0.28, ajustes.altura * 0.85) * (0.8 + c * 0.45);
 				boneco.position.set(x, y, z);
 				boneco.rotation.y = a * Math.PI * 2;
@@ -273,11 +276,11 @@ export function criarVegetacao(geometria, entrada) {
 				if (usado !== tinta) { malha.count = 0; return; }
 				centro.copy(malha.boundingSphere.center).applyMatrix4(malha.matrixWorld);
 				const longe = camera.isPerspectiveCamera ? centro.distanceTo(olho.setFromMatrixPosition(camera.matrixWorld)) - malha.boundingSphere.radius : 0;
-				malha.count = Math.ceil(tufos.length * (longe > ALCANCE ? 0 : longe > ALCANCE * 0.55 ? 0.35 : longe > ALCANCE * 0.3 ? 0.65 : 1));
+				malha.count = Math.ceil(escolhidos.length * (longe > ALCANCE ? 0 : longe > ALCANCE * 0.55 ? 0.35 : longe > ALCANCE * 0.3 ? 0.65 : 1));
 			};
-			malha.onAfterRender = () => { malha.count = tufos.length; };
+			malha.onAfterRender = () => { malha.count = escolhidos.length; };
 			grupo.add(malha);
-			total += tufos.length;
+			total += escolhidos.length;
 		}
 	});
 

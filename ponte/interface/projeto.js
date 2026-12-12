@@ -314,12 +314,17 @@ export function publicarJogo() {
 		linha.append(escolher);
 		opcoes.append(linha);
 	}
-	janela('pacote', 'Publicar jogo', [texto('Uma versão para quem vai jogar, sem o editor.'), opcoes], {
+	const qualidade = escolha([
+		['automatica', 'Automática (celular fica leve)'],
+		['alta', 'Alta em todo aparelho'],
+		['celular', 'Leve em todo aparelho'],
+	]);
+	janela('pacote', 'Publicar jogo', [texto('Uma versão para quem vai jogar, sem o editor.'), opcoes, campo('Qualidade', qualidade)], {
 		confirmar: 'Publicar',
 		aoConfirmar: async () => {
 			parar();
 			if (!(await salvarAgora())) throw new Error('A fase aberta não pôde ser salva.');
-			publicado(await chamar('/api/publicar', { plataforma: destino }));
+			publicado(await chamar('/api/publicar', { plataforma: destino, qualidade: qualidade.value }));
 		},
 	});
 }

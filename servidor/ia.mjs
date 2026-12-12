@@ -84,9 +84,9 @@ export const ACOES_DO_SERVIDOR = {
 		const { formato, versao, ...jogo } = await lerJogo(); // marcas do arquivo: não interessam à IA
 		return jogo;
 	},
-	async publicar({ plataforma }) {
+	async publicar({ plataforma, qualidade }) {
 		await salvarNoEditor();
-		return emFila(() => publicar(plataforma));
+		return emFila(() => publicar(plataforma, qualidade));
 	},
 	listar_projetos: async () => (await listarProjetos()).map(({ arquivo, ...p }) => p),
 	async abrir_projeto({ projeto }) {

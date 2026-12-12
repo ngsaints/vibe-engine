@@ -15,6 +15,7 @@ import { criarVisual } from './visual.js';
 import { criarAgua } from './agua.js';
 import { criarSistemaDeVegetacao } from './vegetacao.js';
 import { criarInterface } from './hud.js';
+import { ajustarResolucao } from './qualidade.js';
 
 // A ordem é a ordem de atualização: primeiro quem move, depois a física, por fim o que só aparece.
 const CRIADORES = [criarControle, criarMovimento, criarFisica, criarAnimacoes, criarSprites, criarSistemaDeVegetacao, criarAgua, criarParticulas, criarIluminacao, criarCamera, criarVisual];
@@ -23,7 +24,7 @@ export async function criarSistemas(cena, camera, renderer) {
 	// A cópia do jogo não pode alterar os dados da cena aberta no editor.
 	cena.traverse((o) => { o.userData = structuredClone(o.userData); });
 	cena.traverse(vestirTerreno); // texturas em camadas
-	const sistemas = [];
+	const sistemas = [ajustarResolucao(renderer)];
 	for (const criar of CRIADORES) {
 		const sistema = await criar(cena, camera, renderer);
 		if (sistema) sistemas.push(sistema);

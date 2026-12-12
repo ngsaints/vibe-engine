@@ -1,6 +1,7 @@
 // Vista debaixo d'água: quando a câmera mergulha, uma passada cobre a tela com o que se vê lá embaixo (cor que
 // some com a distância, luz dançando no chão e feixes descendo da superfície). E a espuma rendada, usada por toda água.
 import * as THREE from 'three';
+import { anisotropia } from './qualidade.js';
 
 let renda = null;
 
@@ -32,7 +33,7 @@ export function texturaDeEspuma() {
 	renda.magFilter = THREE.LinearFilter;
 	renda.minFilter = THREE.LinearMipmapLinearFilter;
 	renda.generateMipmaps = true;
-	renda.anisotropy = 8;
+	renda.anisotropy = anisotropia(8);
 	renda.needsUpdate = true;
 	return renda;
 }

@@ -67,6 +67,7 @@ Terminal (cli.mjs) ─┘
 | Como cada fase é salva na pasta | `servidor/projeto.mjs` |
 | **Projetos** (um jogo cada): criar, abrir, importar, excluir, migração | `servidor/projetos.mjs`; pacote em `servidor/pacote.mjs`; janelas, menu File e botão do topo em `ponte/interface/projeto.js` |
 | **Publicar** (Web e .exe) | `servidor/publicar.mjs`; entrada do jogo publicado em `ponte/publicado.js`; programa Windows em `servidor/lancador.cs`; janela em `ponte/interface/projeto.js` |
+| Perfil de qualidade (celular) | `ponte/runtime/qualidade.js`; usado em `runtime/sistemas.js`, `iluminacao.js`, `visual.js`, `agua.js`, `agua-planeta.js`, `camadas.js`, `agua-fundo.js`, `agua-ondas.js`, `vegetacao.js` e `ponte/publicado.js` (escolha na publicação em `interface/projeto.js` e `servidor/publicar.mjs`) |
 | Otimizações do jogo publicado (todas sem perda) | `servidor/otimizar.mjs` |
 | **Menu Render** (foto PNG e vídeo do jogo) | `ponte/interface/render.js` |
 | **Logo e ícone** | `docs/marca/` (SVG); o ícone dos atalhos, do instalador e da aba é pintado por `servidor/icone.mjs`, com o mesmo desenho |
@@ -123,7 +124,7 @@ Mantenha esta lista curta. Base: three.js r187, commit `7e89746a687bb88271253698
 | Arquivo | Mudança |
 |---|---|
 | `editor/index.html` | bibliotecas locais, título, projeto carregado pela ponte, sem service worker, tela de abertura enquanto a nossa interface se monta; sem a cópia no navegador quando a ponte salva na pasta (`salvoPelaPonte`) |
-| `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase (que reaproveita o renderizador, para não recompilar todos os sombreadores), `passo()` para o teste automático, pausa pelos menus (scripts esperam), camada da interface para fotos e testes, e `dispose` solta os sistemas (marcados com `[Meu Editor]`) |
+| `editor/js/libs/app.js` | ganchos de sistemas do jogo (que podem assumir o desenho, para os efeitos visuais), troca de fase (que reaproveita o renderizador, para não recompilar todos os sombreadores), `APP.antialias` (desliga antialias no celular), `passo()` para o teste automático, pausa pelos menus (scripts esperam), camada da interface para fotos e testes, e `dispose` solta os sistemas (marcados com `[Meu Editor]`) |
 | `editor/js/Sidebar.Geometry.js` | terreno mostra o painel de BufferGeometry |
 | `editor/js/Animation.js` | a barra de animação só aparece quando o objeto selecionado tem animação; os clipes feitos na janela Animação não entram nela |
 | `editor/js/Script.js` | autocompletar do motor: importa `ponte/interface/tipos-script.js`, liga o plugin do Tern e acrescenta as definições do motor depois das do three.js (marcado com `[Meu Editor]`) |
