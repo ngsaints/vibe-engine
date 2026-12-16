@@ -112,9 +112,12 @@ try {
 	}
 	await avaliar(() => { playerTeste.stop(); playerTeste.dispose(); });
 } finally {
+	// Browser.close encerra todos os processos do Edge; kill() só o primeiro, e os outros seguram a pasta.
+	if (ws) ws.onmessage = null; // a resposta do fechamento não interessa
+	if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ id: ++id, method: 'Browser.close' }));
+	await esperar(1500);
 	ws?.close();
 	navegador?.kill();
 	servidor.kill();
-	await esperar(800);
-	await rm(dados, { recursive: true, force: true, maxRetries: 5 });
+	await rm(dados, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }

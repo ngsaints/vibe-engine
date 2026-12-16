@@ -10,7 +10,7 @@ import { personagemPrincipal } from './camera.js';
 import { planetaDe, cimaEm } from './planeta.js';
 import { urlDoAsset } from './caminhos.js';
 import { criarCeuAtmosferico } from './ceu.js';
-import { criarCeuEstrelado } from './ceu-estrelado.js';
+import { criarCeuEstrelado, prepararCeuEstrelado } from './ceu-estrelado.js';
 import { ehCelular } from './qualidade.js';
 import { componente } from '../../compartilhado/componentes.mjs';
 import { padroes } from '../../compartilhado/sdk.mjs';
@@ -73,11 +73,23 @@ function ceu({ clima: nome, direcao, altura }) {
 		ceus.set(chave, textura);
 		return textura;
 	}
-	const textura = criarCeuEstrelado(c);
+	return guardarEstrelado(nome, criarCeuEstrelado(c));
+}
+
+function guardarEstrelado(nome, textura) {
 	textura.name = 'ceu-' + nome;
 	gerados.add(textura);
-	ceus.set(chave, textura);
+	ceus.set(nome, textura);
 	return textura;
+}
+
+/** No jogo, o céu estrelado é pintado num Worker antes de aplicarCeu precisar dele. */
+async function prepararCeu(dados) {
+	const c = CLIMAS[dados.clima];
+	if (!c || c.atmosfera || ceus.has(dados.clima) || proprios.has(dados.ceu)) return;
+	const textura = await prepararCeuEstrelado(c);
+	if (ceus.has(dados.clima)) textura.dispose(); // outra chamada chegou antes
+	else guardarEstrelado(dados.clima, textura);
 }
 
 export function luzesDaCena(cena) {
@@ -213,6 +225,7 @@ export async function criarIluminacao(cena) {
 	if (!cena.userData.iluminacao) return null;
 	const dados = completar(cena.userData.iluminacao);
 	if (dados.ceu) await carregarCeu(dados.ceu).catch((e) => console.error(e.message));
+	await prepararCeu(dados);
 	guardar(cena);
 	aplicarCeu(cena, dados);
 	const { sol } = luzesDaCena(cena);

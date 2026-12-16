@@ -38,6 +38,7 @@ try {
 		if (modulo) assert.ok(WebAssembly.validate(modulo));
 		const rapier = 'www/motor/libs/rapier/rapier';
 		assert.equal(!!zip['www/motor/ponte/runtime/fisica-worker.js'], fisica);
+		assert.ok(zip['www/motor/ponte/runtime/ceu-worker.js'] && zip['www/motor/ponte/runtime/ceu-pixels.js']);
 		assert.equal(!!zip[rapier + '.mjs'], fisica);
 		assert.equal(!!zip[rapier + '.wasm'], fisica);
 		if (fisica) assert.ok(WebAssembly.validate(zip[rapier + '.wasm']));

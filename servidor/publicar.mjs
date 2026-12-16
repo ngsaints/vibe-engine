@@ -96,6 +96,7 @@ async function montar(qualidade = 'automatica') {
 	arquivos['jogo.json'] = strToU8(JSON.stringify({ nome, inicial: jogo.inicial, fases: jogo.fases, ...(qualidade !== 'automatica' ? { qualidade } : {}) }));
 	arquivos['index.html'] = strToU8(pagina(nome));
 	const extras = webgpu ? ['/build/three.webgpu.js'] : [];
+	extras.push('/ponte/runtime/ceu-worker.js'); // aberto por endereço, não por import
 	if (usaFisica(projetos)) extras.push('/libs/rapier/rapier.mjs', '/ponte/runtime/fisica-worker.js');
 	if (projetos.some((p) => Object.values(p.scripts ?? {}).flat().some((s) => /navegacao|calcularRota/.test(s.source)))) {
 		arquivos['motor/compartilhado/navegacao.wasm'] = await readFile(join(RAIZ, 'compartilhado/navegacao.wasm'));

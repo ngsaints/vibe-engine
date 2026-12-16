@@ -41,7 +41,7 @@ Terminal (cli.mjs) ─┘
 | Câmera do jogo | `ponte/runtime/camera.js`; painel em `interface/camera.js`, ação em `acoes/camera.js` |
 | Texturas do terreno em camadas (fotos PBR, triplanar, sem repetição visível) | `ponte/runtime/camadas.js`; imagens CC0 em `ponte/texturas/` (publicação copia em `servidor/publicar.mjs`); paleta em `interface/terreno.js` |
 | Céu atmosférico com sol e nuvens | `ponte/runtime/ceu.js`, usado pelos climas em `runtime/iluminacao.js` (campo `atmosfera`) |
-| Céu estrelado (Espaço e Noite): Via Láctea, nebulosas, estrelas | `ponte/runtime/ceu-estrelado.js` |
+| Céu estrelado (Espaço e Noite): Via Láctea, nebulosas, estrelas | imagem em `ponte/runtime/ceu-pixels.js` (sem three.js: também roda no `ceu-worker.js`); textura em `ponte/runtime/ceu-estrelado.js` |
 | **Pincel de água** (lagos, rios, poças no planeta, água de lado no 2D) | máscara e escavação em `ponte/runtime/agua-pintada.js`; 2D em `runtime/agua-lado.js`; planeta em `runtime/agua-planeta.js` (`pocas`); traço, desfazer e MCP em `acoes/agua.js` (`abrirTracoDeAgua`); botões em `interface/terreno.js` |
 | Vista debaixo d'água e espuma rendada | `ponte/runtime/agua-fundo.js` (usado por `agua.js` e `agua-planeta.js`) |
 | Tom de cinema (ACES + acabamento) | `ponte/runtime/visual.js` (`cinema`), controle em `interface/luz.js` |
