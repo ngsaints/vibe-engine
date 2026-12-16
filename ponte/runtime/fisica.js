@@ -1,6 +1,8 @@
 // Física e colisão (Rapier) durante o jogo. Dados em objeto.userData.fisica, só em objetos da raiz da cena.
 import * as THREE from 'three';
-import RAPIER from '/libs/rapier/rapier.mjs';
+import { prepararMundo } from './colisoes.js';
+import { ehCelular } from './qualidade.js';
+let RAPIER;
 import { ehTerreno } from './terreno.js';
 import { ehPlaneta, temPlaneta, planetaDe, cimaEm } from './planeta.js';
 import { padroes } from '../../compartilhado/sdk.mjs';
@@ -8,17 +10,6 @@ import { padroes } from '../../compartilhado/sdk.mjs';
 const PASSO = 1 / 60;
 const EIXO_Y = new THREE.Vector3(0, 1, 0);
 let pronto;
-
-/** O terreno colide com a própria malha. */
-function colisorDeTerreno(objeto) {
-	const posicoes = objeto.geometry.attributes.position.array.slice();
-	for (let i = 0; i < posicoes.length; i += 3) {
-		posicoes[i] *= objeto.scale.x;
-		posicoes[i + 1] *= objeto.scale.y;
-		posicoes[i + 2] *= objeto.scale.z;
-	}
-	return RAPIER.ColliderDesc.trimesh(posicoes, new Uint32Array(objeto.geometry.index.array));
-}
 
 /** Caixa do objeto sem a rotação, relativa à posição dele. */
 function medir(objeto) {
@@ -46,26 +37,25 @@ function colisor(forma, { x, y, z }) {
 	return RAPIER.ColliderDesc.cuboid(x, y, z);
 }
 
-export async function criarFisica(cena) {
+export async function criarFisica(cena, camera, renderer) {
 	const alvos = cena.children.filter((o) => o.userData.fisica?.tipo);
 	if (!alvos.length) return null;
+	RAPIER ??= (await import('/libs/rapier/rapier.mjs')).default;
 	pronto ??= RAPIER.init();
 	await pronto;
 	// Gravidade da fase (cena) e modo 2D (nada sai do plano XY).
 	const gravidade = cena.userData.gravidade ?? 9.81;
 	const doisD = cena.userData.modo === '2d';
 	const redondo = temPlaneta(cena); // a gravidade puxa para o centro do planeta mais próximo
-	const mundo = new RAPIER.World({ x: 0, y: redondo ? 0 : -gravidade, z: 0 });
+	const malhas = alvos.filter(o => ehTerreno(o) || ehPlaneta(o));
+	const limite = (ehCelular() ? 8 : 40) * 1024 * 1024;
+	const mundo = await prepararMundo(RAPIER, { x: 0, y: redondo ? 0 : -gravidade, z: 0 }, malhas, renderer, limite);
 	mundo.timestep = PASSO;
 	const dinamicos = [], personagens = [], moveis = [];
 
 	for (const objeto of alvos) {
 		const f = objeto.userData.fisica;
-		if (ehTerreno(objeto) || ehPlaneta(objeto)) {
-			const base = mundo.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(objeto.position.x, objeto.position.y, objeto.position.z).setRotation(objeto.quaternion));
-			mundo.createCollider(colisorDeTerreno(objeto).setFriction(f.atrito ?? 0.8), base);
-			continue;
-		}
+		if (ehTerreno(objeto) || ehPlaneta(objeto)) continue;
 		const medida = medir(objeto);
 		if (!medida) { console.warn('Física ignorada, objeto sem volume:', objeto.name); continue; }
 		if (f.largura) { medida.meio.x *= f.largura; medida.meio.z *= f.largura; } // copas e telhados não precisam colidir
@@ -176,6 +166,8 @@ export async function criarFisica(cena) {
 			for (const p of personagens) mundo.removeCharacterController(p.controle);
 			personagens.length = 0;
 			dinamicos.length = 0;
+			moveis.length = 0;
+			mundo.free();
 		},
 	};
 }

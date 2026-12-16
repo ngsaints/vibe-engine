@@ -10,6 +10,10 @@ export as namespace THREE;
 declare global {
 	/** Fases, pontos e interface do jogo. */
 	interface Jogo {
+		/** Menor caminho na grade de S até G, evitando #. Sem rota retorna uma lista vazia. */
+		readonly navegacao: { calcularRota(grade: string[]): Promise<{ x: number, y: number }[]> };
+		/** FPS, ms por quadro, chamadas, triangulos, texturas e geometrias. F8 abre o monitor. */
+		readonly desempenho: any;
 		/** Sobrevive entre as fases: pontos, chaves, vidas. Textos da interface mostram com {pontos}. */
 		dados: Record<string, any>;
 		/** Id da fase atual. */

@@ -55,7 +55,7 @@ export function montarAgua() {
 				if (viva?.chave !== chave) {
 					viva?.superficie.descartar();
 					viva?.picker.removeFromParent();
-					viva = { superficie: criarAguaDe(objeto), chave };
+					viva = { superficie: criarAguaDe(objeto, { mergulho: false }), chave };
 					viva.superficie.malha.matrixAutoUpdate = false;
 					viva.picker = criarPicker(objeto);
 					editor.sceneHelpers.add(viva.superficie.malha, viva.picker);

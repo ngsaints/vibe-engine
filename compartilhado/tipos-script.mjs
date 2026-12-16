@@ -18,6 +18,8 @@ export const JOGO = [
 ];
 
 export const JOGO_PROPRIEDADES = [
+	{ nome: 'navegacao', tipo: '{ calcularRota(grade: string[]): Promise<{ x: number, y: number }[]> }', leitura: true, doc: 'Menor caminho na grade de S até G, evitando #. Sem rota retorna uma lista vazia.' },
+	{ nome: 'desempenho', tipo: 'any', leitura: true, doc: 'FPS, ms por quadro, chamadas, triangulos, texturas e geometrias. F8 abre o monitor.' },
 	{ nome: 'dados', tipo: 'objeto', doc: 'Sobrevive entre as fases: pontos, chaves, vidas. Textos da interface mostram com {pontos}.' },
 	{ nome: 'fase', tipo: 'string', leitura: true, doc: 'Id da fase atual.' },
 	{ nome: 'nomeFase', tipo: 'string', leitura: true, doc: 'Nome da fase atual.' },
@@ -64,6 +66,7 @@ export function gerarTern() {
 	const jogo = { '!doc': 'Fases, pontos e interface do jogo.' };
 	for (const m of JOGO) jogo[m.nome] = ternFuncao(m);
 	for (const p of JOGO_PROPRIEDADES) jogo[p.nome] = { '!type': tern(p.tipo), '!doc': p.doc };
+	jogo.navegacao = { calcularRota: { '!type': 'fn(grade: [string]) -> ?', '!doc': 'Promise de pontos {x,y}. Exemplo: ["S.#", "..G"].' } };
 	const player = { '!doc': 'O reprodutor do jogo.', dom: { '!type': '?', '!doc': 'O elemento onde o jogo é desenhado.' }, width: 'number', height: 'number' };
 	// O three.js define position, rotation e outros com Object.defineProperties, que a leitura dos comentários dele não enxerga.
 	const defs = { '!name': 'vibe-engine', jogo, player, THREE: { Object3D: { prototype: {

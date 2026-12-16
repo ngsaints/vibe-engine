@@ -283,13 +283,17 @@ export function importarArquivos() {
 const DESTINOS = [
 	['web', 'Web', 'Pasta e ZIP para itch.io ou um site', 'janela'],
 	['windows', 'Windows (.exe)', 'Um programa só: é abrir e jogar', 'jogar'],
+	['android', 'Android', 'Projeto Capacitor para compilar no Android Studio', 'conteudo'],
+	['ios', 'iOS', 'Projeto Capacitor para compilar no Xcode (macOS)', 'conteudo'],
 ];
 
 function publicado(r) {
 	const caixa = elemento('form', 'me-vidro me-painel me-janela');
 	const rodape = elemento('div', 'me-rodape');
 	rodape.append(botao('Fechar', fechar), botao('Abrir a pasta', () => chamar('/api/publicar/mostrar', {}).catch((e) => avisar(e.message, true)), { classe: 'me-destaque', icone: 'conteudo' }));
-	caixa.append(cabecalho('certo', 'Jogo publicado'), ficha([['Arquivo', r.arquivo.split(/[\\/]/).pop()], ['Tamanho', peso(r.kb * 1000)], ...(r.semUso ? [['Sem uso, ficaram fora', r.semUso.join(', ')]] : [])]), texto(r.plataforma === 'web'
+	caixa.append(cabecalho('certo', r.projetoCapacitor ? 'Projeto exportado' : 'Jogo publicado'), ficha([['Arquivo', r.arquivo.split(/[\\/]/).pop()], ['Tamanho', peso(r.kb * 1000)], ...(r.semUso ? [['Sem uso, ficaram fora', r.semUso.join(', ')]] : [])]), texto(r.projetoCapacitor
+		? 'Extraia o ZIP e siga o LEIA-ME.txt para gerar e compilar o aplicativo. O jogo roda em WebView.'
+		: r.plataforma === 'web'
 		? 'No itch.io, envie o ZIP e marque "This file will be played in the browser". Abrir o index.html com dois cliques não funciona: o jogo precisa estar num site.'
 		: 'Dê dois cliques no .exe para jogar. Ele usa o Edge, que já vem no Windows. Como não é assinado, em outro computador o Windows pode pedir "Mais informações > Executar assim mesmo".'), rodape);
 	mostrar(caixa);

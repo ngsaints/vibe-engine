@@ -164,15 +164,16 @@ Tabela gerada pelo `verificar.mjs`; não edite à mão.
 <!-- acoes:inicio -->
 | Ação (MCP e CLI) | O que faz | Implementada em |
 |---|---|---|
-| `situacao` | Endereço do editor, pasta do projeto, se há editor aberto e se a ligação com a IA está ligada | `lib/cliente.mjs` |
+| `situacao` | Inicia o servidor e informa endereço, pasta e estado do editor e da IA | `lib/cliente.mjs` |
+| `calcular_rota` | Menor rota XY (4 direções) | `servidor/ia.mjs` |
 | `executar_lote` | Executa várias ações em ordem numa só chamada e para no primeiro erro | `lib/cliente.mjs` |
 | `historico` | Últimas mudanças feitas pela IA ou pela linha de comando | `servidor/ia.mjs` |
-| `listar_projetos` | Projetos (jogos) do usuário, com nome, número de fases e qual está aberto | `servidor/ia.mjs` |
+| `listar_projetos` | Projetos, número de fases e qual está aberto | `servidor/ia.mjs` |
 | `criar_projeto` | Cria um jogo novo, em pasta própria, e abre no editor | `ponte/acoes/projeto.js` |
 | `abrir_projeto` | Salva e abre outro projeto no editor | `servidor/ia.mjs` |
 | `exportar_projeto` | Empacota o projeto aberto inteiro (fases, scripts e assets) num arquivo único na pasta exportados dele e devolve o caminho | `servidor/ia.mjs` |
 | `importar_projeto` | Cria um projeto novo a partir de um pacote exportado e abre | `servidor/ia.mjs` |
-| `publicar` | Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe) | `servidor/ia.mjs` |
+| `publicar` | Exporta Web, EXE ou projeto Capacitor para compilar | `servidor/ia.mjs` |
 | `listar_fases` | Fases do jogo na ordem, com pasta, a inicial e a aberta no editor | `servidor/ia.mjs` |
 | `criar_fase` | Cria uma fase e abre | `ponte/acoes/fases.js` |
 | `configurar_fase` | Modo 2D ou 3D e gravidade (Terra = 9.81) da fase aberta | `ponte/acoes/fases.js` |

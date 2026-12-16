@@ -9,6 +9,12 @@ PLANO.local.md
 
 # Instalado por "npm install"
 node_modules/
+/desktop/target/
+/player/target/
+/desktop/gen/
+/desktop/icons/icon.ico
+/VibeEngine.exe
+/WebView2Loader.dll
 
 # three.js: entra só o que o editor usa (o histórico original fica à parte, fora deste repositório)
 vendor/three/.git-upstream/

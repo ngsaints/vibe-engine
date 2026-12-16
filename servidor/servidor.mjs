@@ -73,7 +73,7 @@ function exigirEditor(req, oQue) {
 const abrirPasta = (pasta) => { if (process.platform === 'win32') spawn('explorer', [pasta], { detached: true, stdio: 'ignore' }).unref(); };
 
 const API = {
-	'GET /api/status': () => emFila(async () => ({ app: 'meu-editor-3d', editorAberto: !!editorAtivo(), ia: await iaLigada(), projeto: PROJETO, url: URL_EDITOR })),
+	'GET /api/status': () => emFila(async () => ({ app: 'meu-editor-3d', raiz: RAIZ, editorAberto: !!editorAtivo(), ia: await iaLigada(), projeto: PROJETO, url: URL_EDITOR })),
 	'GET /api/projeto': () => emFila(async () => {
 		const jogo = await lerJogo();
 		const fase = achar(jogo, jogo.atual);
@@ -223,8 +223,22 @@ const servidor = createServer(async (req, res) => {
 	}
 });
 
-servidor.on('error', (erro) => {
+const desktop = process.argv.includes('--desktop');
+servidor.on('error', async (erro) => {
 	if (erro.code !== 'EADDRINUSE') throw erro;
+	if (desktop || process.argv.includes('--alternativa')) {
+		// Só reutilize o servidor desta instalação. Nunca abra uma página arbitrária na porta ocupada.
+		const info = await fetch(new URL('/api/status', URL_EDITOR), {
+			redirect: 'error', signal: AbortSignal.timeout(3000),
+		}).then((r) => r.json()).catch(() => null);
+		if (info?.app !== 'meu-editor-3d' || info.url !== URL_EDITOR || info.raiz !== RAIZ) {
+			process.exitCode = 1;
+			return;
+		}
+		if (desktop) console.log('VIBE_READY ' + URL_EDITOR);
+		else abrirNavegador();
+		return;
+	}
 	console.log(`O editor já está rodando em ${URL_EDITOR}`);
 	if (process.argv.includes('--abrir')) abrirNavegador();
 });
@@ -234,7 +248,7 @@ if (process.argv.includes('--encerrar-ocioso')) {
 	setInterval(() => {
 		semEditor = editorAtivo() ? 0 : semEditor + 1;
 		if (semEditor >= 30) process.exit(0); // 30 minutos sem nenhum editor aberto
-	}, 60_000);
+	}, 60_000).unref();
 }
 
 servidor.listen(PORTA, '127.0.0.1', async () => {
@@ -242,6 +256,16 @@ servidor.listen(PORTA, '127.0.0.1', async () => {
 		await prepararProjetos();
 		await observarScripts(avisarScriptExterno);
 	});
+	if (desktop) {
+		// O pipe é exclusivo do processo Tauri. Drene as gravações ao fechar a janela.
+		process.stdin.once('end', () => {
+			servidor.close();
+			emFila(async () => process.exit(0));
+		});
+		process.stdin.resume();
+		console.log('VIBE_READY ' + URL_EDITOR);
+		return;
+	}
 	console.log(`Editor em ${URL_EDITOR}\nProjeto em ${PROJETO}\nDeixe esta janela aberta enquanto usa o editor.`);
 	if (process.argv.includes('--abrir')) abrirNavegador();
 });

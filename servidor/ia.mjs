@@ -77,7 +77,10 @@ export async function trocarProjeto(troca) {
 const salvarNoEditor = () => (editor ? pedirAoEditor('salvar_antes', {}) : null);
 
 // Ações de onde: 'servidor' no registro.
+import { calcularRota } from '../compartilhado/navegacao.mjs';
+
 export const ACOES_DO_SERVIDOR = {
+	calcular_rota: ({ grade }) => calcularRota(grade, readFile),
 	historico: () => lerHistorico(),
 	listar_assets: () => listarAssets(),
 	async listar_fases() {

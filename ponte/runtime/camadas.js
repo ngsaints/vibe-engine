@@ -3,12 +3,12 @@
 // objeto.userData.terreno ajusta: { escala: 4 (metros por repetição), imagens: { grama: 'arquivo.png' }, lisas: false }
 import * as THREE from 'three';
 import { urlDoAsset } from './caminhos.js';
-import { anisotropia } from './qualidade.js';
+import { anisotropia, ehCelular } from './qualidade.js';
 import { componente } from '../../compartilhado/componentes.mjs';
 import { padroes } from '../../compartilhado/sdk.mjs';
 
 export const CAMADAS = Object.keys(componente('terreno').campos.imagens.campos);
-const LADO = 1024;
+const ladoTextura = () => ehCelular() ? 512 : 1024;
 
 // vezes: repetições a cada "escala" metros; tom: correção de cor; relevo: força do mapa normal;
 // cor: tom para onde a foto padrão é puxada (e o que se vê enquanto ela carrega); quanto: de 0 (foto crua) a 1
@@ -33,6 +33,7 @@ const carregarImagem = (url) => new Promise((ok, erro) => {
 
 const tela = typeof document === 'undefined' ? null : document.createElement('canvas');
 function pixels(imagem) {
+	const LADO = ladoTextura();
 	tela.width = tela.height = LADO;
 	const g = tela.getContext('2d', { willReadFrequently: true });
 	g.setTransform(1, 0, 0, -1, 0, LADO); // a linha de baixo vem primeiro, como o mapa normal (OpenGL) espera
@@ -40,12 +41,27 @@ function pixels(imagem) {
 	return g.getImageData(0, 0, LADO, LADO).data;
 }
 
+export function liberarCamadas() {
+	// O editor compartilha materiais com a cena aberta.
+	if (!globalThis.MEU_JOGO) return;
+	// Reutilize somente o conjunto padrão entre fases. Imagens do usuário saem com a fase.
+	for (const [chave, item] of conjuntos) {
+		if (chave === padrao) continue;
+		item.cor.dispose();
+		item.relevo.dispose();
+		conjuntos.delete(chave);
+	}
+	if (tela) tela.width = tela.height = 0;
+}
+
 const conjuntos = new Map(); // imagens próprias -> { cor, relevo, pronto }
+const padrao = JSON.stringify(CAMADAS.map(() => ''));
 
 /** As cinco camadas empilhadas em duas texturas: cor + altura, e relevo (xy) + rugosidade. */
 function conjunto(imagens = {}) {
 	const chave = JSON.stringify(CAMADAS.map((c) => imagens[c] ?? ''));
 	if (conjuntos.has(chave)) return conjuntos.get(chave);
+	const LADO = ladoTextura();
 	const tamanho = LADO * LADO * 4;
 	const cor = new Uint8Array(tamanho * CAMADAS.length), relevo = new Uint8Array(tamanho * CAMADAS.length);
 	CAMADAS.forEach((nome, i) => {

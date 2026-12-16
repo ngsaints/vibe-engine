@@ -5,7 +5,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "editor": "node servidor/servidor.mjs --abrir"
+    "editor": "node servidor/servidor.mjs --abrir",
+    "desktop": "node desktop/compilar.mjs",
+    "wasm": "rustc rust/navegacao.rs --edition=2021 --crate-type=cdylib --target wasm32-unknown-unknown -C opt-level=z -C panic=abort -C strip=symbols -C link-arg=-zstack-size=16384 -o compartilhado/navegacao.wasm"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vibe Engine",
+  "version": "0.1.0",
+  "identifier": "com.vibeengine.editor",
+  "app": { "windows": [] },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}

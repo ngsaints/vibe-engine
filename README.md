@@ -73,13 +73,13 @@ Para usar a engine, sem instalar mais nada. Requer Windows 10 ou 11, 64 bits.
 
 1. Abra a página da [versão mais recente](https://github.com/ngsaints/vibe-engine/releases/latest) e baixe **vibe-engine-instalar.exe**.
 2. Dê dois cliques no arquivo. Como ele ainda não tem assinatura digital, o Windows pode avisar: clique em **Mais informações** e em **Executar assim mesmo**.
-3. Ao terminar, o editor abre no navegador. Depois, use o atalho **Vibe Engine** na Área de Trabalho ou no menu Iniciar.
+3. Ao terminar, o editor abre em uma janela própria nas distribuições desktop. Depois, use o atalho **Vibe Engine** na Área de Trabalho ou no menu Iniciar.
 
 O instalador leva o editor, as bibliotecas e o Node.js, não pede senha de administrador e instala em `%LOCALAPPDATA%\Programs\VibeEngine`.
 
 | Tarefa | Como fazer |
 |---|---|
-| **Fechar** | Feche a janela do servidor, que fica minimizada na barra de tarefas |
+| **Fechar** | Aguarde o aviso de salvamento e feche a janela do editor. Se abriu pelo terminal, encerre também o servidor com Ctrl+C. |
 | **Atualizar** | Rode o instalador da versão nova. Os projetos são mantidos |
 | **Desinstalar** | Apague a pasta de instalação e os dois atalhos. Os projetos ficam em `projetos`, dentro dela: copie antes |
 
@@ -92,6 +92,18 @@ git clone https://github.com/ngsaints/vibe-engine.git
 ```
 
 Execute **Abrir Editor.bat**, dentro da pasta criada. Na primeira execução as dependências são instaladas (requer internet).
+
+### Aplicativo desktop para Windows
+
+O editor usa Tauri 2 com WebView2 e o mesmo servidor local do MCP. O atalho abre
+`VibeEngine.exe`. Mantenha o executável junto à pasta da engine. Para abrir no
+navegador, execute `npm run editor` na raiz do código-fonte.
+
+Para compilar no Windows, instale Rust, as ferramentas C++ do Visual Studio e
+WebView2 conforme os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/).
+Execute `npm ci` e `npm run desktop` antes de gerar o instalador. O gerador inclui
+`VibeEngine.exe` quando presente. Sem esse arquivo a distribuição usa o navegador.
+O jogador não precisa instalar Tauri para rodar jogos exportados.
 
 ### Primeiros passos
 

@@ -4,7 +4,7 @@ Editor oficial do Three.js (r187, licença MIT) rodando na sua máquina, salvand
 
 ## Abrir
 
-Dê dois cliques em **Abrir Editor.bat** e deixe a janela aberta. O endereço é http://127.0.0.1:5178/editor/
+Use o atalho **Vibe Engine** ou dê dois cliques em **Abrir Editor.bat**. A versão desktop abre uma janela Tauri com WebView2. O servidor roda em segundo plano em http://127.0.0.1:5178/editor/. Na versão para navegador, mantenha a janela do servidor aberta.
 
 ## Botões do topo
 

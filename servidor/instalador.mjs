@@ -37,6 +37,8 @@ export async function gerarInstalador({ levarProjeto = false } = {}) {
 	const csc = compilador();
 	await stat(csc).catch(() => { throw new Error('Não achei o compilador do Windows (.NET Framework 4).'); });
 	const zip = {};
+	await juntar(zip, 'VibeEngine.exe');
+	if (zip['VibeEngine.exe']) await juntar(zip, 'WebView2Loader.dll');
 	for (const arquivo of ARQUIVOS) await juntar(zip, arquivo);
 	for (const pasta of PASTAS) await juntar(zip, pasta);
 	zip['node/node.exe'] = await readFile(process.execPath);

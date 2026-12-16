@@ -419,7 +419,7 @@ export function criarPaisagem() {
 }
 
 /** Uma superfície de água pronta para desenhar. Chame atualizar(cena, matrizDoObjeto, tempo) a cada quadro. */
-export function criarSuperficie(entrada) {
+export function criarSuperficie(entrada, { mergulho = true } = {}) {
 	const dados = completarAgua(entrada);
 	const pintada = !!dados.pintada;
 	const leve = dados.qualidade === 'leve' || ehCelular();
@@ -477,7 +477,7 @@ export function criarSuperficie(entrada) {
 	const naCamera = new THREE.Vector3(), paraDentro = new THREE.Matrix4();
 	/** Altura da água, se a câmera estiver mergulhada nela; senão null. */
 	function mergulhada(camera) {
-		if (!camera.isPerspectiveCamera) return null;
+		if (!mergulho || !camera.isPerspectiveCamera) return null;
 		naCamera.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(paraDentro.copy(malha.matrixWorld).invert());
 		if (naCamera.y > -0.03 || Math.abs(naCamera.x) > dados.largura / 2 || Math.abs(naCamera.z) > dados.profundidade / 2) return null;
 		if (pintada) {
@@ -487,7 +487,8 @@ export function criarSuperficie(entrada) {
 		}
 		return malha.matrixWorld.elements[13];
 	}
-	const deBaixo = paisagem ? criarVistaDeBaixo(material, paisagem, mergulhada, () => cenaDaFase) : null;
+	// A câmera de edição pode atravessar o chão sem entrar no volume de água.
+	const deBaixo = mergulho && paisagem ? criarVistaDeBaixo(material, paisagem, mergulhada, () => cenaDaFase) : null;
 	if (deBaixo) malha.add(deBaixo.malha);
 	const naAgua = new THREE.Vector3(), paraAgua = new THREE.Matrix4();
 	malha.onBeforeRender = (renderer, c, camera, g, usado) => {
@@ -588,8 +589,8 @@ export function criarSuperficie(entrada) {
 export const ehOceano = (objeto) => objeto.geometry?.type === 'PlanetaGeometry';
 
 /** A água de um objeto: casca em volta, se for planeta; em pé, nas fases 2D; superfície deitada nos demais. */
-export const criarAguaDe = (objeto) => (ehOceano(objeto) ? criarOceano(objeto.geometry, objeto.userData.agua)
-	: objeto.userData.agua.emPe ? criarAguaDeLado(objeto.userData.agua) : criarSuperficie(objeto.userData.agua));
+export const criarAguaDe = (objeto, opcoes) => (ehOceano(objeto) ? criarOceano(objeto.geometry, objeto.userData.agua)
+	: objeto.userData.agua.emPe ? criarAguaDeLado(objeto.userData.agua) : criarSuperficie(objeto.userData.agua, opcoes));
 
 /** Sistema do jogo. */
 export function criarAgua(cena, camera, renderer) {

@@ -114,7 +114,7 @@ export default {
 			const aguas = [];
 			cena.traverse((o) => { if (o.userData.agua && o.visible) aguas.push(o); });
 			const superficies = aguas.map((o) => {
-				const s = criarAguaDe(o);
+				const s = criarAguaDe(o, { mergulho: false });
 				o.updateWorldMatrix(true, false);
 				s.atualizar(cena, o.matrixWorld, 1);
 				s.malha.matrixAutoUpdate = false;

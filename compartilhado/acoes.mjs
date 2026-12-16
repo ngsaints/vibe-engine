@@ -58,18 +58,19 @@ const camposDeSprite = (z) => ({
 
 export const ACOES = [
 	// geral
-	{ nome: 'situacao', grupo: 'geral', onde: 'cliente', leitura: true, descricao: 'Endereço do editor, pasta do projeto, se há editor aberto e se a ligação com a IA está ligada. Inicia o servidor se preciso.' },
+	{ nome: 'situacao', grupo: 'geral', onde: 'cliente', leitura: true, descricao: 'Inicia o servidor e informa endereço, pasta e estado do editor e da IA.' },
+	{ nome: 'calcular_rota', grupo: 'geral', onde: 'servidor', leitura: true, descricao: 'Menor rota XY (4 direções). S início, G fim, # muro, . livre.', params: (z) => ({ grade: z.array(z.string().max(128)).min(1).max(128) }) },
 	{ nome: 'executar_lote', grupo: 'geral', onde: 'cliente', descricao: 'Executa várias ações em ordem numa só chamada e para no primeiro erro. Cada uma entra no histórico e pode ser desfeita.', params: (z) => ({ passos: z.array(z.object({ acao: z.string().describe('nome de outra ação'), args: z.record(z.string(), z.any()).optional() })).min(1).max(40) }) },
 	{ nome: 'historico', grupo: 'geral', onde: 'servidor', leitura: true, descricao: 'Últimas mudanças feitas pela IA ou pela linha de comando.' },
 
 	// projeto (um jogo cada; as demais ações valem para o projeto aberto)
-	{ nome: 'listar_projetos', grupo: 'projeto', onde: 'servidor', leitura: true, descricao: 'Projetos (jogos) do usuário, com nome, número de fases e qual está aberto. Cada projeto tem fases, scripts e assets próprios.' },
+	{ nome: 'listar_projetos', grupo: 'projeto', onde: 'servidor', leitura: true, descricao: 'Projetos, número de fases e qual está aberto.' },
 	{ nome: 'criar_projeto', grupo: 'projeto', onde: 'editor', descricao: 'Cria um jogo novo, em pasta própria, e abre no editor. Não altera os outros. Para um nível do jogo aberto use criar_fase.', params: (z) => ({ nome: z.string(), base: z.enum(['basica', '2d', 'planeta', 'vazia']).optional(), copiarArquivos: z.boolean().optional().describe('leva os assets do projeto aberto') }) },
 	{ nome: 'abrir_projeto', grupo: 'projeto', onde: 'servidor', descricao: 'Salva e abre outro projeto no editor.', params: (z) => ({ projeto: z.string().describe('id ou nome') }) },
 	{ nome: 'exportar_projeto', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Empacota o projeto aberto inteiro (fases, scripts e assets) num arquivo único na pasta exportados dele e devolve o caminho.', params: (z) => ({ nome: z.string().optional().describe('nome gravado no pacote') }) },
 	{ nome: 'importar_projeto', grupo: 'projeto', onde: 'servidor', descricao: 'Cria um projeto novo a partir de um pacote exportado e abre. Os scripts dele rodam no editor: só de fonte confiável e a pedido do usuário.', params: (z) => ({ arquivo: z.string().describe('caminho do pacote') }) },
 
-	{ nome: 'publicar', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Gera o jogo do projeto aberto para quem vai jogar: web (pasta e ZIP, para itch.io) ou windows (um .exe). Devolve o caminho.', params: (z) => ({ plataforma: z.enum(['web', 'windows']), qualidade: z.enum(['automatica', 'alta', 'celular']).optional() }) },
+	{ nome: 'publicar', grupo: 'projeto', onde: 'servidor', leitura: true, grava: true, descricao: 'Exporta Web, EXE ou projeto Capacitor para compilar.', params: (z) => ({ plataforma: z.enum(['web', 'windows', 'android', 'ios']), qualidade: z.enum(['automatica', 'alta', 'celular']).optional() }) },
 
 	// fases
 	{ nome: 'listar_fases', grupo: 'fases', onde: 'servidor', leitura: true, descricao: 'Fases do jogo na ordem, com pasta, a inicial e a aberta no editor. Cada fase tem cena e scripts próprios; as outras ações valem para a fase aberta.' },

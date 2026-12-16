@@ -46,6 +46,8 @@ try {
 	let editor = false;
 	for (let i = 0; i < 60 && !editor; i++) { await espera(1000); editor = !(await usar('ver_cena')).erro; }
 	conferir('o editor respondeu', editor);
+	const rota = await usar('calcular_rota', { grade: ['S#G', '...'] });
+	conferir('rota Rust via MCP', !rota.erro && rota.valor.length === 5 && rota.valor[2].y === 1);
 	await espera(4000);
 
 	const montar = await usar('executar_lote', { passos: [

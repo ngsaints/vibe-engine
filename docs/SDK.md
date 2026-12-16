@@ -1,5 +1,34 @@
 # Vibe SDK
 
+## Navegação em grade (Rust e WebAssembly)
+
+Em um script do jogo, calcule a rota quando o destino ou o mapa mudar.
+Evite repetir a busca em cada quadro.
+
+```js
+function start() {
+    jogo.navegacao.calcularRota(['S#G', '...']).then((rota) => {
+        jogo.dados.rota = rota;
+    }).catch(console.error);
+}
+```
+
+No MCP, use `calcular_rota` com `{"grade":["S#G","..."]}`. A ferramenta só calcula o caminho.
+Cada string representa uma linha do mapa. Use até 128 × 128 células, linhas de mesma largura,
+um início S, um destino G, pontos para piso e # para paredes. A busca em largura usa quatro
+direções de custo igual. Devolve a menor rota com os dois extremos ou [] se não houver passagem.
+Entradas inválidas geram erro. A origem (0,0) fica no canto superior esquerdo, com x para a direita
+e y para baixo. Em 3D, converta as células para o plano XZ do cenário. A grade é fornecida pelo
+autor do jogo e não é inferida das colisões.
+
+A publicação procura `navegacao` ou `calcularRota` nos scripts de todas as fases.
+Se montar o nome dinamicamente, inclua o comentário `// navegacao` no script para garantir a inclusão.
+O runtime carrega o módulo na primeira chamada e reutiliza a instância.
+
+O arquivo `compartilhado/navegacao.wasm` já vem compilado. Para reconstruir após editar
+`rust/navegacao.rs`, use Rust com `rustup target add wasm32-unknown-unknown` e execute
+`npm run wasm`. Valide com `node testes/navegacao.mjs` e `node testes/exportacao.mjs`.
+
 O padrão que todo recurso do motor segue: o que fica salvo no jogo, o que o script enxerga, o que a IA pode pedir e o que um plugin pode estender. **Recurso novo (áudio, animação, física...) entra por aqui.**
 
 ## As quatro partes

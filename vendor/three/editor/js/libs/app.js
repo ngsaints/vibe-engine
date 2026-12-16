@@ -9,6 +9,30 @@ const APP = {
 		const loader = new THREE.ObjectLoader();
 		let camera, scene;
 		let sistemas; // [Meu Editor] fisica, sprites...
+		// A cena do Player é uma cópia criada por ObjectLoader. Os sistemas
+		// gerenciam separadamente os recursos compartilhados que adicionam depois.
+		function recursosDaCena( cena ) {
+
+			const recursos = new Set();
+			for ( const fundo of [ cena.background, cena.environment ] ) if ( fundo?.isTexture ) recursos.add( fundo );
+			cena.traverse( objeto => {
+
+				if ( objeto.isInstancedMesh ) recursos.add( objeto );
+				if ( objeto.geometry && ! objeto.isSprite ) recursos.add( objeto.geometry );
+				if ( objeto.skeleton ) recursos.add( objeto.skeleton );
+				if ( objeto.shadow ) recursos.add( objeto.shadow );
+				for ( const material of [].concat( objeto.material || [] ) ) {
+
+					recursos.add( material );
+					for ( const valor of Object.values( material ) ) if ( valor?.isTexture ) recursos.add( valor );
+
+				}
+
+			} );
+			return recursos;
+
+		}
+		let recursos = new Set();
 		// [Meu Editor] troca de fase durante o jogo
 		const eu = this;
 		let trocando = false, sessao = 0, manualAtual = false;
@@ -55,6 +79,9 @@ const APP = {
 
 		this.load = async function ( json ) {
 
+			const geracao = sessao;
+			for ( const recurso of recursos ) recurso.dispose?.();
+			recursos.clear();
 			if ( ! trocando && APP.novaPartida ) APP.novaPartida( json ); // [Meu Editor]
 
 			const project = json.project;
@@ -99,9 +126,17 @@ const APP = {
 			this.canvas = renderer.domElement;
 
 			this.setScene( loader.parse( json.scene ) );
+			recursos = recursosDaCena( scene );
 			this.setCamera( loader.parse( json.camera ) );
 
-			sistemas = APP.criarSistemas ? await APP.criarSistemas( scene, camera, renderer ) : undefined; // [Meu Editor]
+			const novos = APP.criarSistemas ? await APP.criarSistemas( scene, camera, renderer, trocando ) : undefined;
+			if ( geracao !== sessao ) {
+
+				novos?.parar();
+				return;
+
+			}
+			sistemas = novos;
 
 			events = {
 				init: [],
@@ -339,6 +374,8 @@ const APP = {
 		this.dispose = function () {
 
 			sessao ++; // [Meu Editor] cancela uma troca de fase em andamento
+			for ( const recurso of recursos ) recurso.dispose?.();
+			recursos.clear();
 			if ( sistemas ) sistemas.parar(); // [Meu Editor] quem descarta sem parar (um teste que falhou) não deixa ouvintes
 			sistemas = undefined;
 

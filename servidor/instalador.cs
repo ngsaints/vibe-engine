@@ -142,12 +142,15 @@ static class Instalador
 	/** O servidor desta instalação, se estiver rodando. Outros programas Node não contam. */
 	static List<Process> EditorAberto(string pasta)
 	{
-		string node = Path.GetFullPath(Path.Combine(pasta, @"node\node.exe"));
 		List<Process> achados = new List<Process>();
-		foreach (Process p in Process.GetProcessesByName("node"))
+		foreach (string relativo in new[] { "VibeEngine.exe", @"node\node.exe" })
 		{
-			try { if (string.Equals(p.MainModule.FileName, node, StringComparison.OrdinalIgnoreCase)) achados.Add(p); }
-			catch (Exception) { } // processos de outro usuário não podem ser consultados
+			string alvo = Path.GetFullPath(Path.Combine(pasta, relativo));
+			foreach (Process p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(alvo)))
+			{
+				try { if (string.Equals(p.MainModule.FileName, alvo, StringComparison.OrdinalIgnoreCase)) achados.Add(p); }
+				catch (Exception) { } // processos de outro usuário não podem ser consultados
+			}
 		}
 		return achados;
 	}
@@ -160,12 +163,13 @@ static class Instalador
 		Type tipo = Type.GetTypeFromProgID("WScript.Shell");
 		object shell = Activator.CreateInstance(tipo);
 		object atalho = tipo.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { arquivo });
-		Definir(atalho, "TargetPath", raiz + "node\\node.exe");
-		Definir(atalho, "Arguments", "servidor\\servidor.mjs --abrir");
+		bool desktop = File.Exists(raiz + "VibeEngine.exe");
+		Definir(atalho, "TargetPath", raiz + (desktop ? "VibeEngine.exe" : "node\\node.exe"));
+		Definir(atalho, "Arguments", desktop ? "" : "servidor\\servidor.mjs --abrir");
 		Definir(atalho, "WorkingDirectory", raiz.TrimEnd('\\'));
 		Definir(atalho, "IconLocation", raiz + "editor.ico");
 		Definir(atalho, "Description", "Abrir o " + TITULO);
-		Definir(atalho, "WindowStyle", 7); // a janela do servidor fica minimizada
+		Definir(atalho, "WindowStyle", desktop ? 1 : 7);
 		atalho.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, atalho, null);
 	}
 
@@ -176,6 +180,12 @@ static class Instalador
 
 	static void AbrirEditor(string pasta)
 	{
+		string desktop = Path.Combine(pasta, "VibeEngine.exe");
+		if (File.Exists(desktop))
+		{
+			Process.Start(new ProcessStartInfo(desktop) { WorkingDirectory = pasta });
+			return;
+		}
 		Process.Start(new ProcessStartInfo(Path.Combine(pasta, @"node\node.exe"), @"servidor\servidor.mjs --abrir") { WorkingDirectory = pasta, WindowStyle = ProcessWindowStyle.Minimized });
 	}
 }

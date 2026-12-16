@@ -6,6 +6,8 @@
 //   jogo.aoClicar('nome do botão ou objeto', function () { ... })
 //   jogo.configurar... não existe: fases são organizadas no editor ou pelo MCP.
 
+import { calcularRota } from '../../compartilhado/navegacao.mjs';
+
 async function pedir(caminho) {
 	if (globalThis.MEU_JOGO) return globalThis.MEU_JOGO.pedir(caminho); // jogo publicado: não há servidor
 	const dados = await (await fetch(caminho)).json();
@@ -26,6 +28,8 @@ export function ligarJogo(APP, faseAtual) {
 		const solicitar = (novo) => { if (!ocupado) pedido = novo; };
 		window.jogo = {
 			dados: partida.dados,
+			desempenho: {},
+			navegacao: { calcularRota: (grade) => calcularRota(grade) },
 			get fase() { return partida.fase?.id; },
 			get nomeFase() { return partida.fase?.nome; },
 			irPara: (ref) => solicitar({ ref }),

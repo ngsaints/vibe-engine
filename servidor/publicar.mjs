@@ -11,7 +11,7 @@ import { lerJogo } from './fases.mjs';
 import { nomeDeArquivo } from './pacote.mjs';
 import { enxugarFase, enxugarCodigo, separarFisica, assetsUsados } from './otimizar.mjs';
 
-export const PLATAFORMAS = ['web', 'windows'];
+export const PLATAFORMAS = ['web', 'windows', 'android', 'ios'];
 export const QUALIDADES = ['automatica', 'alta', 'celular'];
 
 // Os mesmos endereços que o servidor do editor usa; no jogo publicado ficam dentro de "motor/".
@@ -95,7 +95,12 @@ async function montar(qualidade = 'automatica') {
 	}
 	arquivos['jogo.json'] = strToU8(JSON.stringify({ nome, inicial: jogo.inicial, fases: jogo.fases, ...(qualidade !== 'automatica' ? { qualidade } : {}) }));
 	arquivos['index.html'] = strToU8(pagina(nome));
-	for (const [url, dados] of await motor(webgpu ? ['/build/three.webgpu.js'] : [])) arquivos['motor' + url] = /\.m?js$/.test(url) ? Buffer.from(enxugarCodigo(dados.toString('utf8'))) : dados;
+	const extras = webgpu ? ['/build/three.webgpu.js'] : [];
+	if (usaFisica(projetos)) extras.push('/libs/rapier/rapier.mjs', '/ponte/runtime/fisica-worker.js');
+	if (projetos.some((p) => Object.values(p.scripts ?? {}).flat().some((s) => /navegacao|calcularRota/.test(s.source)))) {
+		arquivos['motor/compartilhado/navegacao.wasm'] = await readFile(join(RAIZ, 'compartilhado/navegacao.wasm'));
+	}
+	for (const [url, dados] of await motor(extras)) arquivos['motor' + url] = /\.m?js$/.test(url) ? Buffer.from(enxugarCodigo(dados.toString('utf8'))) : dados;
 	separarFisica(arquivos);
 	// fotos do terreno e do planeta: só vão se alguma fase tiver relevo
 	if (projetos.some((p) => p.scene?.geometries?.some((g) => g.type === 'TerrenoGeometry' || g.type === 'PlanetaGeometry'))) {
@@ -108,7 +113,36 @@ async function montar(qualidade = 'automatica') {
 	return { nome, arquivos, semUso: conteudo.filter((c) => !usados.includes(c)) };
 }
 
+export function usaFisica(projetos) {
+	return projetos.some((p) => p.scene?.object?.children?.some((o) => o.userData?.fisica?.tipo));
+}
+
 const zipar = (arquivos) => zipSync(Object.fromEntries(Object.entries(arquivos).map(([c, d]) => [c, [d, { level: /\.(png|jpe?g|webp|mp3|ogg)$/i.test(c) ? 0 : 9 }]])));
+
+export function pacoteMovel({ nome, arquivos }, plataforma) {
+	const json = (dados) => strToU8(JSON.stringify(dados, null, 2));
+	const pacote = {
+		'package.json': json({
+			name: 'vibe-game', private: true, version: '1.0.0',
+			dependencies: { '@capacitor/core': '^8.0.0', ['@capacitor/' + plataforma]: '^8.0.0' },
+			devDependencies: { '@capacitor/cli': '^8.0.0' },
+			scripts: { preparar: 'cap add ' + plataforma, sincronizar: 'cap sync ' + plataforma, abrir: 'cap open ' + plataforma },
+		}),
+		'capacitor.config.json': json({ appId: 'com.exemplo.meujogo', appName: nome, webDir: 'www' }),
+		'LEIA-ME.txt': strToU8(`Projeto Capacitor para ${plataforma}. O jogo usa WebView.
+Instale Node.js 22+ e ${plataforma === 'ios' ? 'Xcode no macOS' : 'Android Studio com Android SDK'}.
+Escolha um appId próprio em capacitor.config.json antes de preparar.
+Na pasta extraída, execute em ordem:
+  npm install
+  npm run preparar
+  npm run sincronizar
+  npm run abrir
+Compile e assine na IDE. Para atualizar, substitua www e repita sincronizar.
+https://capacitorjs.com/docs/getting-started`),
+	};
+	for (const [caminho, dados] of Object.entries(arquivos)) pacote['www/' + caminho] = dados;
+	return zipar(pacote);
+}
 
 async function web({ nome, arquivos }, saida) {
 	const pasta = join(saida, 'web');
@@ -155,6 +189,12 @@ export async function publicar(plataforma, qualidade = 'automatica') {
 	const jogo = await montar(qualidade);
 	const saida = pastaDePublicacao();
 	await mkdir(saida, { recursive: true });
-	const resultado = await (plataforma === 'web' ? web : windows)(jogo, saida);
+	let resultado;
+	if (plataforma === 'android' || plataforma === 'ios') {
+		const arquivo = join(saida, nomeDeArquivo(jogo.nome) + '-' + plataforma + '.zip');
+		const pacote = pacoteMovel(jogo, plataforma);
+		await writeFile(arquivo, pacote);
+		resultado = { arquivo, kb: Math.round(pacote.length / 1024), projetoCapacitor: true };
+	} else resultado = await (plataforma === 'web' ? web : windows)(jogo, saida);
 	return { plataforma, jogo: jogo.nome, ...resultado, ...(jogo.semUso.length ? { semUso: jogo.semUso } : {}) };
 }
