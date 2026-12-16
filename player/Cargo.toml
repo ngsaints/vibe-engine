@@ -1,0 +1,10 @@
+[package]
+name = "vibe-player"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+macroquad = { version = "0.4", default-features = false }
+serde_json = "1"
+base64 = "0.22"
