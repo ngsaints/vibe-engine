@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Vale | WebGL</title>
+<style>body { margin: 0 } canvas { display: block; width: 100vw; height: 100vh; object-fit: contain }</style>
+<script type="module">
+	import('./vale.js').then(m => m.rodar()).catch(e => window.__erro = String(e));
+</script>
+</html>

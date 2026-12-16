@@ -20,6 +20,6 @@ Com a variável de ambiente `VIBE_CAPTURA` apontando para um arquivo PNG, o test
 salva o quadro 60. O relógio da simulação de teste é fixo. O tempo total desse
 teste não representa o FPS de um jogo completo.
 
-Para decidir se compensa ampliar o player, compare com uma fase WebGL reduzida
-ao mesmo terreno, personagem e luz, com a mesma resolução, câmera e trajeto.
-Meça também memória do processo, tempo até o primeiro quadro e p95 por quadro.
+O argumento `--medir 1920x1080` (ou `3840x2160`) mede o desempenho e imprime uma linha
+JSON; com `--fixo`, o terreno fica guardado na placa. A comparação com o WebGL na mesma
+cena e os resultados estão em [docs/COMPARACAO-PLAYER.md](../docs/COMPARACAO-PLAYER.md).
